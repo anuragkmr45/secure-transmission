@@ -1,6 +1,6 @@
 # Implementation checkpoint
 
-Resume at **P2-01** in [ROADMAP.md](../ROADMAP.md). Keep the three builds independent. No C++, live changes or CI/CD yet.
+Resume at **P2-02** in [ROADMAP.md](../ROADMAP.md). Keep the three builds independent. No C++, live changes or CI/CD yet.
 
 - P0-01–03: verified together because the new active regression failed against both old projections. Routed Go Manager + HexShield SQL-row fixture → signed polling → runtime → VPN assertion issue/redeem. Negative controls include contradictory DNS, expired evidence, mismatched leaf, missing SDS, independent NACKs, retirement overlap, rollback and generation conflict. This does not prove policy installation or traffic.
 - Passed: `make check interop vpn shield dns`, tunnel routes and three PostgreSQL 16 migration histories (fresh, resolver 095, projection 095). See [verification](VERIFICATION.md). Release checks still require an approved restored-data rehearsal; Linux writer, isolated network, production approvals and performance measurements remain open.
@@ -14,4 +14,5 @@ Resume at **P2-01** in [ROADMAP.md](../ROADMAP.md). Keep the three builds indepe
 - P0-11: [ERP review](ERP_LAB.md), 61 synthetic checks via `make lab-check`. Live gate BLOCKED: Darwin host, no approved two-gateway Linux lab, enrolled client, origin boundary, approval records or independent network observations. Need operator-reviewed traces, management recovery and post-restart withdrawal.
 - P1-01/02: `make vpn` (127 server + 57 client/web). Real v2 assertion routes, synthetic store and trusted-proxy inputs: A unavailable, authenticated B rejects A before session storage, B-bound grant works once. Linux IKEv2, NAT-T, both timer rekeys, VICI loss, restart, second-gateway recovery and timing still require live evidence.
 - P1-03: `make lab-check` (64 checks), pinned-plan [paired comparator](ERP_LAB.md#paired-traffic-measurements). Synthetic arithmetic/denial cases only; approved thresholds, inventories and real repeated runs still required.
-- Next: P2 local work; return to P0-11 only with approved infrastructure. Check the latest commit and continue from the first unverified step.
+- P2-01: `make observer` passes Go 1.26 vet/race with synthetic transports. [Loopback readiness observer](ERP_LAB.md#optional-readiness-observer) is diagnostic only. No live site probes.
+- Next: P2-02/03 local work; return to P0-11 only with approved infrastructure. Check the latest commit and continue from the first unverified step.

@@ -4,7 +4,11 @@ SHIELD := platform/hexshield
 DNS := platform/hexdns
 GO ?= go
 
-.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check
+.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check observer
+
+observer:
+	$(GO) -C tools/observer vet ./...
+	$(GO) -C tools/observer test -race -count=1 ./...
 
 # Synthetic inputs only. Never collect host evidence from this target.
 lab-check:
