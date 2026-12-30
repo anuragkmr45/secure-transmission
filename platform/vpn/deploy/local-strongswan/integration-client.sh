@@ -2,9 +2,14 @@
 set -eu
 umask 077
 
+# Keep all tool output, including charon, OpenSSL subject lines and peer
+# identities, off the report stream. Only fixed operator messages use fd 3.
+exec 3>&1
+exec >/dev/null 2>&1
+
 required_file() {
   if [ ! -s "$1" ]; then
-    echo "Required IKE integration input is unavailable: $1" >&2
+    echo "Required IKE integration input is unavailable." >&3
     exit 78
   fi
 }
@@ -21,7 +26,7 @@ if curl \
   --resolve restricted-app.campus.internal:8444:10.81.0.10 \
   https://restricted-app.campus.internal:8444/ \
   >/dev/null 2>&1; then
-  echo "Protected application was directly reachable before IKE." >&2
+  echo "Protected application was directly reachable before IKE." >&3
   exit 78
 fi
 
@@ -78,7 +83,7 @@ attempt=0
 until swanctl --stats >/dev/null 2>&1; do
   attempt=$((attempt + 1))
   if [ "$attempt" -ge 50 ] || ! kill -0 "$charon_pid" 2>/dev/null; then
-    echo "Integration client charon did not become ready." >&2
+    echo "Integration client charon did not become ready." >&3
     exit 75
   fi
   sleep 0.2
@@ -91,7 +96,6 @@ swanctl \
   --timeout 30
 
 sa_output=$(swanctl --list-sas)
-printf '%s\n' "$sa_output"
 printf '%s\n' "$sa_output" | grep -q 'ESTABLISHED.*IKEv2'
 printf '%s\n' "$sa_output" | grep -q 'AES_CBC-256/HMAC_SHA2_384_192/PRF_HMAC_SHA2_384/ECP_384'
 printf '%s\n' "$sa_output" | grep -q 'ESP:AES_GCM_16-256'
@@ -103,13 +107,13 @@ assigned_address=$(
     | head -n 1
 )
 if [ -z "$assigned_address" ]; then
-  echo "No commissioned virtual IPv4 address was assigned." >&2
+  echo "No commissioned virtual IPv4 address was assigned." >&3
   exit 78
 fi
 
 dns_answer=$(dig +short @10.81.0.53 restricted-app.campus.internal A)
 if [ "$dns_answer" != "10.81.0.10" ]; then
-  echo "Protected DNS returned an unexpected answer: $dns_answer" >&2
+  echo "Protected DNS returned an unexpected answer." >&3
   exit 78
 fi
 
@@ -122,12 +126,15 @@ if curl \
   --resolve restricted-app.campus.internal:8444:10.81.0.10 \
   https://restricted-app.campus.internal:8444/ \
   >/dev/null 2>&1; then
-  echo "Protected application forwarding bypassed the exact policy-tuple gate." >&2
+  echo "Protected application forwarding bypassed the exact policy-tuple gate." >&3
   exit 78
 fi
 
-ip xfrm state
-ip xfrm policy
+# Aggregate metadata only. Never fall back to a state or policy dump.
+sad=$(ip xfrm state count) || exit 78
+spd=$(ip xfrm policy count) || exit 78
+printf '%s\n' "$sad" | awk 'NR != 1 || NF != 3 || $1 != "SAD" || $2 != "count" || $3 !~ /^[1-9][0-9]*$/ {exit 1}' || exit 78
+printf '%s\n' "$spd" | awk 'NR != 1 || NF != 7 || $1 != "SPD" || $2 != "IN" || $3 !~ /^[1-9][0-9]*$/ || $4 != "OUT" || $5 !~ /^[1-9][0-9]*$/ || $6 != "FWD" || $7 !~ /^[0-9]+$/ {exit 1}' || exit 78
 
 printf '%s\n' \
-  "PASS: strongSwan IKEv2 integration established with $assigned_address; protected DNS is tunnel-only and application forwarding remains closed without an exact authenticated policy tuple."
+  "PASS: strongSwan IKEv2 established; aggregate XFRM state and policy present; protected DNS works and the ungranted application remains closed." >&3

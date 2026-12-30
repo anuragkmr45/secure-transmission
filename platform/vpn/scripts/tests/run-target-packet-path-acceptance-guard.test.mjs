@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -290,4 +290,40 @@ test('target packet-path acceptance guard rejects unknown completed-site shortcu
   assert.ok(failedNames.includes('resilience matrix keys exactly match the target packet-path contract'));
   assert.ok(failedNames.includes('performance threshold keys exactly match the target packet-path contract'));
   assert.ok(failedNames.includes('retained evidence keys exactly match the target packet-path contract'));
+});
+
+test('integration client diagnostics use count-only ip calls and fixed report text', async () => {
+  const script = await readFile(new URL('../../deploy/local-strongswan/integration-client.sh', import.meta.url), 'utf8');
+  const start = script.indexOf('# Aggregate metadata only.');
+  assert.ok(start > 0);
+  assert.match(script, /exec 3>&1\nexec >\/dev\/null 2>&1/u);
+  for (const line of script.split('\n').filter(s => s.includes('>&3'))) {
+    assert.doesNotMatch(line, /\$/u);
+  }
+  // Execute only the diagnostic tail. A shell function replaces ip, so no
+  // service, network interface, files or credentials are required.
+  const tail = `set -eu
+exec 3>&1
+exec >/dev/null 2>&1
+ip() {
+  case "$*" in
+    "xfrm state count") printf '%s\\n' "$TEST_SAD";;
+    "xfrm policy count") printf '%s\\n' "$TEST_SPD";;
+    *) return 78;;
+  esac
+}
+` + script.slice(start);
+  const ok = 'SPD IN 1 OUT 1 FWD 0';
+  for (const [sad, spd, expected] of [
+    ['SAD count 2', ok, 0], ['', ok, 78], ['SAD count 0', ok, 78],
+    ['SAD count 2\nSYNTHETIC_KEY', ok, 78], ['SAD count 2', 'SYNTHETIC_ID', 78],
+  ]) {
+    const result = spawnSync('sh', ['-c', tail], {
+      encoding: 'utf8', env: { PATH: process.env.PATH, TEST_SAD: sad, TEST_SPD: spd },
+    });
+    assert.equal(result.status, expected);
+    assert.equal(result.stderr, '');
+    assert.equal(result.stdout.startsWith('PASS:'), expected === 0);
+    assert.doesNotMatch(result.stdout, /SYNTHETIC/u);
+  }
 });

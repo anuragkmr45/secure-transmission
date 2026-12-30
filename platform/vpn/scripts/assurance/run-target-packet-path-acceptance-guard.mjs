@@ -47,6 +47,7 @@ const files = {
   manifestWriter: resolve(root, 'scripts', 'assurance', 'write-demo-evidence-manifest.ps1'),
   manifestVerifier: resolve(root, 'scripts', 'assurance', 'verify-demo-evidence-manifest.ps1'),
   linuxTargetPacketPathCollector: resolve(root, 'scripts', 'assurance', 'collect-linux-target-packet-path-evidence.mjs'),
+  integrationClient: resolve(root, 'deploy', 'local-strongswan', 'integration-client.sh'),
   windowsTargetEvidenceCollector: resolve(root, 'scripts', 'windows', 'collect-windows-client-target-evidence.mjs'),
   targetPacketPathEvidenceBundleAssembler: resolve(root, 'scripts', 'assurance', 'assemble-target-packet-path-evidence-bundle.mjs'),
   targetPacketPathEvidenceBundleVerifier: resolve(root, 'scripts', 'assurance', 'verify-target-packet-path-evidence-bundle.mjs'),
@@ -134,6 +135,7 @@ const [
   manifestWriter,
   manifestVerifier,
   linuxTargetPacketPathCollector,
+  integrationClient,
   windowsTargetEvidenceCollector,
   targetPacketPathEvidenceBundleAssembler,
   targetPacketPathEvidenceBundleVerifier,
@@ -151,6 +153,7 @@ const [
   readFile(files.manifestWriter, 'utf8'),
   readFile(files.manifestVerifier, 'utf8'),
   readFile(files.linuxTargetPacketPathCollector, 'utf8'),
+  readFile(files.integrationClient, 'utf8'),
   readFile(files.windowsTargetEvidenceCollector, 'utf8'),
   readFile(files.targetPacketPathEvidenceBundleAssembler, 'utf8'),
   readFile(files.targetPacketPathEvidenceBundleVerifier, 'utf8'),
@@ -410,9 +413,15 @@ const checks = [
       /nftables-conntrack-apply-report\.json/u.test(linuxTargetPacketPathCollector) &&
       /swanctl', \['--version'/u.test(linuxTargetPacketPathCollector) &&
       /openssl', \['version', '-a'/u.test(linuxTargetPacketPathCollector) &&
-      /ip', \['xfrm', 'state'/u.test(linuxTargetPacketPathCollector) &&
-      /ip', \['xfrm', 'policy'/u.test(linuxTargetPacketPathCollector) &&
-      /ip', \['-j', 'link', 'show', 'dev'/u.test(linuxTargetPacketPathCollector) &&
+      /ip', \['xfrm', 'state', 'count'\]/u.test(linuxTargetPacketPathCollector) &&
+      /ip', \['xfrm', 'policy', 'count'\]/u.test(linuxTargetPacketPathCollector) &&
+      !/'xfrm', '(?:state|policy)'(?!, 'count'\])/u.test(linuxTargetPacketPathCollector) &&
+      /ip', \['-d', '-j', 'link', 'show', 'dev'/u.test(linuxTargetPacketPathCollector) &&
+      /ip xfrm state count\)/u.test(integrationClient) &&
+      /ip xfrm policy count\)/u.test(integrationClient) &&
+      !/ip xfrm (?:state|policy)(?! count\))/u.test(integrationClient) &&
+      /exec >\/dev\/null 2>&1/u.test(integrationClient) &&
+      !/firstLine:|parseError: error\.message/u.test(linuxTargetPacketPathCollector) &&
       /nft -j list ruleset/u.test(linuxTargetPacketPathCollector) &&
       /conntrack -S/u.test(linuxTargetPacketPathCollector) &&
       /systemctl', \['is-enabled'/u.test(linuxTargetPacketPathCollector) &&

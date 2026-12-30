@@ -56,3 +56,7 @@ npm --prefix platform/vpn/server test -- test/tunnel-routes.test.ts
 node --test platform/vpn/gateway-agent/test/*.test.mjs
 node --test platform/vpn/firewall-reconciler/test/{apply-acknowledgement,reconciler,signed-snapshot,nft-compiler}.test.mjs
 ```
+
+### Key-safe diagnostics (P0-08)
+
+Run `node --test platform/vpn/scripts/tests/{collect-linux-target-packet-path-evidence,run-target-packet-path-acceptance-guard,assemble-target-packet-path-evidence-bundle,verify-target-packet-path-evidence-bundle}.test.mjs` and `sh -n platform/vpn/deploy/local-strongswan/integration-client.sh`. No live targets. The collector uses only [state counts](https://github.com/iproute2/iproute2/blob/main/ip/xfrm_state.c) and [policy counts](https://github.com/iproute2/iproute2/blob/main/ip/xfrm_policy.c); never fall back to listing SAs. Hostname and kernel are hashed. Counters are aggregate readiness hints, not proof of a particular tunnel. Unsupported count output blocks evidence collection. Rehearse with the approved Linux image before relying on these reports.

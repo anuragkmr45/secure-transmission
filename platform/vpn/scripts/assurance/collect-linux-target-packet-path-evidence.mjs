@@ -94,8 +94,8 @@ function systemdState(activeResult, enabledResult) {
   return {
     active: commandSucceeded(activeResult) && rawActive === 'active',
     enabled: commandSucceeded(enabledResult) && rawEnabled === 'enabled',
-    rawActive,
-    rawEnabled,
+    rawActive: ['active', 'inactive', 'failed', 'activating'].includes(rawActive) ? rawActive : 'unknown',
+    rawEnabled: ['enabled', 'disabled', 'masked', 'static'].includes(rawEnabled) ? rawEnabled : 'unknown',
   };
 }
 
@@ -115,7 +115,6 @@ function redactCommandError(result) {
 function redactCommandResult(result) {
   return {
     ...redactCommandError(result),
-    firstLine: firstLine(result.stdout),
     passed: commandSucceeded(result),
   };
 }
@@ -128,20 +127,18 @@ function summarizeCommandMap(commandMap) {
 
 function parseStrongSwanVersion(text) {
   const line = firstLine(text);
-  const match = /\b(?:strongSwan(?:\s+swanctl)?|swanctl)\s+(?<version>[0-9][^\s]*)/iu.exec(line);
+  const match = /\b(?:strongSwan(?:\s+swanctl)?|swanctl)\s+([0-9]{1,3}(?:\.[0-9]{1,4}){1,3})\b/iu.exec(line);
   return {
-    version: match?.groups?.version ?? null,
-    firstLine: line,
+    version: match?.[1] ?? null,
     outputSha256: sha256Hex(text),
   };
 }
 
 function parseOpenSslVersion(text) {
   const line = firstLine(text);
-  const match = /\bOpenSSL\s+(?<version>[0-9][^\s]*)/iu.exec(line);
+  const match = /\bOpenSSL\s+([0-9]{1,3}(?:\.[0-9]{1,4}){1,3}[a-z]?)\b/iu.exec(line);
   return {
-    version: match?.groups?.version ?? null,
-    firstLine: line,
+    version: match?.[1] ?? null,
     outputSha256: sha256Hex(text),
   };
 }
@@ -159,7 +156,6 @@ function countNftablesObjects(nftJsonText) {
   } catch (error) {
     return {
       parseStatus: 'unparsed',
-      parseError: error.message,
       tables: 0,
       chains: 0,
       rules: 0,
@@ -177,13 +173,12 @@ function inspectXfrmInterface(ipLinkJsonText, expectedInterfaceName) {
       parseStatus: 'parsed',
       name: expectedInterfaceName,
       observed: Boolean(found),
-      infoKind,
+      infoKind: infoKind === 'xfrm' ? 'xfrm' : null,
       isXfrm: infoKind === 'xfrm',
     };
   } catch (error) {
     return {
       parseStatus: 'unparsed',
-      parseError: error.message,
       name: expectedInterfaceName,
       observed: false,
       infoKind: null,
@@ -198,7 +193,7 @@ async function execCommand(command, args, { timeoutMs }) {
       resolveResult({
         command,
         args,
-        exitCode: typeof error?.code === 'number' ? error.code : 0,
+        exitCode: error === null ? 0 : typeof error.code === 'number' ? error.code : -1,
         timedOut: error?.killed === true && error?.signal === 'SIGTERM',
         stdout,
         stderr,
@@ -232,9 +227,9 @@ async function collectCommandMap(options, adapters) {
     uname: await run('uname', ['-srvm']),
     strongSwanVersion: await run('swanctl', ['--version']),
     opensslVersion: await run('openssl', ['version', '-a']),
-    xfrmState: await run('ip', ['xfrm', 'state']),
-    xfrmPolicy: await run('ip', ['xfrm', 'policy']),
-    xfrmInterface: await run('ip', ['-j', 'link', 'show', 'dev', options.xfrmInterface]),
+    xfrmState: await run('ip', ['xfrm', 'state', 'count']),
+    xfrmPolicy: await run('ip', ['xfrm', 'policy', 'count']),
+    xfrmInterface: await run('ip', ['-d', '-j', 'link', 'show', 'dev', options.xfrmInterface]),
     nftRuleset: await run('nft', ['-j', 'list', 'ruleset']),
     conntrackStats: await run('conntrack', ['-S']),
     firewallActive: await run('systemctl', ['is-active', options.firewallUnit]),
@@ -286,9 +281,14 @@ export async function collectLinuxTargetPacketPathEvidence(options, adapters = {
     .map((key) => commands[key])
     .filter((result) => !commandSucceeded(result))
     .map(redactCommandError);
+  const state = /^SAD\s+count\s+(\d{1,10})$/u.exec(commands.xfrmState.stdout?.trim() ?? '');
+  const policy = /^SPD\s+IN\s+(\d{1,10})\s+OUT\s+(\d{1,10})\s+FWD\s+(\d{1,10})$/u.exec(commands.xfrmPolicy.stdout?.trim() ?? '');
+  const stateCount = state ? Number(state[1]) : null;
+  const policyCounts = policy ? { in: Number(policy[1]), out: Number(policy[2]), forward: Number(policy[3]) } : null;
+  const countsAvailable = commandSucceeded(commands.xfrmState) && commandSucceeded(commands.xfrmPolicy)
+    && stateCount !== null && policyCounts !== null;
   const xfrmReady =
-    commandSucceeded(commands.xfrmState) &&
-    commandSucceeded(commands.xfrmPolicy) &&
+    countsAvailable && stateCount > 0 && policyCounts.in > 0 && policyCounts.out > 0 &&
     commandSucceeded(commands.xfrmInterface) &&
     xfrmInterface.isXfrm === true;
   const xfrmRequiredButMissing = options.requireXfrm && !xfrmReady;
@@ -299,7 +299,8 @@ export async function collectLinuxTargetPacketPathEvidence(options, adapters = {
   };
   const allRequiredServicesActiveAndEnabled = Object.values(serviceStates)
     .every((state) => state.active === true && state.enabled === true);
-  const result = failedRequiredCommands.length === 0 && !xfrmRequiredButMissing && allRequiredServicesActiveAndEnabled ? 'pass' : 'fail';
+  const componentEvidence = countsAvailable && strongSwan.version !== null && openSsl.version !== null;
+  const result = componentEvidence && failedRequiredCommands.length === 0 && !xfrmRequiredButMissing && allRequiredServicesActiveAndEnabled ? 'pass' : 'fail';
 
   const context = {
     siteId: options.siteId,
@@ -314,8 +315,8 @@ export async function collectLinuxTargetPacketPathEvidence(options, adapters = {
         kind: 'secure-transmission.linux-target-host-inventory.v1',
         ...context,
         result: failedRequiredCommands.length === 0 ? 'pass' : 'fail',
-        hostname: firstLine(commands.hostname.stdout),
-        kernel: firstLine(commands.uname.stdout),
+        hostname_sha256: sha256Hex(commands.hostname.stdout),
+        kernel_sha256: sha256Hex(commands.uname.stdout),
         os_release_sha256: sha256Hex(osRelease),
         interface_inventory_sha256: sha256Hex(commands.ipAddr.stdout),
         route_inventory_sha256: sha256Hex(commands.ipRoute.stdout),
@@ -335,13 +336,11 @@ export async function collectLinuxTargetPacketPathEvidence(options, adapters = {
         strongswan: {
           command: 'swanctl --version',
           version: strongSwan.version,
-          firstLine: strongSwan.firstLine,
           outputSha256: strongSwan.outputSha256,
         },
         openssl: {
           command: 'openssl version -a',
           version: openSsl.version,
-          firstLine: openSsl.firstLine,
           outputSha256: openSsl.outputSha256,
         },
         xfrm: {
@@ -355,14 +354,16 @@ export async function collectLinuxTargetPacketPathEvidence(options, adapters = {
           interfaceKind: xfrmInterface.infoKind,
           interfaceIsXfrm: xfrmInterface.isXfrm,
           interfaceParseStatus: xfrmInterface.parseStatus,
-          stateSha256: sha256Hex(commands.xfrmState.stdout),
-          policySha256: sha256Hex(commands.xfrmPolicy.stdout),
+          stateCount,
+          policyCounts,
+          stateSha256: countsAvailable ? sha256Hex(commands.xfrmState.stdout) : null,
+          policySha256: countsAvailable ? sha256Hex(commands.xfrmPolicy.stdout) : null,
           interfaceInventorySha256: sha256Hex(commands.xfrmInterface.stdout),
           missingRequiredXfrm: xfrmRequiredButMissing,
         },
         target_packet_path: 'linux-xfrm-ipsec-stxfrm0',
         ikev2_only: true,
-        result: xfrmRequiredButMissing || !commandSucceeded(commands.strongSwanVersion) || !commandSucceeded(commands.opensslVersion) ? 'fail' : 'pass',
+        result: !componentEvidence || xfrmRequiredButMissing || !commandSucceeded(commands.strongSwanVersion) || !commandSucceeded(commands.opensslVersion) ? 'fail' : 'pass',
         proof_boundary:
           'Read-only strongSwan/OpenSSL/Linux XFRM version and readiness evidence. It proves the IKEv2/IPsec target packet-path components for review; live ESP traffic, rekey, revocation, NAT-T, and no-bypass behavior still require packet captures and failure injection.',
       },
@@ -474,7 +475,7 @@ async function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    console.error(`${error?.code ?? error?.name ?? 'ERROR'}: ${error?.message ?? error}`);
+    console.error('Linux target evidence collection failed; no raw diagnostics emitted.');
     process.exitCode = 1;
   });
 }

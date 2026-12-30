@@ -27,9 +27,9 @@ function fakeRunCommand({ xfrmReady = true, firewallEnabled = true, gatewayAgent
       ['uname -srvm', 'Linux 6.8.0-secure #1 SMP x86_64\n'],
       ['swanctl --version', 'strongSwan swanctl 6.0.1\n'],
       ['openssl version -a', 'OpenSSL 3.5.7 1 Jul 2026\nbuilt on: reproducible\n'],
-      ['ip xfrm state', xfrmReady ? 'src 192.0.2.25 dst 192.0.2.26 proto esp spi 0x0000007b mode tunnel\n' : ''],
-      ['ip xfrm policy', xfrmReady ? 'src 10.64.1.0/24 dst 10.40.0.0/16 dir out\n' : ''],
-      ['ip -j link show dev stxfrm0', xfrmReady ? '[{"ifname":"stxfrm0","linkinfo":{"info_kind":"xfrm"}}]\n' : '[]\n'],
+      ['ip xfrm state count', xfrmReady ? '\t SAD count 2\n' : ' SAD count 0\n'],
+      ['ip xfrm policy count', '\t SPD IN  1 OUT 1 FWD 0\n'],
+      ['ip -d -j link show dev stxfrm0', xfrmReady ? '[{"ifname":"stxfrm0","linkinfo":{"info_kind":"xfrm"}}]\n' : '[]\n'],
       ['nft -j list ruleset', '{"nftables":[{"table":{"family":"inet","name":"secure_transmission"}},{"chain":{"family":"inet","table":"secure_transmission","name":"forward"}},{"rule":{"family":"inet","table":"secure_transmission","chain":"forward","expr":[]}}]}\n'],
       ['conntrack -S', 'cpu=0 found=10 invalid=0 ignore=0 insert=10 insert_failed=0 drop=0 early_drop=0 error=0 search_restart=0\n'],
       ['systemctl is-active secure-transmission-firewall.service', 'active\n'],
@@ -71,6 +71,8 @@ test('Linux target packet-path collector produces exact retained reports without
   assert.equal(collection.reports.nftablesConntrackApplyReport.kind, 'secure-transmission.nftables-conntrack-apply-report.v1');
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.strongswan.version, '6.0.1');
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.xfrm.ready, true);
+  assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.xfrm.stateCount, 2);
+  assert.deepEqual(collection.reports.gatewayStrongSwanIpsecVersionReport.xfrm.policyCounts, { in: 1, out: 1, forward: 0 });
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.xfrm.interfaceName, 'stxfrm0');
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.target_packet_path, 'linux-xfrm-ipsec-stxfrm0');
   assert.equal(collection.reports.nftablesConntrackApplyReport.nftables.rules, 1);
@@ -124,4 +126,35 @@ test('Linux target packet-path collector fails closed when production requires X
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.result, 'fail');
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.xfrm.ready, false);
   assert.equal(collection.reports.gatewayStrongSwanIpsecVersionReport.xfrm.missingRequiredXfrm, true);
+});
+
+test('only aggregate XFRM queries are allowed; unavailable, empty or contaminated replies fail closed', async () => {
+  for (const [kind, output, code] of [
+    ['state', '', 127], ['state', 'SAD count 0', 0], ['state', 'SAD count 2\nspi SYNTHETIC_KEY', 0],
+    ['policy', 'SPD IN 0 OUT 0 FWD 0', 0], ['policy', 'SPD IN 1 OUT 1 FWD 0\nclient SYNTHETIC_ID', 0],
+  ]) {
+    const run = fakeRunCommand();
+    const collection = await collectLinuxTargetPacketPathEvidence(baseOptions, {
+      runCommand: async (cmd, args) => {
+        if (args[0] === 'xfrm') {
+          assert.deepEqual(args, ['xfrm', args[1], 'count']);
+          if (args[1] === kind) return fakeResult(cmd, args, output, code);
+        }
+        return run(cmd, args);
+      },
+      readFile: async () => '',
+    });
+    assert.equal(collection.result, 'fail');
+    assert.doesNotMatch(JSON.stringify(collection), /SYNTHETIC/u);
+  }
+});
+
+test('reported inventory never includes untrusted output, raw packets, identities or keys', async () => {
+  const marker = 'SYNTHETIC_ID SYNTHETIC_KEY bearer SYNTHETIC_TOKEN packet SYNTHETIC_PACKET';
+  const collection = await collectLinuxTargetPacketPathEvidence(baseOptions, {
+    runCommand: async (cmd, args) => ({ ...fakeResult(cmd, args, marker), stderr: marker }),
+    readFile: async () => marker,
+  });
+  assert.equal(collection.result, 'fail');
+  assert.equal(JSON.stringify(collection).includes('SYNTHETIC'), false);
 });
