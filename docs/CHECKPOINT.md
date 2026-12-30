@@ -1,6 +1,6 @@
 # Implementation checkpoint
 
-Resume at **P0-11** in [ROADMAP.md](../ROADMAP.md). Keep the three builds independent. No C++, live changes or CI/CD yet.
+Resume at **P1-01/02 local checks** in [ROADMAP.md](../ROADMAP.md). Keep the three builds independent. No C++, live changes or CI/CD yet.
 
 - P0-01–03: verified together because the new active regression failed against both old projections. Routed Go Manager + HexShield SQL-row fixture → signed polling → runtime → VPN assertion issue/redeem. Negative controls include contradictory DNS, expired evidence, mismatched leaf, missing SDS, independent NACKs, retirement overlap, rollback and generation conflict. This does not prove policy installation or traffic.
 - Passed: `make check interop vpn shield dns`, tunnel routes and three PostgreSQL 16 migration histories (fresh, resolver 095, projection 095). See [verification](VERIFICATION.md). Release checks still require an approved restored-data rehearsal; Linux writer, isolated network, production approvals and performance measurements remain open.
@@ -11,4 +11,5 @@ Resume at **P0-11** in [ROADMAP.md](../ROADMAP.md). Keep the three builds indepe
 - P0-07: per-packet [nft absolute deadline](https://wiki.netfilter.org/wiki-nftables/index.php/Data_types) on both directions (UTC seconds rounded down, synchronized clock required), matching ACK expiry, exact Linux resolver check and no bootstrap overlap. 102 focused tests, `make check vpn interop`. Actual nft syntax, management access, stream teardown and crash/clock-loss tests require approved Linux.
 - P0-09/10 runtime: verified last-writer ownership under the zone fence, lost-response replay, post-TTL absence across four roles, matching retirement proof, projection exclusivity and VPN denial. Passed `make check dns vpn shield interop` (26 interop tests), 54 focused HexShield tests and disposable PostgreSQL 16 `TestPostgresRemovalOwnership` (sibling preserved; manual change then restore breaks ownership). No live withdrawal performed.
 - P0-09/10 package: local 1.1.0 material `1041f6f9195e42f2862a0764e3304575b3fc1c89` supersedes the initial import pin, retains v1 and checks the two additional operations, four errors and ownership sources. Historical publication evidence is not live retirement evidence.
-- Next: isolated P0-11, P1 and P2. Check the latest commit and continue from the first unverified step.
+- P0-11: [ERP review](ERP_LAB.md), 61 synthetic checks via `make lab-check`. Live gate BLOCKED: Darwin host, no approved two-gateway Linux lab, enrolled client, origin boundary, approval records or independent network observations. Need operator-reviewed traces, management recovery and post-restart withdrawal.
+- Next: P1 and P2 local work; return to P0-11 only with approved infrastructure. Check the latest commit and continue from the first unverified step.

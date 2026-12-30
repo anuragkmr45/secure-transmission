@@ -4,7 +4,15 @@ SHIELD := platform/hexshield
 DNS := platform/hexdns
 GO ?= go
 
-.PHONY: check pins deps interop vpn shield dns dns-console writer-linux
+.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check
+
+# Synthetic inputs only. Never collect host evidence from this target.
+lab-check:
+	node --test tests/erp-lab.test.mjs $(VPN)/scripts/tests/run-target-packet-path-acceptance-guard.test.mjs \
+		$(VPN)/scripts/tests/run-vpn-ha-traffic-acceptance-guard.test.mjs \
+		$(VPN)/scripts/tests/collect-linux-target-packet-path-evidence.test.mjs \
+		$(VPN)/scripts/tests/assemble-target-packet-path-evidence-bundle.test.mjs \
+		$(VPN)/scripts/tests/verify-target-packet-path-evidence-bundle.test.mjs
 
 # No dependency downloads, credentials, Docker, database or privileged networking.
 check:
