@@ -86,6 +86,9 @@ export async function buildSecureTransmissionSnapshot(pool, {
     return { ok: true, statusCode: 200, body: envelope, encoded };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
+    if (error.code === "HEXSHIELD_RETIREMENT_CONFLICT") {
+      return providerError(503, "TEMPORARY_UNAVAILABLE", "retirement projection is inconsistent", requestId, true);
+    }
     throw error;
   } finally {
     client.release();
@@ -96,20 +99,25 @@ export function projectSnapshotData({ applications = [], certificates = [], even
   const certificateByApplication = new Map(certificates.map((row) => [String(row.application_id), row]));
   const eventsByApplication = groupByApplication(events);
   const tombstoneByApplication = new Map(tombstones.map((row) => [String(row.application_id), row]));
+  if (tombstoneByApplication.size !== tombstones.length ||
+    applications.some(app => tombstoneByApplication.has(String(app.id)) && app.status !== "RETIRED")) {
+    throw Object.assign(new Error("Conflicting application retirement projection"), {
+      code: "HEXSHIELD_RETIREMENT_CONFLICT",
+    });
+  }
   const byNode = indexResources(runtime);
   return {
-    applications: applications.map((app) => projectApplication(
+    applications: applications.filter(app => !tombstoneByApplication.has(String(app.id))).map((app) => projectApplication(
       app,
       certificateByApplication.get(String(app.id)),
       eventsByApplication.get(String(app.id)) ?? [],
       byNode.get(app.gateway_cluster) ?? new Map(),
-      tombstoneByApplication.get(String(app.id)),
     )).sort((left, right) => rawCompare(left.applicationId, right.applicationId)),
     tombstones: tombstones.map(projectTombstone).sort((left, right) => rawCompare(left.applicationId, right.applicationId)),
   };
 }
 
-function projectApplication(app, certificate, events, runtime, tombstone) {
+function projectApplication(app, certificate, events, runtime) {
   events = events.filter(event => Number(event.generation) === Number(app.current_generation));
   const dnsRequest = latestEvent(events, "hexdns_application_record_request");
   const dnsObserved = latestEvent(events, "hexdns_application_record_observation")?.status === "DNS_OBSERVED";
@@ -123,8 +131,7 @@ function projectApplication(app, certificate, events, runtime, tombstone) {
     && dnsObserved && vipValues.length === 1 && healthy && xds.acknowledged && sds.acknowledged
     && app.last_backend_health_status === "PASS" && app.last_probe_status === "PASS"
     && probe?.status === "EXTERNAL_PROBE_PASSED";
-  const state = tombstone && app.status === "RETIRED" ? "retired"
-    : ["DISABLED", "DELETED", "RETIRED"].includes(app.status) ? "suspended"
+  const state = ["DISABLED", "DELETED", "RETIRED"].includes(app.status) ? "suspended"
       : active ? "active" : "pending";
   const backendProtocol = String(app.backend_scheme ?? new URL(app.backend_url).protocol.slice(0, -1)).toLowerCase();
   return {
@@ -186,14 +193,7 @@ function projectApplication(app, certificate, events, runtime, tombstone) {
       observedAt: timestampOrNull(change?.created_at),
       correlationId: String(change?.correlation_id ?? "none"),
     },
-    retirement: tombstone ? {
-      status: "retired",
-      requestedAt: timestampOrNull(app.secure_transmission_retirement_requested_at),
-      retiredAt: timestampOrNull(tombstone.retired_at),
-      hexdnsChangeId: String(tombstone.hexdns_change_id),
-      hexdnsSourceGeneration: Number(tombstone.hexdns_source_generation),
-      evidenceReference: String(tombstone.evidence_reference),
-    } : {
+    retirement: {
       status: ["DELETED", "DISABLED"].includes(String(app.status)) ? "suspended" : "none",
       requestedAt: timestampOrNull(app.secure_transmission_retirement_requested_at),
       retiredAt: null,

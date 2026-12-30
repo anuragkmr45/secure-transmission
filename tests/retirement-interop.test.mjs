@@ -22,6 +22,7 @@ const pool = {
     return {
       async query(sql) {
         if (sql.includes('FROM secure_transmission_provider_state')) return { rows: [{ source_generation: 9 }] };
+        if (sql.includes('FROM applications')) return { rows: [{ id: applicationId, status: 'RETIRED' }] };
         if (sql.includes('FROM secure_transmission_application_tombstones')) return { rows: [removal] };
         if (/^(BEGIN|COMMIT|ROLLBACK)|FROM (applications|certificate_versions|application_activation_events|xds_sds_resource_state)\b/.test(sql)) {
           return { rows: [] };

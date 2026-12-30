@@ -44,6 +44,22 @@ func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone
 	delete(payload, "ttl")
 	payload["expectedValues"] = []string{"10.20.4.11"}
 	payload["expectedTtl"] = 30
+	for field, invalid := range map[string]any{"applicationOwner": "other-team", "applicationGeneration": "41", "expectedTtl": 60} {
+		rejected := make(map[string]any)
+		for k, v := range payload {
+			rejected[k] = v
+		}
+		rejected[field] = invalid
+		body, _ := json.Marshal(rejected)
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/hexshield/application-record-removals", bytes.NewReader(body))
+		request.Header.Set("Idempotency-Key", "retirement-conflict-"+field)
+		authorize(request, token)
+		response := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(response, request)
+		if response.Code != http.StatusConflict {
+			t.Fatalf("removal with changed %s: got %d, want conflict", field, response.Code)
+		}
+	}
 	encoded, _ := json.Marshal(payload)
 	remove := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/hexshield/application-record-removals", bytes.NewReader(encoded))
 	remove.Header.Set("Idempotency-Key", "retirement-remove")
@@ -66,6 +82,9 @@ func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone
 		t.Fatalf("unexpected removal response: %s", removeRec.Body.String())
 	}
 
+	// Lost response: an otherwise identical retry renews only its transport deadline.
+	payload["requestExpiresAt"] = time.Now().UTC().Add(10 * time.Minute).Format(time.RFC3339Nano)
+	encoded, _ = json.Marshal(payload)
 	replay := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/hexshield/application-record-removals", bytes.NewReader(encoded))
 	replay.Header.Set("Idempotency-Key", "retirement-remove")
 	authorize(replay, token)
@@ -104,6 +123,28 @@ func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone
 		t.Fatalf("verified tombstone status=%d body=%s", verifiedRec.Code, verifiedRec.Body.String())
 	}
 
+	candidate, err := seed.GetZoneObservedState(context.Background(), change.ZoneID)
+	if err != nil || !store.IntegrationRemovalObservationEligible(change, candidate) {
+		t.Fatalf("expected verified absence: %v", err)
+	}
+	for name, edit := range map[string]func(*models.ZoneObservedStateObservation){
+		"before TTL":       func(s *models.ZoneObservedStateObservation) { s.ObservationTimestamp = "2000-01-01T00:00:00Z" },
+		"other name":       func(s *models.ZoneObservedStateObservation) { s.FQDN = "different.prod.corp.internal." },
+		"wrong serial":     func(s *models.ZoneObservedStateObservation) { s.SOASerial = "0" },
+		"missing primary":  func(s *models.ZoneObservedStateObservation) { s.Role = "resolver" },
+		"remaining data":   func(s *models.ZoneObservedStateObservation) { s.CompleteObservedRRSet = []string{"10.20.4.11"} },
+		"stale generation": func(s *models.ZoneObservedStateObservation) { s.BestKnownObservedGeneration = "0" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			invalid := candidate
+			invalid.Artifact.Observations = append([]models.ZoneObservedStateObservation(nil), candidate.Artifact.Observations...)
+			edit(&invalid.Artifact.Observations[0])
+			if _, verified := secureTransmissionRemovalTombstone(change, &invalid); verified {
+				t.Fatal("ambiguous absence accepted")
+			}
+		})
+	}
+
 	snapshot := newSecureTransmissionSnapshotRequest("/api/v1/integrations/secure-transmission/snapshot?after_generation=2&schema_version=1", "2")
 	authorize(snapshot, token)
 	snapshotRec := httptest.NewRecorder()
@@ -118,6 +159,7 @@ func removedApplicationRecordArtifact(change models.ZoneChangeSetResult, observe
 	fqdn := hexShieldMetadataString(metadata, "fqdn")
 	recordType := hexShieldMetadataString(metadata, "recordType")
 	generation := strconv.FormatInt(change.ZoneGeneration, 10)
+	serial := hexShieldDesiredSOAGeneration(change.RecordSets)[4:]
 	timestamp := observedAt.UTC().Format(time.RFC3339Nano)
 	observations := []models.ZoneObservedStateObservation{}
 	for _, role := range []string{"hidden-primary", "secondary", "authoritative-vip", "resolver"} {
@@ -125,7 +167,7 @@ func removedApplicationRecordArtifact(change models.ZoneChangeSetResult, observe
 			ObservationSource: role, Role: role, Server: role + ".internal", Port: 53, Protocol: "udp",
 			ZoneID: change.ZoneID, Zone: change.ZoneName, FQDN: fqdn, RecordType: recordType,
 			RCode: "NOERROR", CompleteObservedRRSet: []string{}, ObservedTTL: 0,
-			RRSetDigest: "0a1b2c3d", ZoneDigest: "0a1b2c3d", SOASerial: "2026080901", RRSetState: "MATCH",
+			RRSetDigest: "0a1b2c3d", ZoneDigest: "0a1b2c3d", SOASerial: serial, RRSetState: "MATCH",
 			DesiredGeneration: generation, BestKnownObservedGeneration: generation, ObservationTimestamp: timestamp,
 			ConvergenceState: "RRSET_CONVERGED", DriftState: "NO_DRIFT", SOASerialState: "MATCH",
 			SecondaryTransferState: "SECONDARIES_CONVERGED", DNSDistVIPResult: "DNSDIST_VIP_OK", ResolverResult: "RESOLVERS_CONVERGED",
@@ -134,7 +176,7 @@ func removedApplicationRecordArtifact(change models.ZoneChangeSetResult, observe
 	return models.ZoneObservedStateArtifact{
 		SchemaVersion: "hexdns-observed-state-v1", ZoneID: change.ZoneID, Zone: change.ZoneName,
 		FQDN: fqdn, RecordType: recordType, ExpectedRRSet: []string{}, ExpectedTTL: hexShieldMetadataInt(metadata, "expectedTtl"),
-		ObservedTTL: map[string]int{"resolver": 0}, RRSetDigest: "0a1b2c3d", ZoneDigest: "0a1b2c3d", SOASerial: "2026080901",
+		ObservedTTL: map[string]int{"resolver": 0}, RRSetDigest: "0a1b2c3d", ZoneDigest: "0a1b2c3d", SOASerial: serial,
 		DesiredGeneration: generation, BestKnownObservedGeneration: generation, ObservationTimestamp: timestamp,
 		ConvergenceState: "RRSET_CONVERGED", DriftState: "NO_DRIFT", DNSSECState: "DNSSEC_UNSIGNED_EXPECTED",
 		SecondaryTransferState: "SECONDARIES_CONVERGED", DNSDistVIPResult: "DNSDIST_VIP_OK", ResolverResult: "RESOLVERS_CONVERGED",

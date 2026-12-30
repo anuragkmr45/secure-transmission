@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -649,5 +650,90 @@ func assertPostgresZoneChangeSetScalar(t *testing.T, db *sql.DB, query string, z
 	}
 	if got != want {
 		t.Fatalf("%s=%q, want %q", label, got, want)
+	}
+}
+
+func TestPostgresRemovalOwnership(t *testing.T) {
+	databaseURL := os.Getenv("HEXDNS_POSTGRES_INTEGRATION_URL")
+	if databaseURL == "" {
+		t.Skip("HEXDNS_POSTGRES_INTEGRATION_URL is not set")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	// Do not share tables with another product using the same disposable database.
+	u, err := url.Parse(databaseURL)
+	if err != nil || u.Host == "" && u.Scheme == "" {
+		t.Fatal("expected PostgreSQL test URL")
+	}
+	admin, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close()
+	schema := "removal_" + time.Now().UTC().Format("20060102150405.000000000")
+	schema = strings.ReplaceAll(schema, ".", "")
+	if _, err := admin.ExecContext(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		cleanup, stop := context.WithTimeout(context.Background(), 10*time.Second)
+		defer stop()
+		if _, err := admin.ExecContext(cleanup, "DROP SCHEMA "+schema+" CASCADE"); err != nil {
+			t.Error(err)
+		}
+	}()
+	query := u.Query()
+	query.Set("options", "-c search_path="+schema)
+	u.RawQuery = query.Encode()
+	st, err := OpenPostgres(ctx, u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	migrations := os.Getenv("HEXDNS_MIGRATIONS_DIR")
+	if migrations == "" {
+		migrations = "migrations"
+	}
+	if _, err := migrate.Up(ctx, st.DB(), migrations); err != nil {
+		t.Fatal(err)
+	}
+	zone, err := st.CreateZone(ctx, ZoneCreate{Name: "retirement.internal.", Type: models.ZoneTypePrimary, Status: models.ZoneStatusActive, DefaultTTL: 60, Owner: "qa"}, postgresZoneChangeSetEvent("zone.create", "zone", "retirement-create"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply := func(key, kind, name, value string) (models.ZoneChangeSetResult, error) {
+		state, err := st.GetZoneDesiredState(ctx, zone.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		op := models.ZoneChangeSetOperation{Action: models.ZoneChangeSetReplace, Name: name, Type: models.RecordTypeA, TTL: 60, Values: []string{value}}
+		if value == "" {
+			op = models.ZoneChangeSetOperation{Action: models.ZoneChangeSetDelete, Name: name, Type: models.RecordTypeA}
+		}
+		input := postgresZoneChangeSetInput(state, key, "a", []models.ZoneChangeSetOperation{op})
+		input.IntegrationKind = kind
+		if kind != "" {
+			input.IntegrationMetadata = map[string]any{"applicationId": "erp", "applicationGeneration": "1", "applicationOwner": "ops", "serviceIdentity": "writer", "environment": "qa", "site": "a", "zoneId": zone.ID, "fqdn": name + "." + zone.Name, "recordName": name, "recordType": "A", "gatewayClusterId": "gateway-a", "values": []string{"192.0.2.1"}, "ttl": 60, "expectedValues": []string{"192.0.2.1"}, "expectedTtl": 60}
+		}
+		return st.ApplyZoneChangeSet(ctx, zone.ID, input, postgresZoneChangeSetEvent("zone.change_set.apply", "zone", key))
+	}
+	for _, step := range []struct{ key, kind, name, value string }{
+		{"publish", "hexshield_application_record", "erp", "192.0.2.1"},
+		{"sibling", "", "other", "192.0.2.2"},
+		{"remove", "hexshield_application_record_removal", "erp", ""},
+		{"restore", "hexshield_application_record", "erp", "192.0.2.1"},
+		{"edit", "", "erp", "192.0.2.3"},
+		{"manual-restore", "", "erp", "192.0.2.1"},
+	} {
+		result, err := apply(step.key, step.kind, step.name, step.value)
+		if err != nil {
+			t.Fatalf("%s: %v", step.key, err)
+		}
+		if step.key == "remove" && (len(result.RecordSets) != 1 || result.RecordSets[0].Name != "other" || result.RecordSets[0].Values[0] != "192.0.2.2") {
+			t.Fatal("sibling changed")
+		}
+	}
+	if _, err := apply("stale-removal", "hexshield_application_record_removal", "erp", ""); !errors.Is(err, ErrRemovalOwnerConflict) {
+		t.Fatalf("manual restore must break ownership: %v", err)
 	}
 }

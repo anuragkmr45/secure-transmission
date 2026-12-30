@@ -4,9 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
 
 	"hexdns.local/manager-api/internal/auth"
@@ -94,7 +94,11 @@ func (s *Server) hexShieldRequestApplicationRecordRemoval(w http.ResponseWriter,
 	metadata := hexShieldApplicationRecordMetadata(publication, idempotencyKey, zone, recordName, fqdn, expected)
 	metadata["expectedValues"] = append([]string(nil), expected.Values...)
 	metadata["expectedTtl"] = expected.TTL
-	metadata["removalRequestedAt"] = secureTransmissionTimestamp(time.Now().UTC())
+	clock := s.snapshotClock
+	if clock == nil {
+		clock = time.Now
+	}
+	metadata["removalRequestedAt"] = secureTransmissionTimestamp(clock().UTC())
 	result, err := s.store.ApplyZoneChangeSet(r.Context(), zone.ID, store.ZoneChangeSetApply{
 		SchemaVersion:           models.ZoneChangeSetSchemaVersion,
 		CanonicalizerVersion:    dns.CanonicalizerVersion,
@@ -106,6 +110,10 @@ func (s *Server) hexShieldRequestApplicationRecordRemoval(w http.ResponseWriter,
 		IntegrationKind:         hexShieldApplicationRecordRemovalIntegrationKind,
 		IntegrationMetadata:     metadata,
 	}, s.auditEvent(r, idempotencyKey, "hexshield.application_record.removal.request", "zone", zone.ID))
+	if errors.Is(err, store.ErrRemovalOwnerConflict) {
+		writeError(w, r, http.StatusConflict, "HEXSHIELD_APP_RECORD_REMOVAL_EXPECTATION_CONFLICT", "last record change does not match the approved publication owner and generation")
+		return
+	}
 	if err != nil {
 		writeHexShieldChangeSetError(w, r, err)
 		return
@@ -150,6 +158,8 @@ func (payload hexShieldApplicationRecordRemovalRequest) asPublicationRequest() h
 }
 
 func hexShieldApplicationRecordRemovalRequestHash(payload hexShieldApplicationRecordRemovalRequest, idempotencyKey string, zone models.Zone, fqdn string, operation models.ZoneChangeSetOperation) (string, error) {
+	// Retry deadlines are independently validated but do not change intent.
+	payload.RequestExpiresAt = ""
 	identity := struct {
 		ContractVersion string                                   `json:"contractVersion"`
 		IdempotencyKey  string                                   `json:"idempotencyKey"`
@@ -197,10 +207,12 @@ func (s *Server) hexShieldGetApplicationRecordTombstone(w http.ResponseWriter, r
 func secureTransmissionRemovalTombstone(result models.ZoneChangeSetResult, observed *models.ZoneObservedState) (map[string]any, bool) {
 	metadata := result.IntegrationMetadata
 	verified := observed != nil && secureTransmissionRemovalObserved(result, *observed)
+	generation := result.IntegrationSourceGeneration
 	status := "pending_observation"
 	observedAt := ""
 	evidence := "zone_change_set:" + result.ChangeSetID
 	if verified {
+		generation = observed.IntegrationSourceGeneration
 		status = "authoritatively_removed"
 		observedAt = observed.ObservationTimestamp
 		evidence = "zone_observed_state:" + observed.ID
@@ -213,7 +225,7 @@ func secureTransmissionRemovalTombstone(result models.ZoneChangeSetResult, obser
 		"expectedValues":        hexShieldMetadataStringSlice(metadata, "expectedValues"),
 		"expectedTtl":           hexShieldMetadataInt(metadata, "expectedTtl"),
 		"changeId":              result.ChangeSetID,
-		"sourceGeneration":      result.IntegrationSourceGeneration,
+		"sourceGeneration":      generation,
 		"status":                status,
 		"removed":               verified,
 		"observedAt":            observedAt,
@@ -223,25 +235,5 @@ func secureTransmissionRemovalTombstone(result models.ZoneChangeSetResult, obser
 }
 
 func secureTransmissionRemovalObserved(result models.ZoneChangeSetResult, observed models.ZoneObservedState) bool {
-	if len(observed.Artifact.ExpectedRRSet) != 0 || !hexShieldObservedGenerationMatches(result.ZoneGeneration, hexShieldDesiredSOAGeneration(result.RecordSets), observed) || !hexShieldObservedStateHasAuthoritativePath(observed) || !hexShieldObservedStateIsConverged(observed) {
-		return false
-	}
-	requestedAt, err := time.Parse("2006-01-02T15:04:05.000Z", hexShieldMetadataString(result.IntegrationMetadata, "removalRequestedAt"))
-	if err != nil {
-		return false
-	}
-	observedAt, err := time.Parse(time.RFC3339Nano, observed.ObservationTimestamp)
-	if err != nil || observedAt.Before(requestedAt.Add(time.Duration(hexShieldMetadataInt(result.IntegrationMetadata, "expectedTtl"))*time.Second)) {
-		return false
-	}
-	resolverObserved := false
-	for _, observation := range observed.Artifact.Observations {
-		if len(observation.CompleteObservedRRSet) != 0 || (observation.RCode != "NOERROR" && observation.RCode != "NXDOMAIN") {
-			return false
-		}
-		if strings.Contains(strings.ToLower(observation.Role), "resolver") {
-			resolverObserved = true
-		}
-	}
-	return resolverObserved && len(observed.Artifact.FailedObservations) == 0
+	return store.IntegrationRemovalObservationEligible(result, observed)
 }

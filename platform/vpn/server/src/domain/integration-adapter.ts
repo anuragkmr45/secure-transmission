@@ -735,15 +735,16 @@ function validateHexDnsSnapshotData(data: JsonObject, envelopeGeneration: number
     const applicationId = jsonString(value, 'applicationId');
     const sourceApplicationId = jsonString(value, 'sourceApplicationId');
     const state = jsonString(value, 'state');
-    const values = jsonStringArray(value, 'values');
-    const rrset = jsonStringArray(value, 'rrset');
-    const canonicalRRset = jsonStringArray(value, 'canonicalRRset');
+    const withdrawal = state === 'removal_pending' || state === 'authoritatively_removed';
+    const values = jsonStringArray(value, 'values', withdrawal);
+    const rrset = jsonStringArray(value, 'rrset', withdrawal);
+    const canonicalRRset = jsonStringArray(value, 'canonicalRRset', withdrawal);
     if (
       owner !== fqdn
       || type !== recordType
       || !['A', 'AAAA', 'CNAME'].includes(type)
       || applicationId !== sourceApplicationId
-      || !['desired_state_recorded', 'authoritatively_observed', 'degraded_or_drifted'].includes(state)
+      || (!withdrawal && !['desired_state_recorded', 'authoritatively_observed', 'degraded_or_drifted'].includes(state))
       || canonicalJson(values) !== canonicalJson(rrset)
       || canonicalJson(values) !== canonicalJson(canonicalRRset)
     ) {
@@ -762,11 +763,25 @@ function validateHexDnsSnapshotData(data: JsonObject, envelopeGeneration: number
     ) {
       throw new DomainError('INTEGRATION_HEXDNS_SNAPSHOT_INVALID', 'HexDNS snapshot record metadata is invalid', 422);
     }
-    if (value.removed === false && value.tombstone !== undefined && value.tombstone !== null) {
+    if (withdrawal) {
+      const proof = value.tombstone;
+      const verified = state === 'authoritatively_removed';
+      const expected = jsonStringArray(value, 'expectedValues');
+      if (!isJsonObject(proof) || values.length !== 0 || new Set(expected).size !== expected.length
+        || proof.applicationId !== applicationId || proof.applicationGeneration !== value.applicationGeneration
+        || proof.changeId !== value.changeId || proof.fqdn !== fqdn || proof.recordType !== type
+        || proof.expectedTtl !== value.ttl || canonicalJson(jsonStringArray(proof, 'expectedValues')) !== canonicalJson(expected)
+        || proof.status !== (verified ? state : 'pending_observation')
+        || proof.removed !== verified || value.removed !== verified || value.degraded !== !verified
+        || proof.correlationId !== value.correlationId || proof.evidenceReference !== value.auditEvidenceReference
+        || !Number.isSafeInteger(proof.sourceGeneration) || Number(proof.sourceGeneration) < 1
+        || Number(proof.sourceGeneration) > Number(value.sourceGeneration)
+        || (verified && (proof.sourceGeneration !== value.sourceGeneration || proof.observedAt !== value.observationTimestamp
+          || typeof proof.observedAt !== 'string' || !Number.isFinite(Date.parse(proof.observedAt))))) {
+        throw new DomainError('INTEGRATION_HEXDNS_SNAPSHOT_INVALID', 'HexDNS removal binding is inconsistent', 422);
+      }
+    } else if (value.removed || (value.tombstone !== undefined && value.tombstone !== null)) {
       throw new DomainError('INTEGRATION_HEXDNS_SNAPSHOT_INVALID', 'Active HexDNS snapshot record must not carry a tombstone', 422);
-    }
-    if (value.removed === true && !isJsonObject(value.tombstone)) {
-      throw new DomainError('INTEGRATION_HEXDNS_SNAPSHOT_INVALID', 'Removed HexDNS snapshot record requires tombstone evidence', 422);
     }
   }
   if (data.resolverViews.some((view) => !isJsonObject(view))) {
@@ -786,9 +801,9 @@ function jsonString(value: JsonObject, key: string): string {
   return child;
 }
 
-function jsonStringArray(value: JsonObject, key: string): string[] {
+function jsonStringArray(value: JsonObject, key: string, allowEmpty = false): string[] {
   const child = value[key];
-  if (!Array.isArray(child) || child.length === 0 || child.some((item) => typeof item !== 'string' || item.length === 0)) {
+  if (!Array.isArray(child) || (!allowEmpty && child.length === 0) || child.some((item) => typeof item !== 'string' || item.length === 0)) {
     throw new DomainError('INTEGRATION_HEXDNS_SNAPSHOT_INVALID', `HexDNS snapshot record ${key} is invalid`, 422);
   }
   return child as string[];

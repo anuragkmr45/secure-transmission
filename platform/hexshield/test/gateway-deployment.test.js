@@ -1016,6 +1016,7 @@ test("application.deleted worker handler retires only after the scoped HexDNS re
         fqdn: app.domain,
         record_type: "CNAME",
         values: ["gateway-a.hexshield.test"],
+        ttl: 60,
         zone: "hexshield.test",
         gateway_cluster_id: "gateway-a",
         application_generation: 3,
@@ -2308,12 +2309,13 @@ function createApplicationRecordsClient({ release = false, requestError = null }
       };
     };
     client.GetApplicationRecordTombstone = async (changeId) => ({
+      ...client.releases.at(-1),
       changeId,
       status: "authoritatively_removed",
       removed: true,
-      sourceGeneration: 9,
+      sourceGeneration: 10,
       observedAt: "2026-08-06T00:05:00.000Z",
-      evidenceReference: "hexdns-tombstone:test",
+      evidenceReference: "zone_observed_state:test",
     });
   }
   return client;

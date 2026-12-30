@@ -292,6 +292,18 @@ func (s *SeedStore) ApplyZoneChangeSet(ctx context.Context, zoneID string, input
 	if current.ZoneGeneration != input.ExpectedZoneGeneration || current.DesiredZoneHash != input.ExpectedDesiredZoneHash {
 		return models.ZoneChangeSetResult{}, &ZoneDesiredStateConflictError{Current: cloneZoneDesiredState(current)}
 	}
+	if key, required := removalRecordKey(input); required {
+		var latest models.ZoneChangeSetResult
+		for _, prior := range s.zoneChangeSets {
+			candidate := prior.Result
+			if _, touched := prior.ChangedKeys[key]; touched && candidate.ZoneID == zoneID && !candidate.NoOp && candidate.ZoneGeneration > latest.ZoneGeneration {
+				latest = candidate
+			}
+		}
+		if !matchesRemovalOwner(input, latest.IntegrationKind, latest.IntegrationMetadata) {
+			return models.ZoneChangeSetResult{}, ErrRemovalOwnerConflict
+		}
+	}
 	next, beforeHashes, afterHashes, noOp, err := applyZoneChangeSetOperations(current, input.Operations)
 	if err != nil {
 		return models.ZoneChangeSetResult{}, &ZoneChangeSetValidationError{Cause: err}
@@ -312,7 +324,7 @@ func (s *SeedStore) ApplyZoneChangeSet(ctx context.Context, zoneID string, input
 		IntegrationMetadata:         cloneIntegrationMetadata(input.IntegrationMetadata),
 		IntegrationSourceGeneration: integrationSourceGeneration,
 	}
-	s.zoneChangeSets[replayKey] = seedZoneChangeSet{RequestHash: input.RequestHash, Result: cloneZoneChangeSetResult(result)}
+	s.zoneChangeSets[replayKey] = seedZoneChangeSet{ChangedKeys: afterHashes, RequestHash: input.RequestHash, Result: cloneZoneChangeSetResult(result)}
 	event.ObjectID = zoneID
 	event.BeforeValue = zoneStateAuditSummary(current, "", false, len(input.Operations))
 	event.AfterValue = zoneStateAuditSummary(next, result.ChangeSetID, noOp, len(input.Operations))
@@ -324,7 +336,6 @@ func (s *SeedStore) ApplyZoneChangeSet(ctx context.Context, zoneID string, input
 	}
 	s.appendAuditLocked(event)
 	_ = beforeHashes
-	_ = afterHashes
 	return result, nil
 }
 

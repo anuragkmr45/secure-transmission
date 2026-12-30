@@ -143,6 +143,27 @@ func (s *PostgresStore) ApplyZoneChangeSet(ctx context.Context, zoneID string, i
 		return models.ZoneChangeSetResult{}, &ZoneDesiredStateConflictError{Current: cloneZoneDesiredState(current)}
 	}
 
+	if key, required := removalRecordKey(input); required {
+		// Under the same zone lock as the generation/hash fence. Include
+		// non-integration edits, even if they restored the original values.
+		var kind string
+		var raw []byte
+		err := tx.QueryRowContext(ctx, `
+			SELECT COALESCE(integration_kind, ''), COALESCE(integration_metadata, '{}'::jsonb)
+			FROM zone_change_sets
+			WHERE zone_id = $1 AND NOT no_op AND after_record_set_hashes ? $2
+			ORDER BY result_zone_generation DESC LIMIT 1`, zoneID, key).Scan(&kind, &raw)
+		if errors.Is(err, sql.ErrNoRows) {
+			return models.ZoneChangeSetResult{}, ErrRemovalOwnerConflict
+		}
+		if err != nil {
+			return models.ZoneChangeSetResult{}, err
+		}
+		prior, err := decodeIntegrationMetadata(raw)
+		if err != nil || !matchesRemovalOwner(input, kind, prior) {
+			return models.ZoneChangeSetResult{}, ErrRemovalOwnerConflict
+		}
+	}
 	next, beforeHashes, afterHashes, noOp, err := applyZoneChangeSetOperations(current, input.Operations)
 	if err != nil {
 		return models.ZoneChangeSetResult{}, &ZoneChangeSetValidationError{Cause: err}

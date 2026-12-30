@@ -130,6 +130,34 @@ func TestERPProviderInterop(t *testing.T) {
 		}
 		capture(name)
 	}
+	// Exercise actual removal, pending and verified negative projections.
+	srv.snapshotClock = func() time.Time { return now.Add(-65 * time.Second) }
+	payload["expectedValues"], payload["expectedTtl"] = payload["values"], payload["ttl"]
+	delete(payload, "values")
+	delete(payload, "ttl")
+	body, err = json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	remove := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/hexshield/application-record-removals", bytes.NewReader(body))
+	remove.Header.Set("Idempotency-Key", "erp-interop-retire")
+	authorize(remove, writer)
+	removed := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(removed, remove)
+	if removed.Code != http.StatusAccepted {
+		t.Fatalf("removal HTTP %d", removed.Code)
+	}
+	srv.snapshotClock = func() time.Time { return now }
+	capture("removalPending")
+	changes, err := seed.ListIntegrationApplicationRecordChangeSets(context.Background(), "hexdns")
+	if err != nil || len(changes) != 2 {
+		t.Fatal("missing removal change")
+	}
+	absence := removedApplicationRecordArtifact(changes[1], now.Add(-time.Second))
+	if _, err = seed.RecordZoneObservedState(context.Background(), "z2", absence, audit.Event{EventType: "test", Action: "test.absence", ObjectType: "zone", ObjectID: "z2", Result: "success"}); err != nil {
+		t.Fatal(err)
+	}
+	capture("removed")
 	if os.Getenv("ST_ERP_INTEROP") == "1" {
 		bundle, err := json.Marshal(map[string]any{"responses": responses, "keyId": signer.Info().ActiveKeyID, "publicKey": string(publicKey), "anchors": anchors})
 		if err != nil {

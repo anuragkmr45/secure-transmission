@@ -22,14 +22,17 @@ func recordIntegrationApplicationRecordTombstoneTx(ctx context.Context, tx *sql.
 	var removal models.ZoneChangeSetResult
 	for index := len(changes) - 1; index >= 0; index-- {
 		candidate := changes[index]
-		if candidate.ZoneID == observed.ZoneID && candidate.IntegrationKind == "hexshield_application_record_removal" &&
+		if candidate.ZoneID == observed.ZoneID &&
 			hexStringFromMetadata(candidate.IntegrationMetadata, "fqdn") == observed.FQDN &&
 			hexStringFromMetadata(candidate.IntegrationMetadata, "recordType") == observed.RecordType {
+			if candidate.IntegrationKind != "hexshield_application_record_removal" {
+				return nil
+			}
 			removal = candidate
 			break
 		}
 	}
-	if removal.ChangeSetID == "" || !integrationRemovalObservationEligible(removal, observed) {
+	if removal.ChangeSetID == "" || !IntegrationRemovalObservationEligible(removal, observed) {
 		return nil
 	}
 	expectedValues := integrationMetadataStringSlice(removal.IntegrationMetadata, "expectedValues")
@@ -54,7 +57,8 @@ func recordIntegrationApplicationRecordTombstoneTx(ctx context.Context, tx *sql.
 	return err
 }
 
-func integrationRemovalObservationEligible(removal models.ZoneChangeSetResult, observed models.ZoneObservedState) bool {
+// IntegrationRemovalObservationEligible is shared by persisted and routed tombstones.
+func IntegrationRemovalObservationEligible(removal models.ZoneChangeSetResult, observed models.ZoneObservedState) bool {
 	if len(observed.Artifact.ExpectedRRSet) != 0 || len(observed.Artifact.FailedObservations) != 0 || !integrationObservedGenerationMatches(removal, observed) {
 		return false
 	}
@@ -63,7 +67,13 @@ func integrationRemovalObservationEligible(removal models.ZoneChangeSetResult, o
 		return false
 	}
 	observedAt, err := time.Parse(time.RFC3339Nano, observed.ObservationTimestamp)
-	if err != nil || observedAt.Before(requestedAt.Add(time.Duration(integrationMetadataInt(removal.IntegrationMetadata, "expectedTtl"))*time.Second)) {
+	ttl := integrationMetadataInt(removal.IntegrationMetadata, "expectedTtl")
+	minimum := requestedAt.Add(time.Duration(ttl) * time.Second)
+	if err != nil || ttl < 30 || ttl > 3600 || observedAt.Before(minimum) ||
+		observed.ID == "" || observed.IntegrationSourceGeneration <= removal.IntegrationSourceGeneration ||
+		observed.ZoneID != removal.ZoneID || observed.FQDN != hexStringFromMetadata(removal.IntegrationMetadata, "fqdn") ||
+		observed.RecordType != hexStringFromMetadata(removal.IntegrationMetadata, "recordType") ||
+		integrationDesiredSOAGeneration(removal.RecordSets) != "soa:"+observed.SOASerial {
 		return false
 	}
 	if !integrationStateOneOf(observed.ConvergenceState, "converged", "matched", "rrset_converged") ||
@@ -73,16 +83,28 @@ func integrationRemovalObservationEligible(removal models.ZoneChangeSetResult, o
 		!integrationStateOneOf(observed.ResolverResult, "resolvers_converged", "resolver_ok", "converged", "matched") {
 		return false
 	}
-	resolverObserved := false
+	var resolver, authority, primary, secondary bool
 	for _, observation := range observed.Artifact.Observations {
-		if len(observation.CompleteObservedRRSet) != 0 || (observation.RCode != "NOERROR" && observation.RCode != "NXDOMAIN") {
+		at, err := time.Parse(time.RFC3339Nano, observation.ObservationTimestamp)
+		if err != nil || at.Before(minimum) || at.After(observedAt) ||
+			observation.ZoneID != observed.ZoneID || observation.FQDN != observed.FQDN || observation.RecordType != observed.RecordType ||
+			observation.SOASerial != observed.SOASerial || observation.SOASerialState != "MATCH" || observation.RRSetState != "MATCH" ||
+			observation.DesiredGeneration != observed.DesiredGeneration || observation.BestKnownObservedGeneration != observed.BestKnownObservedGeneration ||
+			observation.ObservedTTL != 0 || len(observation.CompleteObservedRRSet) != 0 || (observation.RCode != "NOERROR" && observation.RCode != "NXDOMAIN") {
 			return false
 		}
-		if strings.Contains(strings.ToLower(observation.Role), "resolver") {
-			resolverObserved = true
+		switch strings.ToLower(observation.Role) {
+		case "resolver", "recursive-resolver":
+			resolver = true
+		case "authoritative-vip", "dnsdist-vip":
+			authority = true
+		case "hidden-primary", "primary":
+			primary = true
+		case "secondary":
+			secondary = true
 		}
 	}
-	return resolverObserved
+	return resolver && authority && primary && secondary
 }
 
 func integrationObservedGenerationMatches(removal models.ZoneChangeSetResult, observed models.ZoneObservedState) bool {

@@ -1248,6 +1248,7 @@ type seedWorkflowScheduleJob struct {
 }
 
 type seedZoneChangeSet struct {
+	ChangedKeys map[string]any
 	RequestHash string
 	Result      models.ZoneChangeSetResult
 }

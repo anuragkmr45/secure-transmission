@@ -11,6 +11,14 @@ import { canonicalJson, canonicalSnapshotV2SignatureInput, createSnapshotSigner 
 import { CONTROL_PLANE_MIGRATIONS } from "../internal/control-plane/db.js";
 
 const APPLICATION_ID = "11111111-1111-4111-8111-111111111111";
+
+test("inconsistent retirement evidence cannot be signed", () => {
+  const tombstone = { application_id: APPLICATION_ID };
+  for (const data of [
+    { applications: [{ id: APPLICATION_ID, status: "ACTIVE" }], tombstones: [tombstone] },
+    { tombstones: [tombstone, tombstone] },
+  ]) assert.throws(() => projectSnapshotData(data), { code: "HEXSHIELD_RETIREMENT_CONFLICT" });
+});
 const CERTIFICATE_SHA256 = "a".repeat(64);
 const TOKEN = "machine-reader-token-with-enough-entropy";
 

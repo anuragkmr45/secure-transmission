@@ -5,6 +5,31 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createHexDnsApplicationRecordsClient } from "../internal/integrations/hexdns/application-records.js";
+import { verifyRemovalTombstone } from "../internal/integrations/hexdns/application-record-removal.js";
+
+test("retirement binds later authoritative proof to the exact removal request", () => {
+  const request = removalRequest();
+  const removal = { changeId: "c1", raw: { sourceGeneration: 3 } };
+  const proof = {
+    ...request, changeId: "c1", sourceGeneration: 4, status: "authoritatively_removed", removed: true,
+    observedAt: "2025-02-01T01:02:03Z", evidenceReference: "zone_observed_state:s1",
+  };
+  assert.equal(verifyRemovalTombstone(request, removal, proof), true);
+  assert.equal(verifyRemovalTombstone(request, removal, {
+    ...proof, removed: false, status: "pending_observation", observedAt: "",
+    sourceGeneration: 3, evidenceReference: "zone_change_set:c1",
+  }), false);
+  for (const mismatch of [
+    { changeId: "c2" }, { applicationId: "other" }, { applicationGeneration: "3" }, { sourceGeneration: 3 },
+    { expectedTtl: 120 }, { expectedValues: ["10.20.30.41"] }, { fqdn: "other.example.test." },
+    { correlationId: "unrelated" }, { recordType: "AAAA" }, { observedAt: "invalid" },
+    { observedAt: "2999-01-01T00:00:00Z" }, { evidenceReference: "zone_change_set:c1" },
+    { removed: false }, { status: "pending_observation" },
+  ]) {
+    assert.throws(() => verifyRemovalTombstone(request, removal, { ...proof, ...mismatch }),
+      { code: "hexdns_application_record_tombstone_mismatch" });
+  }
+});
 
 test("HexDNS retirement client sends exact owned RRset removal and waits for retained tombstone", async () => {
   const directory = await mkdtemp(join(tmpdir(), "hexshield-hexdns-removal-"));

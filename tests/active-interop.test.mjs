@@ -85,6 +85,13 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
         name === 'expired' ? 'HEXDNS_OBSERVATION_STALE' : 'HEXDNS_APPLICATION_RECORD_NOT_LIVE');
     });
   }
+  for (const [name, state] of [['removalPending', 'removal_pending'], ['removed', 'authoritatively_removed']]) {
+    await t.test('DNS withdrawal: ' + state + ' is retained and blocks admission', async () => {
+      const snapshot = await readDns(dns, name);
+      assert.equal(snapshot.data.records[0].state, state);
+      await decide({ hexshield, hexdns: snapshot }, 'HEXDNS_APPLICATION_RECORD_NOT_LIVE');
+    });
+  }
   await t.test('missing DNS evidence', () => decide({ hexshield, hexdns: null }, 'HEXDNS_SNAPSHOT_MISSING'));
   await t.test('stale probe cannot be refreshed by polling', async () => {
     const rows = rowsForErp();
@@ -146,6 +153,6 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
       expected_ttl: 60, hexdns_change_id: 'removal-1', hexdns_source_generation: 15,
       removed_observed_at: now, retired_at: now, evidence_reference: 'absence-1', correlation_id: 'retire-1',
     });
-    await assert.rejects(readShield(shield, rows), { code: 'INTEGRATION_HEXSHIELD_SNAPSHOT_INVALID' });
+    await assert.rejects(readShield(shield, rows), { code: 'INTEGRATION_POLL_HTTP_STATUS' });
   });
 });

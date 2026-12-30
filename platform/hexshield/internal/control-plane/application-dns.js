@@ -5,7 +5,7 @@ import { errorBody, requireIdempotencyKey, validateObjectFields } from "./api-co
 import { normalizePublicCorrelationId, recordIdempotencyConflict, scopedIdempotencyStorageKey } from "./idempotency.js";
 import { applicationMutationDigest, authorizeApplicationMutation, recordApplicationMutationDenied } from "./mutation-authorization.js";
 import { HEXDNS_APPLICATION_RECORDS_CONTRACT_VERSION } from "../integrations/hexdns/application-records.js";
-import { readOwnedApplicationRecordTombstone, requestOwnedApplicationRecordRemoval } from "../integrations/hexdns/application-record-removal.js";
+import { readOwnedApplicationRecordTombstone, requestOwnedApplicationRecordRemoval, verifyRemovalTombstone } from "../integrations/hexdns/application-record-removal.js";
 
 export const APPLICATION_DNS_MODES = Object.freeze({
   HEXDNS_DNS01: "HEXDNS_DNS01",
@@ -1102,6 +1102,16 @@ export async function recordHexDnsApplicationRecordCleanupStatus(pool, applicati
       client.release();
     }
   }
+  if (app.status === "RETIRED") {
+    return { statusCode: 200, body: { dns_cleanup: { application_id: app.id, skipped: true, status: "ALREADY_RETIRED" } } };
+  }
+  const staleRemoval = () => Object.assign(new Error("DNS removal conflicts with the current application generation"), {
+    code: "hexdns_application_record_removal_conflict", retryable: false,
+  });
+  if (app.status !== "DELETED" || !requestEvent.correlation_id ||
+    !Number.isSafeInteger(Number(requestEvent.generation)) || Number(requestEvent.generation) < 1 ||
+    Number(app.current_generation) !== Number(requestEvent.generation) + 1 ||
+    String(request.application_generation) !== String(requestEvent.generation)) throw staleRemoval();
   const approvalContext = await latestApplicationRetirementApproval(pool, app, actor);
   if (!approvalContext) {
     throw Object.assign(new Error("application retirement approval context is required before DNS removal"), {
@@ -1109,28 +1119,29 @@ export async function recordHexDnsApplicationRecordCleanupStatus(pool, applicati
       retryable: false,
     });
   }
+  const removalRequest = {
+    serviceIdentity,
+    applicationId: app.id,
+    applicationGeneration: String(requestEvent.generation),
+    applicationOwner: request.application_owner ?? app.owner ?? actor,
+    environment: request.environment ?? app.environment,
+    site: request.site ?? app.site,
+    zone: request.zone,
+    fqdn: request.fqdn,
+    recordType: request.record_type,
+    expectedValues: request.values ?? [],
+    expectedTtl: request.ttl,
+    gatewayClusterId: request.gateway_cluster_id ?? app.gateway_cluster,
+    approvedGatewayVIPs: request.approved_gateway_vips ?? request.values ?? [],
+    correlationId,
+    requestExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+    cnameApproved: request.record_type === "CNAME",
+    approvalContext,
+    idempotencyKey: `hexdns-app-record-removal-${app.id}-${requestEvent.generation}`,
+  };
   let removal;
   try {
-    removal = await requestOwnedApplicationRecordRemoval(applicationRecordsClient, {
-      serviceIdentity,
-      applicationId: app.id,
-      applicationGeneration: String(requestEvent.generation),
-      applicationOwner: request.application_owner ?? app.owner ?? actor,
-      environment: request.environment ?? app.environment,
-      site: request.site ?? app.site,
-      zone: request.zone,
-      fqdn: request.fqdn,
-      recordType: request.record_type,
-      expectedValues: request.values ?? [],
-      expectedTtl: request.ttl,
-      gatewayClusterId: request.gateway_cluster_id ?? app.gateway_cluster,
-      approvedGatewayVIPs: request.approved_gateway_vips ?? request.values ?? [],
-      correlationId,
-      requestExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-      cnameApproved: request.record_type === "CNAME",
-      approvalContext,
-      idempotencyKey: `hexdns-app-record-removal-${app.id}-${requestEvent.generation}`,
-    });
+    removal = await requestOwnedApplicationRecordRemoval(applicationRecordsClient, removalRequest);
   } catch (error) {
     throw Object.assign(error, {
       code: error.code ?? "hexdns_application_record_removal_failed",
@@ -1139,7 +1150,7 @@ export async function recordHexDnsApplicationRecordCleanupStatus(pool, applicati
   }
   const removalChangeId = removal.changeId;
   const tombstone = await readOwnedApplicationRecordTombstone(applicationRecordsClient, removalChangeId);
-  const removed = tombstone.removed === true && tombstone.status === "authoritatively_removed";
+  const removed = verifyRemovalTombstone(removalRequest, removal, tombstone);
   const status = removed ? "HEXDNS_APPLICATION_RECORD_TOMBSTONE_OBSERVED" : "WAITING_HEXDNS_REMOVAL_TOMBSTONE";
   const evidence = {
     mode: "HEXDNS_APPLICATION_RECORD_LIVE",
@@ -1186,15 +1197,16 @@ export async function recordHexDnsApplicationRecordCleanupStatus(pool, applicati
        VALUES ($1, $2, 'hexdns_application_record_cleanup', $3, $4, $5)`,
       [app.id, Number(requestEvent.generation), status, evidence, correlationId],
     );
-    await client.query(
+    const locked = await client.query(
       `UPDATE applications
        SET secure_transmission_retirement_requested_at = COALESCE(secure_transmission_retirement_requested_at, now()),
            updated_at = now()
-       WHERE id = $1 AND secure_transmission_retirement_requested_at IS NULL`,
-      [app.id],
+       WHERE id = $1 AND current_generation = $2 AND status = 'DELETED'`,
+      [app.id, app.current_generation],
     );
+    if (locked.rowCount !== 1) throw staleRemoval();
     if (removed) {
-      await client.query(
+      const inserted = await client.query(
         `INSERT INTO secure_transmission_application_tombstones (
            application_id, application_generation, hexdns_change_id, hexdns_source_generation,
            fqdn, record_type, expected_values, expected_ttl, removed_observed_at,
@@ -1205,12 +1217,14 @@ export async function recordHexDnsApplicationRecordCleanupStatus(pool, applicati
           request.fqdn, request.record_type, request.values ?? [], Number(request.ttl), tombstone.observedAt,
           tombstone.evidenceReference, correlationId],
       );
-      await client.query(
+      if (inserted.rowCount !== 1) throw staleRemoval();
+      const retired = await client.query(
         `UPDATE applications
          SET status = 'RETIRED', secure_transmission_retired_at = COALESCE(secure_transmission_retired_at, now()), updated_at = now()
-         WHERE id = $1`,
-        [app.id],
+         WHERE id = $1 AND current_generation = $2 AND status = 'DELETED'`,
+        [app.id, app.current_generation],
       );
+      if (retired.rowCount !== 1) throw staleRemoval();
     }
     await client.query(
       `INSERT INTO audit_events (action, actor, correlation_id, application_id, details)
