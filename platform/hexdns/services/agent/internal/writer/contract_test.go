@@ -20,6 +20,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -524,9 +525,25 @@ func TestValidateRejectsEmptyCompleteRRsetPayload(t *testing.T) {
 	}
 }
 
+// t.TempDir includes the full test name, which can exceed sun_path even
+// under a short TMPDIR. Keep the real listener and its production bound.
+func writerSocketPath(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "w")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+	return filepath.Join(dir, "writer.sock")
+}
+
 func TestUnixSocketGatewayBindsLocalTransportAndRejectsSymlinkPath(t *testing.T) {
-	dir := t.TempDir()
-	socketPath := filepath.Join(dir, "writer.sock")
+	socketPath := writerSocketPath(t)
+	dir := filepath.Dir(socketPath)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -652,7 +669,7 @@ func TestUnixSocketGatewayRejectsNonCanonicalPath(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsNonCanonicalReadRequest(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -709,7 +726,7 @@ func TestUnixSocketGatewayRejectsNonCanonicalReadRequest(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsSerialOnlyReadback(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -748,7 +765,7 @@ func TestUnixSocketGatewayRejectsSerialOnlyReadback(t *testing.T) {
 }
 
 func TestUnixSocketGatewayReadReturnsDerivedSOASerialEvidence(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -795,7 +812,7 @@ func TestUnixSocketGatewayReadReturnsDerivedSOASerialEvidence(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsTrailingResponseEnvelope(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -852,7 +869,7 @@ func TestUnixSocketGatewayRejectsTrailingResponseEnvelope(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsUnknownResponseEnvelopeField(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -966,7 +983,7 @@ func TestUnixSocketGatewayRejectsDuplicateResponseEnvelopeFields(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsMixedResponseEnvelope(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1013,7 +1030,7 @@ func TestUnixSocketGatewayRejectsMixedResponseEnvelope(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsUnboundReplaceResponse(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1059,7 +1076,7 @@ func TestUnixSocketGatewayRejectsUnboundReplaceResponse(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsInvalidReadbackResponse(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1104,7 +1121,7 @@ func TestUnixSocketGatewayRejectsInvalidReadbackResponse(t *testing.T) {
 }
 
 func TestUnixSocketGatewayRejectsReadbackWithoutSerialEvidence(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1143,7 +1160,7 @@ func TestUnixSocketGatewayRejectsReadbackWithoutSerialEvidence(t *testing.T) {
 }
 
 func TestProbeUnixSocketDoesNotDispatchBackendWork(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1172,7 +1189,7 @@ func TestProbeUnixSocketDoesNotDispatchBackendWork(t *testing.T) {
 }
 
 func TestUnixSocketServerSlowBackendCallDoesNotBlockProbe(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1238,7 +1255,7 @@ func TestUnixSocketServerSlowBackendCallDoesNotBlockProbe(t *testing.T) {
 }
 
 func TestUnixSocketServerCancelsSlowBackendAtRequestTimeout(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1300,7 +1317,7 @@ func TestUnixSocketServerCancelsSlowBackendAtRequestTimeout(t *testing.T) {
 
 func TestWriterGatewaysRejectOverlongTimeouts(t *testing.T) {
 	timeout := maxGatewayTimeout + time.Nanosecond
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	if _, err := NewUnixSocketGateway(socketPath, timeout); err == nil {
 		t.Fatal("NewUnixSocketGateway accepted an overlong timeout")
 	}
@@ -1682,7 +1699,7 @@ func (f staticReplacementFence) Read(ctx context.Context, backend Backend, zoneN
 }
 
 func TestUnixSocketServerValidatesAndDispatchesOnlyTheWriterContract(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1727,7 +1744,7 @@ func TestUnixSocketServerValidatesAndDispatchesOnlyTheWriterContract(t *testing.
 }
 
 func TestUnixSocketServerRecoversExpiredUnresolvedFenceByExactReadback(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -1789,7 +1806,7 @@ func TestUnixSocketServerRecoversExpiredUnresolvedFenceByExactReadback(t *testin
 }
 
 func TestUnixSocketServerRecoversExpiredForwardFenceByObservation(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2057,7 +2074,7 @@ func TestDurableFenceStoreRejectsForwardRecoveryWithMismatchedAuthorityMarker(t 
 }
 
 func TestUnixSocketServerRejectsActiveReplaceWithoutRequestMargin(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2112,7 +2129,7 @@ func TestDurableFenceStoreRejectsActiveReplaceWithoutSkewMargin(t *testing.T) {
 }
 
 func TestUnixSocketServerRecoversUnresolvedFenceWithoutRequestMargin(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2174,7 +2191,7 @@ func TestUnixSocketServerRecoversUnresolvedFenceWithoutRequestMargin(t *testing.
 }
 
 func TestUnixSocketServerRejectsExpiredCommittedFenceWithoutBackendReadback(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2226,7 +2243,7 @@ func TestUnixSocketServerRejectsExpiredCommittedFenceWithoutBackendReadback(t *t
 }
 
 func TestUnixSocketServerRejectsInvalidBackendReadback(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2266,7 +2283,7 @@ func TestUnixSocketServerRejectsInvalidBackendReadback(t *testing.T) {
 }
 
 func TestUnixSocketServerReadWaitsForActiveReplaceFence(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2338,7 +2355,7 @@ func TestUnixSocketServerReadWaitsForActiveReplaceFence(t *testing.T) {
 }
 
 func TestUnixSocketServerRejectsTrailingRequestEnvelope(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2380,7 +2397,7 @@ func TestUnixSocketServerRejectsTrailingRequestEnvelope(t *testing.T) {
 }
 
 func TestUnixSocketServerRejectsDelayedTrailingRequestEnvelope(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2428,7 +2445,7 @@ func TestUnixSocketServerRejectsDelayedTrailingRequestEnvelope(t *testing.T) {
 }
 
 func TestUnixSocketServerRejectsUnknownRequestEnvelopeField(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2535,7 +2552,7 @@ func TestUnixSocketServerRejectsDuplicateRequestEnvelopeFields(t *testing.T) {
 }
 
 func TestUnixSocketServerRejectsMixedRequestEnvelope(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2581,7 +2598,7 @@ func TestUnixSocketServerRejectsMixedRequestEnvelope(t *testing.T) {
 }
 
 func TestUnixSocketServerRequiresFence(t *testing.T) {
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := net.Listen("unix", socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -2662,7 +2679,7 @@ func TestUnixPeerValidationAcceptsSameUID(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("SO_PEERCRED peer validation is Linux-specific")
 	}
-	socketPath := filepath.Join(t.TempDir(), "writer.sock")
+	socketPath := writerSocketPath(t)
 	listener, err := ListenUnixSocket(socketPath)
 	if err != nil {
 		t.Fatalf("listen on writer socket: %v", err)
@@ -8184,11 +8201,14 @@ func TestPowerDNSTLSMaterialRequiresAbsolutePath(t *testing.T) {
 	}
 	for _, test := range malformedPaths {
 		t.Run(test.name, func(t *testing.T) {
-			if err := os.WriteFile(test.path, []byte("not-empty"), 0o600); err != nil {
+			// APFS can reject invalid UTF-8 at creation time. Require the
+			// explicit input validation error, never a missing-file error.
+			if err := os.WriteFile(test.path, []byte("not-empty"), 0o600); err != nil &&
+				!(runtime.GOOS == "darwin" && test.name == "invalid-utf8" && errors.Is(err, syscall.EILSEQ)) {
 				t.Fatalf("write malformed-path TLS material: %v", err)
 			}
-			if _, err := readPowerDNSTLSMaterial(test.path, false); err == nil {
-				t.Fatalf("readPowerDNSTLSMaterial accepted %s path %q", test.name, test.path)
+			if _, err := readPowerDNSTLSMaterial(test.path, false); err == nil || err.Error() != "PowerDNS TLS material path must be absolute" {
+				t.Fatalf("expected path validation for %s, got %v", test.name, err)
 			}
 		})
 	}
@@ -8477,7 +8497,7 @@ func TestPowerDNSBackendRejectsUnsafeServerID(t *testing.T) {
 }
 
 func TestListenUnixSocketIsNoClobberAndModeBounded(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "writer.sock")
+	path := writerSocketPath(t)
 	listener, err := ListenUnixSocket(path)
 	if err != nil {
 		t.Fatalf("ListenUnixSocket returned error: %v", err)
@@ -8501,7 +8521,7 @@ func TestListenUnixSocketIsNoClobberAndModeBounded(t *testing.T) {
 }
 
 func TestRemoveUnixSocketRefusesReplacementPath(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "writer.sock")
+	path := writerSocketPath(t)
 	listener, err := ListenUnixSocket(path)
 	if err != nil {
 		t.Fatalf("ListenUnixSocket returned error: %v", err)
