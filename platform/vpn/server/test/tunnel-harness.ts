@@ -449,6 +449,7 @@ function dependencies(
         || assertion.token_sha256 !== input.token_sha256
         || assertion.gateway_id !== input.gateway_id
         || assertion.application_id !== input.application_id
+        || assertion.deployment_change_id !== input.deployment_change_id
         || gatewayRuntimeState.policy_generation !== assertion.policy_generation
       ) return null;
       assertion = {
@@ -464,6 +465,7 @@ function dependencies(
         auth_session_id: assertion.auth_session_id,
         device_id: assertion.device_id,
         application_id: assertion.application_id,
+        deployment_change_id: assertion.deployment_change_id ?? null,
         certificate_thumbprint_sha256: assertion.certificate_thumbprint_sha256,
         tunnel_instance_id: assertion.tunnel_instance_id,
         tunnel_ip: input.tunnel_ip,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GATEWAY_POLICY_CACHE_SAFETY_MS,
   gatewayPolicyRevalidationDeadline,
+  sessionMatchesDeployment,
 } from '../src/domain/gateway-policy-revalidation.js';
 import type { GatewayPolicyMaterial } from '../src/store/types.js';
 import type { Policy } from '../src/types.js';
@@ -45,6 +46,15 @@ function policy(conditions: Policy['conditions'], enabled = true): Policy {
 }
 
 describe('gateway policy revalidation deadline', () => {
+  it('never transfers old sessions to a replacement approval or a different application', () => {
+    const session = { application_id: 'erp', deployment_change_id: 'approval-one' } as GatewayPolicyMaterial['sessions'][number];
+    const app = { id: 'erp', deployment_change_id: 'approval-one' } as GatewayPolicyMaterial['applications'][number];
+    expect(sessionMatchesDeployment(session, app)).toBe(true);
+    expect(sessionMatchesDeployment(session, { ...app, deployment_change_id: 'approval-two' })).toBe(false);
+    expect(sessionMatchesDeployment(session, { ...app, id: 'other' })).toBe(false);
+    expect(sessionMatchesDeployment({ ...session, deployment_change_id: null }, app)).toBe(false);
+  });
+
   it('caps an otherwise stable cache entry at sixty seconds', () => {
     expect(gatewayPolicyRevalidationDeadline(
       emptyMaterial(),

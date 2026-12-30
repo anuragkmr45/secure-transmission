@@ -2,6 +2,14 @@ import type { GatewayPolicyMaterial } from '../store/types.js';
 
 export const GATEWAY_POLICY_CACHE_SAFETY_MS = 60_000;
 
+export function sessionMatchesDeployment(
+  session: GatewayPolicyMaterial['sessions'][number],
+  application: GatewayPolicyMaterial['applications'][number],
+): boolean {
+  return session.application_id === application.id
+    && (session.deployment_change_id ?? null) === (application.deployment_change_id ?? null);
+}
+
 function daysOfWeekUtcAreWellFormed(days: unknown): days is number[] | undefined {
   if (days === undefined) return true;
   if (!Array.isArray(days) || days.length === 0) return false;

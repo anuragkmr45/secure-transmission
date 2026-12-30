@@ -1,5 +1,11 @@
 import { createHash, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import Fastify from 'fastify';
+import { AuditService } from '../src/audit/service.js';
+import { DomainError } from '../src/errors.js';
+import type { AuthGuard } from '../src/http/auth-guard.js';
+import { registerRegistryRoutes } from '../src/routes/registry.js';
+import type { Principal } from '../src/types.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createPool, type DatabasePool } from '../src/db.js';
 import {
@@ -18,8 +24,9 @@ afterAll(async () => {
 });
 
 describe.skipIf(!databaseUrl)('PostgreSQL authoritative tunnel sessions', () => {
-  it('redeems once, binds the gateway/IP, and emits revocation on device quarantine', async () => {
-    pool = createPool({ connectionString: databaseUrl!, max: 4, ssl: false });
+  it.each(['device_security_state_changed', 'deployment_binding_changed'])(
+    'redeems once, binds gateway/IP, and emits revocation on %s', async (reason) => {
+    pool ??= createPool({ connectionString: databaseUrl!, max: 4, ssl: false });
     await runMigrations(pool, join(process.cwd(), 'migrations'));
     store = new PostgresStore(pool);
 
@@ -515,7 +522,22 @@ describe.skipIf(!databaseUrl)('PostgreSQL authoritative tunnel sessions', () => 
       new Date(issuedAt.getTime() + 60_000).toISOString(),
     )).toMatchObject({ generation, tuple_count: 0 });
 
-    await store.replaceDevice(device.id, {
+    if (reason === 'deployment_binding_changed') {
+      const stale = { ...assertion!, id: randomUUID(), tunnel_instance_id: randomUUID(),
+        client_nonce_sha256: randomBytes(32).toString('base64url'), token_sha256: randomBytes(32).toString('hex') };
+      expect(await store.createTunnelAssertionRecord(stale)).not.toBeNull();
+      await exerciseDeploymentChanges(store, pool, legacyApplicationId, identity.id);
+      expect(await store.auditedMutation({
+        actor_type: 'service', actor_id: gatewayToken.id, action: 'integration.stale.redeem',
+        resource_type: 'tunnel_session', result: 'denied',
+      }, 'integration-audit-key-at-least-32-bytes', transaction => transaction.redeemTunnelAssertionAndCreateSession({
+        assertion_id: stale.id, token_sha256: stale.token_sha256, gateway_id: gatewayId,
+        gateway_service_token_id: gatewayToken.id, tunnel_instance_id: stale.tunnel_instance_id,
+        application_id: legacyApplicationId, tunnel_ip: tunnelIp,
+        authorization_expires_at: new Date(Date.now() + 120_000).toISOString(),
+        lease_expires_at: new Date(Date.now() + 60_000).toISOString(),
+      }))).toBeNull();
+    } else await store.replaceDevice(device.id, {
       external_id: device.external_id,
       hostname: device.hostname,
       serial_number: device.serial_number,
@@ -534,7 +556,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL authoritative tunnel sessions', () => 
     });
     expect(await store.getTunnelSession(tunnel!.id)).toMatchObject({
       status: 'terminated',
-      termination_reason: 'device_security_state_changed',
+      termination_reason: reason,
     });
     const events = await store.listTunnelRevocationEvents(gatewayId, {
       after_sequence: 0,
@@ -546,7 +568,7 @@ describe.skipIf(!databaseUrl)('PostgreSQL authoritative tunnel sessions', () => 
         session_id: tunnel!.id,
         gateway_id: gatewayId,
         tunnel_ip: tunnelIp,
-        reason: 'device_security_state_changed',
+        reason,
       }),
     ]);
     const emptyPage = await store.listTunnelRevocationEvents(gatewayId, {
@@ -573,3 +595,58 @@ describe.skipIf(!databaseUrl)('PostgreSQL authoritative tunnel sessions', () => 
     );
   });
 });
+
+async function exerciseDeploymentChanges(store: PostgresStore, pool: DatabasePool, id: string, requestedBy: string) {
+  const admin = await store.createIdentity({
+    username: 'approver.' + randomUUID(), display_name: 'Approver', kind: 'user', status: 'active',
+    groups: [], roles: ['admin'], attributes: {},
+  });
+  const principal: Principal = {
+    auth_type: 'session', id: admin.id, subject: admin.id, roles: ['admin'], permissions: ['applications:write'],
+    session_id: randomUUID(), authentication_methods: ['pwd', 'totp'], mfa_authenticated_at: new Date().toISOString(),
+  };
+  const guard = { require: () => async (request: { principal: Principal }) => { request.principal = principal; } } as unknown as AuthGuard;
+  const fieldEncryptionKey = randomBytes(32).toString('hex');
+  const app = Fastify({ logger: false });
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof DomainError) return reply.code(error.statusCode).send({ code: error.code });
+    return reply.code(500).send({ code: 'UNEXPECTED' });
+  });
+  await registerRegistryRoutes(app, { store, audit: new AuditService(store, fieldEncryptionKey), guard, fieldEncryptionKey });
+  async function approve(patch: { expected_version: number; approved_deployment_generation?: number | null; name?: string }) {
+    const change = await store.createChangeRequest({
+      title: 'Deploy ERP', description: 'Synthetic change', resource_type: 'application', resource_id: id,
+      external_change_id: randomUUID(), evidence_sha256: randomBytes(32).toString('hex'),
+      proposed_change: patch, rollback_plan: { action: 'withdraw' }, requested_by: requestedBy,
+      implementation_start: new Date(Date.now() - 60_000).toISOString(), implementation_end: new Date(Date.now() + 60_000).toISOString(),
+    });
+    await store.transitionChangeRequest(change.id, { status: 'submitted', expected_version: 1, approved_by: null, approval_comment: null });
+    await store.transitionChangeRequest(change.id, { status: 'approved', expected_version: 2, approved_by: admin.id, approval_comment: 'Reviewed' });
+    return { ...patch, change_request_id: change.id };
+  }
+  const patch = (payload: object) => app.inject({ method: 'PATCH', url: '/applications/' + id, payload });
+  try {
+    const initial = { expected_version: 2, approved_deployment_generation: 7 };
+    expect((await patch(initial)).json().code).toBe('APPROVED_CHANGE_REQUIRED');
+    const first = await approve(initial);
+    expect((await patch({ ...first, approved_deployment_generation: 8 })).json().code).toBe('APPROVED_CHANGE_REQUIRED');
+    expect((await patch(first)).statusCode).toBe(200);
+    const edited = await patch(await approve({ expected_version: 3, name: 'Updated ERP' }));
+    expect(edited.json()).toMatchObject({ version: 4, approved_deployment_generation: 7, deployment_change_id: first.change_request_id });
+    const competing = await Promise.all([8, 9].map(approved_deployment_generation => approve({ expected_version: 4, approved_deployment_generation })));
+    const results = await Promise.all(competing.map(patch));
+    expect(results.map(result => result.statusCode).sort()).toEqual([200, 409]);
+    const losing = competing[results.findIndex(result => result.statusCode === 409)]!;
+    expect((await store.getChangeRequest(losing.change_request_id))?.status).toBe('approved');
+    const previous = await store.getApplication(id);
+    const withdrawn = await patch(await approve({ expected_version: 5, approved_deployment_generation: null }));
+    expect(withdrawn.json()).toMatchObject({ version: 6, approved_deployment_generation: null,
+      deployment_high_water: previous!.approved_deployment_generation });
+    const rollback = await patch(await approve({ expected_version: 6, approved_deployment_generation: 7 }));
+    expect(rollback.json().code).toBe('DEPLOYMENT_GENERATION_ROLLBACK');
+    const audit = await pool.query("SELECT details FROM audit_events WHERE resource_id=$1 AND details ? 'deployment_change_id'", [id]);
+    expect(audit.rows).toHaveLength(3);
+  } finally {
+    await app.close();
+  }
+}

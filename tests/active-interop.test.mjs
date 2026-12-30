@@ -32,7 +32,9 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
   t.mock.timers.enable({ apis: ['Date'], now: nowMs });
   const { dependencies, establishApplicationSession, issue, protectedApplication } =
     await import('../platform/vpn/server/test/tunnel-harness.ts');
-  const erp = { ...protectedApplication, name: 'ERP', fqdn: domain, tls_mode: 'mtls', certificate_profile: 'gateway-server' };
+  const erp = { ...protectedApplication, name: 'ERP', fqdn: domain, tls_mode: 'mtls', certificate_profile: 'gateway-server',
+    version: 17, approved_deployment_generation: 1, deployment_high_water: 1,
+    deployment_change_id: '44444444-4444-4444-8444-444444444444' };
   assert.equal(erp.id, id);
   const dns = managerFixture();
   const shield = shieldFixture();

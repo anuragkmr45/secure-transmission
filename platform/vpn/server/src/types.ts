@@ -66,6 +66,9 @@ export interface BackendTarget {
 }
 
 export interface Application {
+  approved_deployment_generation?: number | null;
+  deployment_high_water?: number;
+  deployment_change_id?: string | null;
   id: string;
   name: string;
   fqdn: string;
@@ -221,6 +224,7 @@ export interface DevicePostureFinding {
 }
 
 export interface TunnelAssertionRecord {
+  deployment_change_id?: string | null;
   id: string;
   identity_id: string;
   user_auth_epoch: number;
@@ -262,6 +266,7 @@ export interface TunnelSessionTransportMetadata {
 }
 
 export interface TunnelSession {
+  deployment_change_id?: string | null;
   id: string;
   assertion_id: string;
   identity_id: string;

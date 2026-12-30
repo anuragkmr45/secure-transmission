@@ -141,13 +141,17 @@ function hexShieldApplicationAuthority(
     return { ready: false, code: matches.length === 0 ? 'HEXSHIELD_APPLICATION_MISSING' : 'HEXSHIELD_APPLICATION_DUPLICATE' };
   }
   const projected = matches[0]!;
+  if (!application.deployment_change_id || application.approved_deployment_generation == null) {
+    return { ready: false, code: 'HEXSHIELD_APPLICATION_GENERATION_UNBOUND' };
+  }
   const generation = projected.applicationGeneration;
   if (
     typeof generation !== 'number'
     || !Number.isSafeInteger(generation)
     || generation < 1
     || projected.generation !== generation
-    || generation !== application.version
+    || generation !== application.approved_deployment_generation
+    || generation !== application.deployment_high_water
   ) {
     return { ready: false, code: 'HEXSHIELD_APPLICATION_GENERATION_INVALID' };
   }

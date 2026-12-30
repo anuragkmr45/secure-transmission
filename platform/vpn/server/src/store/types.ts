@@ -106,6 +106,7 @@ export interface CreateApplicationInput {
 }
 
 export interface ReplaceApplicationInput extends CreateApplicationInput {
+  deployment_binding?: { generation: number | null; change_id: string };
   expected_version: number;
 }
 
@@ -340,6 +341,7 @@ export interface AcknowledgeDevicePostureFindingInput {
 }
 
 export interface CreateTunnelAssertionRecordInput {
+  deployment_change_id?: string | null;
   id: string;
   identity_id: string;
   user_auth_epoch: number;
@@ -378,6 +380,7 @@ export interface CreateServiceTokenInput {
 }
 
 export interface RedeemTunnelAssertionAndCreateSessionInput {
+  deployment_change_id?: string | null;
   assertion_id: string;
   token_sha256: string;
   gateway_id: string;

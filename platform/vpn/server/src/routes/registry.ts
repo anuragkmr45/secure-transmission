@@ -524,6 +524,8 @@ export async function registerRegistryRoutes(app: FastifyInstance, deps: Depende
     preHandler: deps.guard.require('applications:write'), schema: { params: IdParamsSchema, body: UpdateApplicationBodySchema },
   }, async (request) => {
     const actor = requireFreshPrivilegedSession(request); const current = await deps.store.getApplication(request.params.id); if (!current) notFound('Application');
+    if (current.version !== request.body.expected_version) conflict();
+    const binding = request.body.approved_deployment_generation;
     const { expected_version: _expectedVersion, change_request_id: _changeRequestId, ...patchFields } = request.body;
     const merged: Application = { ...current, ...patchFields, metadata: (request.body.metadata ?? current.metadata) as JsonObject };
     if (merged.status !== current.status && !applicationTransitions[current.status].includes(merged.status)) {
@@ -532,6 +534,18 @@ export async function registerRegistryRoutes(app: FastifyInstance, deps: Depende
     validatePublishedApplicationManifest(merged);
     if (!canEditApplication(actor, current, merged)) throw new DomainError('FORBIDDEN_TRANSITION', 'Role is not permitted to make this application change', 403);
     const protectedChange = ['published', 'suspended'].includes(current.status) || merged.status === 'published';
+    if (binding !== undefined) {
+      requireFreshAdminSession(request);
+      if (!protectedChange || !['published', 'suspended'].includes(merged.status)) {
+        throw new DomainError('DEPLOYMENT_BINDING_STATE_INVALID', 'Only published or suspended applications can be bound', 409);
+      }
+      if (binding === null && current.approved_deployment_generation == null) {
+        throw new DomainError('DEPLOYMENT_ALREADY_UNBOUND', 'The deployment is not bound', 409);
+      }
+      if (binding !== null && binding <= (current.deployment_high_water ?? 0)) {
+        throw new DomainError('DEPLOYMENT_GENERATION_ROLLBACK', 'A deployment must advance the approved high-water mark', 409);
+      }
+    }
     const changeRequestId = request.body.change_request_id;
     const { change_request_id: _approvalId, ...approvalFields } = request.body;
     const requestedPatch = approvalFields as JsonObject;
@@ -547,7 +561,14 @@ export async function registerRegistryRoutes(app: FastifyInstance, deps: Depende
     const updated = await deps.audit.mutateForPrincipal(actor, {
       action: merged.status === 'published' && current.status !== 'published' ? 'application.publish' : 'application.update',
       resource_type: 'application', resource_id: current.id, result: 'success', source_ip: request.ip, request_id: request.id,
-      details: { fqdn: merged.fqdn, previous_status: current.status, status: merged.status },
+      details: {
+        fqdn: merged.fqdn, previous_status: current.status, status: merged.status,
+        ...(binding !== undefined ? {
+          previous_deployment_generation: current.approved_deployment_generation ?? null,
+          approved_deployment_generation: binding, deployment_change_id: changeRequestId!,
+          expected_version: current.version,
+        } : {}),
+      },
     }, async (transaction) => {
       if (protectedChange && changeRequestId) {
         const change = await transaction.getChangeRequest(changeRequestId);
@@ -559,6 +580,7 @@ export async function registerRegistryRoutes(app: FastifyInstance, deps: Depende
         if (!applied) conflict();
       }
       const result = await transaction.replaceApplication(current.id, {
+        ...(binding !== undefined ? { deployment_binding: { generation: binding, change_id: changeRequestId! } } : {}),
         name: merged.name, fqdn: merged.fqdn, business_owner: merged.business_owner, technical_owner: merged.technical_owner,
         criticality: merged.criticality, status: merged.status, vip_address: merged.vip_address, backends: merged.backends,
         listener_protocol: merged.listener_protocol, listener_port: merged.listener_port,

@@ -90,6 +90,8 @@ export async function registerPolicyRoutes(app: FastifyInstance, deps: Dependenc
         identity_version: identity?.version ?? null,
         device_version: device?.version ?? null,
         application_version: application?.version ?? null,
+        approved_deployment_generation: application?.approved_deployment_generation ?? null,
+        deployment_change_id: application?.deployment_change_id ?? null,
         policy_versions: policies.map((policy) => ({ id: policy.id, version: policy.version })),
         gateway_policy_epoch: gatewayPolicyEpoch,
         identity_id: request.body.identity_id,

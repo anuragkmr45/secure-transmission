@@ -37,6 +37,12 @@ On Linux use a private short temporary directory and run `make writer-linux`. Th
 
 For the migration rehearsal only, set `HEXDNS_POSTGRES_INTEGRATION_URL` to a **disposable** PostgreSQL instance with schema creation and pgcrypto support. Run `go -C platform/hexdns/services/manager-api test -count=1 -v ./internal/migrate -run '^TestPostgresIntegrationHistories$'`. Require three passing subtests, not a skip. They create temporary schemas, reconstruct both 095 histories and a fresh installation, check the generation watermark and repeat the migration. This is not a restored site database or upgrade approval.
 
+### Deployment binding (VPN migration 033)
+
+For an external-runtime deployment, a named admin with fresh MFA applies the independently reviewed patch via `PATCH /api/v1/applications/:id`. The approved proposal contains `expected_version` and `approved_deployment_generation`; include the matching `change_request_id` when applying. Publish or update a published/suspended application. A missing binding denies external access. Use an approved explicit `null` to withdraw. Restoring a prior configuration requires a newly approved higher deployment generation, not a cursor rewind. Replacement and withdrawal revoke active sessions and fence outstanding assertions.
+
+Run `npm --prefix platform/vpn/server run test:postgres -- --no-file-parallelism` only with `TEST_DATABASE_URL` pointing to a separate disposable VPN database. Require actual passes, not skips. The session suite checks competing changes, consumed approval, audit, withdrawal and stale redemption.
+
 ## What this does not prove
 
 No successful fleet deployment, real IKE exchange, PostgreSQL upgrade, Windows installer, live DNS operation, certificate issuance, independent firewall test, throughput result or production security approval is implied. Optional suites that require a configured database are not counted as deployed database tests. The imported component reports and trackers are historical. Use the [roadmap](../ROADMAP.md) for acceptance criteria.

@@ -12,6 +12,7 @@ import {
 } from '../domain/gateway-policy-snapshot.js';
 import {
   gatewayPolicyRevalidationDeadline,
+  sessionMatchesDeployment,
 } from '../domain/gateway-policy-revalidation.js';
 import { hasCompletePublishedApplicationManifest } from '../domain/application-manifest.js';
 import {
@@ -816,7 +817,7 @@ async function gatewayPolicyState(
       mfa,
       now: evaluatedAt,
     });
-    if (decision.decision !== 'allow' || !application) continue;
+    if (decision.decision !== 'allow' || !application || !sessionMatchesDeployment(session, application)) continue;
     // A malformed or unpublished bound application fails closed for this
     // session. A session is never evaluated against any other application.
     if (
@@ -1413,6 +1414,7 @@ export async function registerTunnelRoutes(app: FastifyInstance, deps: Dependenc
       }
       await requireExternalApplicationRuntime(transaction, deps.config, application, Date.now());
       return transaction.createTunnelAssertionRecord({
+        deployment_change_id: application.deployment_change_id ?? null,
         id: issued.assertionId,
         identity_id: principal.subject,
         user_auth_epoch: principal.auth_epoch,
@@ -1567,6 +1569,7 @@ export async function registerTunnelRoutes(app: FastifyInstance, deps: Dependenc
         now + broker.heartbeatLeaseSeconds * 1000,
       ));
       return transaction.redeemTunnelAssertionAndCreateSession({
+        deployment_change_id: application.deployment_change_id ?? null,
         assertion_id: verified.assertionId,
         token_sha256: sha256Hex(request.body.assertion),
         gateway_id: request.body.gateway_id,

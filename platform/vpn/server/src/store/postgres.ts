@@ -365,6 +365,7 @@ function devicePostureFindingFromRow(row: Row): DevicePostureFinding {
 
 function tunnelAssertionFromRow(row: Row): TunnelAssertionRecord {
   return {
+    deployment_change_id: row.deployment_change_id ?? null,
     id: row.id,
     identity_id: row.identity_id,
     user_auth_epoch: Number(row.user_auth_epoch),
@@ -418,6 +419,7 @@ function tunnelTransportFromRow(row: Row): TunnelSession['transport'] | undefine
 function tunnelSessionFromRow(row: Row): TunnelSession {
   const transport = tunnelTransportFromRow(row);
   return {
+    deployment_change_id: row.deployment_change_id ?? null,
     id: row.id,
     assertion_id: row.assertion_id,
     identity_id: row.identity_id,
@@ -497,6 +499,9 @@ function gatewayRuntimeStateFromRow(row: Row): GatewayRuntimeState {
 
 function applicationFromRow(row: Row): Application {
   return {
+    approved_deployment_generation: row.approved_deployment_generation == null ? null : Number(row.approved_deployment_generation),
+    deployment_high_water: Number(row.deployment_high_water ?? 0),
+    deployment_change_id: row.deployment_change_id ?? null,
     id: row.id,
     name: row.name,
     fqdn: row.fqdn,
@@ -1336,14 +1341,19 @@ export class PostgresStore implements ControlPlaneStore {
   }
 
   async replaceApplication(id: string, input: ReplaceApplicationInput): Promise<Application | null> {
+    if (input.deployment_binding && !this.transactionClient) throw new Error('Deployment binding requires an audited transaction');
     const result = await this.pool.query(
       `UPDATE applications SET name=$2,fqdn=$3,business_owner=$4,technical_owner=$5,criticality=$6,status=$7,vip_address=$8,
        listener_protocol=$9,listener_port=$10,backends=$11,tls_mode=$12,certificate_profile=$13,logging_profile=$14,metadata=$15,
+       approved_deployment_generation=CASE WHEN $17::uuid IS NULL THEN approved_deployment_generation ELSE $18::bigint END,
+       deployment_high_water=COALESCE($18::bigint, deployment_high_water),
+       deployment_change_id=COALESCE($17::uuid, deployment_change_id),
        version=version+1,updated_at=now()
        WHERE id=$1 AND version=$16 RETURNING *`,
       [id, input.name, input.fqdn, input.business_owner, input.technical_owner, input.criticality, input.status, input.vip_address,
         input.listener_protocol, input.listener_port, JSON.stringify(input.backends), input.tls_mode, input.certificate_profile,
-        input.logging_profile, input.metadata, input.expected_version],
+        input.logging_profile, input.metadata, input.expected_version,
+        input.deployment_binding?.change_id ?? null, input.deployment_binding?.generation ?? null],
     );
     return result.rows[0] ? applicationFromRow(result.rows[0]) : null;
   }
@@ -2116,15 +2126,16 @@ export class PostgresStore implements ControlPlaneStore {
       `INSERT INTO tunnel_assertions(
          id,identity_id,user_auth_epoch,auth_session_id,device_id,certificate_thumbprint_sha256,
          tunnel_instance_id,gateway_id,client_nonce_sha256,authentication_methods,mfa_authenticated_at,
-         policy_generation,source_zone,token_sha256,issued_at,not_before,expires_at,application_id
+         policy_generation,source_zone,token_sha256,issued_at,not_before,expires_at,application_id,deployment_change_id
        )
        SELECT
-         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18
+         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,application.deployment_change_id
        FROM identities AS identity
        JOIN auth_sessions AS session ON session.id=$4 AND session.identity_id=identity.id
        JOIN devices AS device ON device.id=$5
        JOIN device_tunnel_credentials AS credential ON credential.device_id=device.id
        JOIN applications AS application ON application.id=$18
+         AND application.deployment_change_id IS NOT DISTINCT FROM $19::uuid
        JOIN gateway_runtime_states AS gateway_runtime ON gateway_runtime.gateway_id=$8
        JOIN service_tokens AS runtime_token ON runtime_token.id=gateway_runtime.service_token_id
        WHERE identity.id=$2
@@ -2188,6 +2199,7 @@ export class PostgresStore implements ControlPlaneStore {
         input.not_before,
         input.expires_at,
         input.application_id,
+        input.deployment_change_id ?? null,
       ],
     );
     return result.rows[0] ? tunnelAssertionFromRow(result.rows[0]) : null;
@@ -2233,6 +2245,8 @@ export class PostgresStore implements ControlPlaneStore {
          AND assertion.gateway_id=$3
          AND assertion.tunnel_instance_id=$4::uuid
          AND assertion.application_id=$5::uuid
+         AND assertion.deployment_change_id IS NOT DISTINCT FROM application.deployment_change_id
+         AND assertion.deployment_change_id IS NOT DISTINCT FROM $6::uuid
          AND assertion.redeemed_at IS NULL
          AND assertion.not_before<=observed.admission_at
          AND assertion.expires_at>observed.admission_at
@@ -2262,6 +2276,7 @@ export class PostgresStore implements ControlPlaneStore {
         input.gateway_id,
         input.tunnel_instance_id,
         input.application_id,
+        input.deployment_change_id ?? null,
       ],
     );
     if (!authorization.rows[0]) return null;
@@ -2316,6 +2331,7 @@ export class PostgresStore implements ControlPlaneStore {
            AND assertion.token_sha256=$2
            AND assertion.gateway_id=$3
            AND assertion.application_id=$20::uuid
+           AND assertion.deployment_change_id IS NOT DISTINCT FROM application.deployment_change_id
            AND assertion.redeemed_at IS NULL
            AND assertion.not_before<=observed.admission_at
            AND assertion.expires_at>observed.admission_at
@@ -2382,7 +2398,7 @@ export class PostgresStore implements ControlPlaneStore {
          lease_expires_at,last_heartbeat_at,transport_protocol,
          strongswan_ike_sa_id,strongswan_child_sa_id,strongswan_ike_spi_i,
          strongswan_ike_spi_r,xfrm_interface_id,xfrm_interface_name,
-         negotiated_proposal,security_profile_id,pqc_evidence
+         negotiated_proposal,security_profile_id,pqc_evidence,deployment_change_id
        )
        SELECT
          $8,redeemed.id,redeemed.identity_id,redeemed.user_auth_epoch,redeemed.auth_session_id,
@@ -2392,7 +2408,7 @@ export class PostgresStore implements ControlPlaneStore {
          observed.admission_at,
          LEAST($6::timestamptz,auth_session.expires_at),
          LEAST($7::timestamptz,$6::timestamptz,auth_session.expires_at),
-         observed.admission_at,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb
+         observed.admission_at,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19::jsonb,redeemed.deployment_change_id
        FROM redeemed
        JOIN auth_sessions AS auth_session ON auth_session.id=redeemed.auth_session_id
        CROSS JOIN observed

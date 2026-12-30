@@ -195,6 +195,9 @@ export const CreateApplicationBodySchema = StrictObject({
 });
 export type CreateApplicationBody = Static<typeof CreateApplicationBodySchema>;
 export const UpdateApplicationBodySchema = StrictObject({
+  approved_deployment_generation: Type.Optional(Type.Union([
+    Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }), Type.Null(),
+  ])),
   expected_version: Type.Integer({ minimum: 1 }), name: Type.Optional(ApplicationFields.name), fqdn: Type.Optional(ApplicationFields.fqdn),
   change_request_id: Type.Optional(UuidSchema),
   business_owner: Type.Optional(ApplicationFields.business_owner), technical_owner: Type.Optional(ApplicationFields.technical_owner),

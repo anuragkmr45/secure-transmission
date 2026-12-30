@@ -167,10 +167,16 @@ describe('external application runtime authority', () => {
     });
   });
 
-  it('binds external generation, backend manifest, and TLS mode to the local application version', () => {
+  it('uses approved generation independently of local edits and denies unbound or mismatched deployments', () => {
     const oldGeneration = hexShieldSnapshot();
+    const snapshots = { hexshield: oldGeneration, hexdns: hexDnsSnapshot() };
+    expect(externalApplicationRuntimeReadiness({ ...application(), version: 99 }, requirements(), snapshots, nowMs).ready).toBe(true);
+    for (const patch of [{ approved_deployment_generation: null }, { deployment_change_id: null }]) {
+      expect(externalApplicationRuntimeReadiness({ ...application(), ...patch }, requirements(), snapshots, nowMs))
+        .toMatchObject({ ready: false, code: 'HEXSHIELD_APPLICATION_GENERATION_UNBOUND' });
+    }
     expect(externalApplicationRuntimeReadiness(
-      { ...application(), version: 5 },
+      { ...application(), approved_deployment_generation: 5, deployment_high_water: 5 },
       requirements(),
       { hexshield: oldGeneration, hexdns: hexDnsSnapshot() },
       nowMs,
@@ -227,6 +233,9 @@ function application(): Application {
     certificate_profile: 'gateway-server',
     logging_profile: 'full',
     metadata: {},
+    approved_deployment_generation: 4,
+    deployment_high_water: 4,
+    deployment_change_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     version: 4,
     created_at: now,
     updated_at: now,
