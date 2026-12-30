@@ -128,7 +128,7 @@ EXPECTED_RUNTIME_EVIDENCE = {
 EXPECTED_CANDIDATE_IDENTITY = {
     "schema": "hexdns-hexshield-integration-candidate-v1",
     "integration_candidate": True,
-    "generated_at": "2026-12-30T08:12:48Z",
+    "generated_at": "2026-12-30T08:35:04Z",
     "product": "HexDNS",
     "product_version": "0.22.0-rc3",
     "manager_openapi_version": "0.22.0-rc3",
