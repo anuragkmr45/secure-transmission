@@ -431,10 +431,12 @@ function connectEventFromNormalizedVici(normalized, admissionCache) {
       : { certificateThumbprint: normalized.certificateThumbprint }),
   });
   if (admission.deviceId !== normalized.deviceId && normalized.deviceId !== undefined) {
+    admission.evidence.cancel();
     throw new GatewayAgentError('STRONGSWAN_ADMISSION_DEVICE_MISMATCH', 'strongSwan event does not match the cached admission device');
   }
   return Object.freeze({
     type: 'CONNECT',
+    evidence: admission.evidence,
     cid: normalized.cid,
     kid: normalized.kid,
     ...(normalized.tunnelIp === undefined ? {} : { tunnelIp: normalized.tunnelIp }),
@@ -766,7 +768,7 @@ export class StrongSwanViciControl {
     // redemption gate; there is no OpenVPN-style management-hold command.
   }
 
-  async authorize(cid, kid, _ip, _netmask) {
+  async authorize(cid, kid, _ip, _netmask, isCurrent) {
     // A child-updown "up" event means charon already established the CHILD_SA.
     // Mark the broker-authorized session established only after firewall ACK.
     const ikeSaId = parseUint32(String(cid), 'strongSwan IKE SA ID');
@@ -789,6 +791,11 @@ export class StrongSwanViciControl {
       kid: childSaId,
       env: new Map(),
     })));
+    if (this.#closed || this.#correlationsByCid.get(ikeSaId) !== correlation
+      || !correlation.activeChildSaIds.has(childSaId)) {
+      throw new GatewayAgentError('STRONGSWAN_PENDING_SA_MISMATCH', 'IKE binding ended during installation');
+    }
+    correlation.evidence.complete(isCurrent);
     correlation.state = 'established';
   }
 
@@ -799,9 +806,14 @@ export class StrongSwanViciControl {
     await this.kill(cid);
   }
 
+  #forget(cid) {
+    this.#correlationsByCid.get(cid)?.evidence.cancel();
+    this.#correlationsByCid.delete(cid);
+  }
+
   async kill(cid) {
     const ikeSaId = parseUint32(String(cid), 'strongSwan IKE SA ID');
-    this.#correlationsByCid.delete(ikeSaId);
+    this.#forget(ikeSaId);
     await runSwanctl(this.#config.swanctlPath, [
       '--terminate',
       '--ike-id',
@@ -883,6 +895,7 @@ export class StrongSwanViciControl {
     }
     const event = connectEventFromNormalizedVici(normalized, this.#admissionCache);
     this.#correlationsByCid.set(normalized.cid, {
+      evidence: event.evidence,
       cid: normalized.cid,
       binding: correlationBinding(normalized),
       tunnelIp: normalized.tunnelIp ?? null,
@@ -913,7 +926,7 @@ export class StrongSwanViciControl {
 
     if (lifecycle.kind === 'ignored' || lifecycle.kind === 'ike-up') return;
     if (lifecycle.kind === 'ike-down') {
-      this.#correlationsByCid.delete(lifecycle.cid);
+      this.#forget(lifecycle.cid);
       this.#dispatchEvent(disconnectEvent(lifecycle.cid));
       return;
     }
@@ -924,7 +937,7 @@ export class StrongSwanViciControl {
         return;
       }
       if (lifecycle.kid === 0) {
-        this.#correlationsByCid.delete(lifecycle.cid);
+        this.#forget(lifecycle.cid);
         this.#dispatchEvent(disconnectEvent(lifecycle.cid));
         return;
       }
@@ -933,7 +946,7 @@ export class StrongSwanViciControl {
       // exactly correlated child remains active.
       if (!correlation.activeChildSaIds.delete(lifecycle.kid)) return;
       if (correlation.activeChildSaIds.size > 0) return;
-      this.#correlationsByCid.delete(lifecycle.cid);
+      this.#forget(lifecycle.cid);
       this.#dispatchEvent(disconnectEvent(lifecycle.cid));
       return;
     }
@@ -969,7 +982,7 @@ export class StrongSwanViciControl {
   }
 
   #rejectChildUp(cid, kid, error) {
-    this.#correlationsByCid.delete(cid);
+    this.#forget(cid);
     const fields = {
       type: 'STRONGSWAN_CHILD_UP_DENIED',
       cid,
@@ -1118,6 +1131,7 @@ export class StrongSwanViciControl {
   #handleSocketFailure(error) {
     if (this.#closed) return;
     this.#closed = true;
+    for (const cid of this.#correlationsByCid.keys()) this.#forget(cid);
     for (const pending of this.#pendingRegistrations.splice(0)) {
       pending.reject(error);
     }
@@ -1127,7 +1141,7 @@ export class StrongSwanViciControl {
 
   close() {
     this.#closed = true;
-    this.#correlationsByCid.clear();
+    for (const cid of this.#correlationsByCid.keys()) this.#forget(cid);
     for (const pending of this.#pendingRegistrations.splice(0)) {
       pending.reject(new GatewayAgentError('VICI_SOCKET_CLOSED', 'strongSwan VICI socket closed'));
     }

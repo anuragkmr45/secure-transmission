@@ -271,7 +271,14 @@ test('network admission uses only the TLS peer certificate and TLS 1.3', async (
   assert.match(mismatchResponse.body, /ADMISSION_DEVICE_SAN_MISMATCH/u);
   assert.equal(cache.snapshotForTest().count, 1);
 
-  cache.consume({ remoteIdentity: FIRST_IKE.ikeIdentity });
+  const pending = cache.consume({ remoteIdentity: FIRST_IKE.ikeIdentity });
+  const early = responseCapture();
+  servers[1].listener(request({
+    certificate_thumbprint_sha256: certificateThumbprint,
+    device_id: IDS.device, remote_identity: remoteIdentity,
+  }, { certificateRaw, path: '/admission-evidence' }), early.response);
+  assert.equal((await early.completed).statusCode, 409);
+  pending.evidence.complete(() => true);
   const evidenceCapture = responseCapture();
   servers[1].listener(request({
     certificate_thumbprint_sha256: certificateThumbprint,

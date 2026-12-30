@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { verifyErpPolicy } from './erp-enforcement.mjs';
 import { buildApp } from '../platform/vpn/server/src/app.ts';
 import { externalApplicationRuntimeReadiness } from '../platform/vpn/server/src/domain/external-application-runtime.ts';
 import { PostgresIntegrationAdapterRepository } from '../platform/vpn/server/src/domain/integration-durable-worker.ts';
@@ -30,7 +31,7 @@ async function applyOver(previous, { updatedAt, ...snapshot }) {
 
 test('ERP: signed provider evidence through VPN polling, runtime and assertion routes', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: nowMs });
-  const { dependencies, establishApplicationSession, issue, protectedApplication } =
+  const { dependencies, issue, protectedApplication } =
     await import('../platform/vpn/server/test/tunnel-harness.ts');
   const erp = { ...protectedApplication, name: 'ERP', fqdn: domain, tls_mode: 'mtls', certificate_profile: 'gateway-server',
     version: 17, approved_deployment_generation: 1, deployment_high_water: 1,
@@ -47,12 +48,13 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
     const deps = dependencies();
     deps.config.externalApplicationRuntime = requirements;
     deps.store.getApplication = async key => key === id ? erp : null;
+    const material = deps.store.getGatewayPolicyMaterial.bind(deps.store);
+    deps.store.getGatewayPolicyMaterial = async gateway => ({ ...await material(gateway), applications: [erp] });
     deps.store.getIntegrationSnapshot = async source => pair[source];
     const app = await buildApp(deps);
     try {
       if (expected === 'EXTERNAL_RUNTIME_READY') {
-        const session = await establishApplicationSession(app);
-        assert.ok(session.session_id);
+        await verifyErpPolicy(app, deps, erp);
       } else {
         const response = await issue(app);
         assert.equal(response.statusCode, 503);
@@ -64,7 +66,7 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
     return result;
   }
 
-  await t.test('active application can issue and redeem; DNS observation bounds the grant', async () => {
+  await t.test('active application can issue, redeem, reconcile and verify signed ACK; DNS bounds the grant', async () => {
     const result = await decide({ hexshield, hexdns }, 'EXTERNAL_RUNTIME_READY');
     assert.equal(result.revalidationDeadlineMs, nowMs + 118000);
   });

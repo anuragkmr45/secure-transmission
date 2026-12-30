@@ -123,6 +123,7 @@ async function writeStateFile(context, state) {
   await writeFile(
     path.join(context.directory, "firewall-state.json"),
     `${canonicalJson(state)}\n`,
+    { mode: 0o600 },
   );
 }
 
@@ -872,10 +873,7 @@ test("state store rejects schema-v3 applied state without exact acknowledgement 
     /schema-v3 applied state requires exact policy epoch and payload digest/u,
   );
 
-  await writeFile(
-    path.join(context.directory, "firewall-state.json"),
-    `${canonicalJson(corrupted)}\n`,
-  );
+  await writeStateFile(context, corrupted);
   await assert.rejects(
     () => context.stateStore.load(),
     /schema-v3 applied state requires exact policy epoch and payload digest/u,
@@ -948,6 +946,7 @@ test("corrupt high-water state is never reset and kernel is denied", async () =>
   await writeFile(
     path.join(context.directory, "firewall-state.json"),
     '{"highWaterGeneration":999}',
+    { mode: 0o600 },
   );
   await assert.rejects(() => context.reconciler.enforce(), StateError);
   assert.equal(context.nftables.applied.at(-1).tuples.length, 0);

@@ -1276,6 +1276,7 @@ describe('tunnel assertion routes', () => {
       gateway_id: 'gateway-rack-a-01',
       tunnel_ip: tunnelIp,
       policy_generation: 42,
+      required_policy: { minimum_epoch: 2, application_ip: '10.80.0.20', application_port: 443, dns_ip: '10.80.0.53' },
       status: 'active',
     });
     await app.close();

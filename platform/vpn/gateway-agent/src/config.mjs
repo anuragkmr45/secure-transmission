@@ -560,6 +560,9 @@ export function validateConfig(value) {
     value.runtimeHeartbeat === undefined || value.runtimeHeartbeat === null
       ? null
       : parseRuntimeHeartbeat(value.runtimeHeartbeat);
+  if (strongSwan !== null && policyDelivery.acknowledgement === null) {
+    throw new GatewayAgentError('INVALID_CONFIG', 'strongSwan requires authenticated firewall policyDelivery.acknowledgement');
+  }
   if (
     runtimeHeartbeat !== null
     && policyDelivery.acknowledgement === null

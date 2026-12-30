@@ -540,6 +540,12 @@ export class PolicyAcknowledgementReader {
       await handle?.close();
     }
 
+    return this.verifySignedContents(raw, { generation, policyEpoch, policyPayloadSha256, nowMs });
+  }
+
+  // Verify a signed wire artifact independently of the file transport. The agent
+  // must use read() above, including directory-entry and open-file custody checks.
+  verifySignedContents(raw, { generation, policyEpoch, policyPayloadSha256, nowMs }) {
     let envelope;
     try {
       envelope = JSON.parse(raw);

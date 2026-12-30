@@ -71,7 +71,7 @@ export function fakeAssertion({
 }
 
 export function testConfig({
-  acknowledgement = false,
+  acknowledgement = true,
   runtimeHeartbeat = false,
   poolCidr = '10.64.1.0/24',
   serverIp = '10.64.1.1',
@@ -216,6 +216,12 @@ export class MockBroker {
     this.policyEtag = `"st-gateway-policy-${this.policyGeneration}"`;
     this.policyEnvelope = fakePolicyEnvelope({
       generation: this.policyGeneration,
+      policyEpoch: this.policyGeneration,
+      tuples: this.redeems.map(input => input.tunnelIp).flatMap(sourceIp => [
+        { sourceIp, destinationIp: '10.80.0.20', protocol: 'tcp', destinationPort: 443 },
+        { sourceIp, destinationIp: '10.80.0.53', protocol: 'tcp', destinationPort: 53 },
+        { sourceIp, destinationIp: '10.80.0.53', protocol: 'udp', destinationPort: 53 },
+      ]),
     });
   }
 
@@ -223,6 +229,7 @@ export class MockBroker {
     const now = this.clock();
     return {
       sessionId,
+      requiredPolicy: { minimumEpoch: this.policyGeneration, applicationIp: '10.80.0.20', applicationPort: 443, dnsIp: '10.80.0.53' },
       deviceId: input.deviceId,
       applicationId: input.applicationId,
       certificateThumbprint: input.certificateThumbprint,
@@ -427,8 +434,9 @@ export function reauthEvent({
 
 export async function createReadyAgent({
   broker: suppliedBroker = null,
+  management: suppliedManagement = null,
   now = new Date('2026-07-23T05:00:00.000Z'),
-  acknowledgement = false,
+  acknowledgement = true,
   runtimeHeartbeat = false,
   poolCidr = '10.64.1.0/24',
   serverIp = '10.64.1.1',
@@ -447,7 +455,7 @@ export async function createReadyAgent({
   let current = new Date(now);
   const clock = () => new Date(current);
   const trace = [];
-  const management = new MockManagement(trace);
+  const management = suppliedManagement ?? new MockManagement(trace);
   const broker = suppliedBroker ?? new MockBroker(clock, trace);
   const policyInbox = new MockPolicyInbox(trace);
   const policyAcknowledgement = acknowledgement

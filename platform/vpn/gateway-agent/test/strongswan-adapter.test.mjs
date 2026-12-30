@@ -14,6 +14,7 @@ import {
   VICI_PACKET,
 } from '../src/strongswan-vici-adapter.mjs';
 import {
+  createReadyAgent,
   fakeAssertion,
   IDS,
   NONCE,
@@ -598,7 +599,7 @@ test('strongSwan control registers live VICI events and dispatches fragmented ch
   assert.equal(events[0].type, 'CONNECT');
   assert.equal(events[0].tunnelIp, '10.64.1.25');
 
-  await control.authorize(7, 2, '10.64.1.25', '255.255.255.0');
+  await control.authorize(7, 2, '10.64.1.25', '255.255.255.0', () => true);
   assert.equal(events[1].type, 'ESTABLISHED');
   assert.equal(events[1].cid, 7);
   assert.equal(events[1].kid, 2);
@@ -761,7 +762,7 @@ test('established IKE correlation accepts subsequent CHILD_SA rekeys without dis
 
   emitLifecycle(socket, 'child-updown', childUpMessage({ cid: 301, kid: 2 }));
   await new Promise((resolve) => setImmediate(resolve));
-  await control.authorize(301, 2, '10.64.1.25', '255.255.255.0');
+  await control.authorize(301, 2, '10.64.1.25', '255.255.255.0', () => true);
   assert.deepEqual(events.map((event) => event.type), ['CONNECT', 'ESTABLISHED']);
 
   emitLifecycle(socket, 'child-updown', childUpMessage({ cid: 301, kid: 3 }));
@@ -833,7 +834,7 @@ test('established-SA correlation capacity is bounded and overflow remains unrede
 
   emitLifecycle(socket, 'child-updown', childUpMessage({ cid: 401, kid: 2 }));
   await new Promise((resolve) => setImmediate(resolve));
-  await control.authorize(401, 2, '10.64.1.25', '255.255.255.0');
+  await control.authorize(401, 2, '10.64.1.25', '255.255.255.0', () => true);
   emitLifecycle(socket, 'child-updown', childUpMessage({
     cid: 402,
     kid: 2,
@@ -855,3 +856,72 @@ test('established-SA correlation capacity is bounded and overflow remains unrede
   ]);
   assert.equal(control.snapshotForTest().correlationCount, 1);
 });
+
+for (const action of ['applied', 'disconnect', 'late', 'replayed', 'wrong-epoch', 'wrong-digest', 'wrong-generation']) {
+  test('IKE evidence waits for broker, exact installation and live correlation: ' + action, async () => {
+    const cache = new AdmissionCache();
+    const admissionIdentity = IDS.tunnel + '.' + NONCE;
+    const claim = () => cache.claimEvidence({ admissionIdentity, certificateThumbprint: THUMBPRINT, deviceId: IDS.device });
+    const denied = () => assert.throws(claim, { code: 'ADMISSION_EVIDENCE_NOT_FOUND' });
+    cache.submit({ remoteIdentity: admissionIdentity, certificateThumbprint: THUMBPRINT,
+      allowedIkeIdentities: [DEVICE_IKE.ikeIdentity], assertion: fakeAssertion(), deviceId: IDS.device });
+    let context, connected;
+    const socket = fakeViciSocket();
+    const control = new StrongSwanViciControl({
+      config: STRONGSWAN_CONFIG, admissionCache: cache,
+      onEvent(event) {
+        const result = context.agent.handleNotification(event);
+        if (event.type === 'CONNECT') connected = result;
+        return result;
+      },
+      onFatal: assert.fail, spawnImplementation: successfulSwanctlSpawn([]),
+      createConnectionImplementation() {
+        queueMicrotask(() => socket.emit('connect'));
+        return socket;
+      },
+    });
+    context = await createReadyAgent({ management: control });
+    await connectFakeViciControl(control, socket);
+    const redeem = context.broker.redeem.bind(context.broker);
+    context.broker.redeem = async input => {
+      denied();
+      return redeem(input);
+    };
+    const reader = context.policyAcknowledgement;
+    const read = reader.read.bind(reader);
+    const waiting = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    reader.read = async expected => {
+      waiting.resolve();
+      await resume.promise;
+      const result = await read(expected);
+      if (action === 'replayed') return read(reader.reads[0]);
+      if (action === 'wrong-epoch') result.policyEpoch++;
+      if (action === 'wrong-digest') result.policyPayloadSha256 = '0'.repeat(64);
+      if (action === 'wrong-generation') result.generation++;
+      return result;
+    };
+    try {
+      emitLifecycle(socket, 'child-updown', childUpMessage({ cid: 7, kid: 2 }));
+      assert.ok(connected);
+      await Promise.race([waiting.promise, connected.then(() => assert.fail('no install attempted'))]);
+      denied();
+      assert.equal(context.broker.redeems.length, 1);
+      if (action === 'disconnect') emitLifecycle(socket, 'ike-updown', { up: 'no', tunnel: { uniqueid: '7' } });
+      if (action === 'late') context.advance(181000);
+      resume.resolve();
+      await connected;
+      if (action === 'applied') {
+        assert.equal(context.agent.snapshotForTest().sessions[0].phase, 'established');
+        assert.equal(claim().deviceId, IDS.device);
+      } else {
+        assert.equal(context.agent.snapshotForTest().sessions.length, 0);
+        assert.equal(context.broker.terminations.length, 1);
+      }
+      denied();
+    } finally {
+      resume.resolve();
+      control.close();
+    }
+  });
+}

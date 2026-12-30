@@ -752,6 +752,7 @@ async function issue(
   app: Awaited<ReturnType<typeof buildApp>>,
   includeCertificate = true,
   origin = 'http://localhost:3000',
+  clientNonce = randomBytes(32).toString('base64url'),
 ) {
   const headers: Record<string, string> = {
     cookie: 'st_session=test-session-value',
@@ -769,7 +770,7 @@ async function issue(
     payload: {
       application_id: protectedApplication.id,
       tunnel_instance_id: tunnelInstanceId,
-      client_nonce: randomBytes(32).toString('base64url'),
+      client_nonce: clientNonce,
       gateway_id: 'gateway-rack-a-01',
     },
   });

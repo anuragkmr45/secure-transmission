@@ -33,13 +33,19 @@ function response(overrides = {}) {
   };
 }
 
+function redemption(overrides = {}) {
+  return response({ required_policy: {
+    minimum_epoch: 9, application_ip: '10.80.0.20', application_port: 443, dns_ip: '10.80.0.53',
+  }, ...overrides });
+}
+
 test('redemption always supplies immutable gateway and observed certificate bindings', async () => {
   const calls = [];
   const client = new SessionBrokerClient({
     gatewayId: 'vpn-gw-01',
     requestJson: async (method, path, body) => {
       calls.push({ method, path, body });
-      return response();
+      return redemption();
     },
   });
   await client.redeem({
@@ -60,7 +66,7 @@ test('redemption always supplies immutable gateway and observed certificate bind
 test('mismatched broker response fails closed', async () => {
   const client = new SessionBrokerClient({
     gatewayId: 'vpn-gw-01',
-    requestJson: async () => response({ gateway_id: 'vpn-gw-02' }),
+    requestJson: async () => redemption({ gateway_id: 'vpn-gw-02' }),
   });
   await assert.rejects(() => client.redeem({
     assertion: `${'a'.repeat(50)}.${'b'.repeat(50)}.${'c'.repeat(50)}`,
@@ -76,7 +82,7 @@ test('mismatched broker response fails closed', async () => {
 test('mismatched application-bound broker response fails closed', async () => {
   const client = new SessionBrokerClient({
     gatewayId: 'vpn-gw-01',
-    requestJson: async () => response({ application_id: '66666666-6666-4666-8666-666666666666' }),
+    requestJson: async () => redemption({ application_id: '66666666-6666-4666-8666-666666666666' }),
   });
   await assert.rejects(() => client.redeem({
     assertion: `${'a'.repeat(50)}.${'b'.repeat(50)}.${'c'.repeat(50)}`,
@@ -95,7 +101,7 @@ test('redemption without an application binding fails before broker I/O', async 
     gatewayId: 'vpn-gw-01',
     requestJson: async () => {
       calls += 1;
-      return response();
+      return redemption();
     },
   });
   await assert.rejects(() => client.redeem({
@@ -112,7 +118,7 @@ test('redemption without an application binding fails before broker I/O', async 
 test('session broker responses reject unknown members before local state mutation', async () => {
   const client = new SessionBrokerClient({
     gatewayId: 'vpn-gw-01',
-    requestJson: async () => response({ injected_admin_override: true }),
+    requestJson: async () => redemption({ injected_admin_override: true }),
   });
   await assert.rejects(
     () => client.redeem({
@@ -139,13 +145,16 @@ test('session broker responses reject malformed MFA and policy envelope fields',
     { mfa_authenticated_at: '2026-07-23T05:00:00Z' },
     { mfa_authenticated_at: '2026-07-23T05:00:02.000Z' },
     { policy_generation: 0 },
+    { required_policy: undefined },
+    { required_policy: { minimum_epoch: 1, application_ip: '10.80.0.20', application_port: 0, dns_ip: '10.80.0.53' } },
+    { required_policy: { minimum_epoch: 0, application_ip: '10.80.0.20', application_port: 443, dns_ip: '10.80.0.53' } },
     { source_zone: 'managed clients' },
     { started_at: '2026-07-23T05:00:01Z' },
     { version: 0 },
   ]) {
     const client = new SessionBrokerClient({
       gatewayId: 'vpn-gw-01',
-      requestJson: async () => response(overrides),
+      requestJson: async () => redemption(overrides),
     });
     await assert.rejects(
       () => client.redeem({
@@ -179,7 +188,7 @@ test('session broker responses reject stale or future-dated active leases at rec
   ]) {
     const client = new SessionBrokerClient({
       gatewayId: 'vpn-gw-01',
-      requestJson: async () => response(overrides),
+      requestJson: async () => redemption(overrides),
       clock: now,
     });
     await assert.rejects(

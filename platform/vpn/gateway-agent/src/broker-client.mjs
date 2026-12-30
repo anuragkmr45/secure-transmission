@@ -828,7 +828,19 @@ export class SessionBrokerClient {
             },
           }),
     });
-    return validateSession(value, {
+    const { required_policy: required, ...session } = value ?? {};
+    try {
+      requireExactResponseKeys(required, ['minimum_epoch', 'application_ip', 'application_port', 'dns_ip'], 'Required policy');
+      validatePositiveSafeInteger(required.minimum_epoch, 'minimum_epoch');
+      ipv4ToInteger(required.application_ip, 'application_ip');
+      ipv4ToInteger(required.dns_ip, 'dns_ip');
+      if (!Number.isInteger(required.application_port) || required.application_port < 1 || required.application_port > 65535) {
+        throw new Error('invalid application port');
+      }
+    } catch (cause) {
+      throw new BrokerError('INVALID_BROKER_RESPONSE', 'Redemption lacks an exact policy requirement', { rejected: true, cause });
+    }
+    const validated = validateSession(session, {
       gatewayId: this.#gatewayId,
       deviceId: input.deviceId,
       applicationId: input.applicationId,
@@ -837,6 +849,10 @@ export class SessionBrokerClient {
       tunnelIp: input.tunnelIp,
       nowMs: this.#currentTimeMs(),
     });
+    return Object.freeze({ ...validated, requiredPolicy: Object.freeze({
+      minimumEpoch: required.minimum_epoch, applicationIp: required.application_ip,
+      applicationPort: required.application_port, dnsIp: required.dns_ip,
+    }) });
   }
 
   async heartbeat(session) {

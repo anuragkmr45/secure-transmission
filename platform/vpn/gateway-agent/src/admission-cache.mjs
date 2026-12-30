@@ -183,17 +183,32 @@ export class AdmissionCache {
       }
     }
     this.#deleteEntry(certificateThumbprint, entry);
-    this.#evidenceByAdmissionIdentity.set(
-      entry.admissionIdentity,
-      Object.freeze({
-        deviceId: entry.deviceId,
-        tunnelInstanceId: entry.tunnelInstanceId,
-        certificateThumbprint: entry.certificateThumbprint,
-        authenticatedIkeIdentity: remoteIdentity,
-        expiresAt: nowMs(this.#clock) + this.#ttlMs,
-      }),
-    );
-    return entry;
+    // Consumption proves IKE identity only. A unique, in-process capability
+    // must survive redemption, exact kernel ACK and ESTABLISHED persistence.
+    const key = entry.admissionIdentity;
+    const pending = {
+      deviceId: entry.deviceId,
+      tunnelInstanceId: entry.tunnelInstanceId,
+      certificateThumbprint: entry.certificateThumbprint,
+      authenticatedIkeIdentity: remoteIdentity,
+      expiresAt: entry.expiresAt,
+      isCurrent: null,
+    };
+    this.#evidenceByAdmissionIdentity.set(key, pending);
+    const evidence = Object.freeze({
+      complete: (isCurrent) => {
+        if (this.#evidenceByAdmissionIdentity.get(key) !== pending || pending.isCurrent !== null
+          || pending.expiresAt <= nowMs(this.#clock) || typeof isCurrent !== 'function' || !isCurrent()) {
+          throw new GatewayAgentError('ADMISSION_NOT_CURRENT', 'Admission installation is no longer current');
+        }
+        pending.isCurrent = isCurrent;
+      },
+      cancel: () => {
+        pending.isCurrent = null;
+        if (this.#evidenceByAdmissionIdentity.get(key) === pending) this.#evidenceByAdmissionIdentity.delete(key);
+      },
+    });
+    return Object.freeze({ ...entry, evidence });
   }
 
   claimEvidence(input) {
@@ -212,6 +227,7 @@ export class AdmissionCache {
       || evidence.expiresAt <= nowMs(this.#clock)
       || evidence.deviceId !== deviceId
       || evidence.certificateThumbprint !== certificateThumbprint
+      || !evidence.isCurrent?.()
     ) {
       throw new GatewayAgentError(
         'ADMISSION_EVIDENCE_NOT_FOUND',
@@ -219,7 +235,9 @@ export class AdmissionCache {
       );
     }
     this.#evidenceByAdmissionIdentity.delete(input.admissionIdentity);
-    return evidence;
+    const { isCurrent, ...proof } = evidence;
+    evidence.isCurrent = null;
+    return Object.freeze(proof);
   }
 
   prune() {
@@ -228,7 +246,10 @@ export class AdmissionCache {
       if (entry.expiresAt <= at) this.#deleteEntry(key, entry);
     }
     for (const [key, evidence] of this.#evidenceByAdmissionIdentity) {
-      if (evidence.expiresAt <= at) this.#evidenceByAdmissionIdentity.delete(key);
+      if (evidence.expiresAt <= at) {
+        evidence.isCurrent = null;
+        this.#evidenceByAdmissionIdentity.delete(key);
+      }
     }
   }
 

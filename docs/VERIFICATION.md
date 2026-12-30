@@ -7,7 +7,7 @@ The commands below exercise source code, not infrastructure. Use a clean full cl
 | `make check` | Three cross-component fixture checks, 66 gateway/VICI and nftables tests, HexShield against the packaged HexDNS v1 contract | Passed |
 | `make pins` | Git ancestry, clean tree, candidate hashes, HexDNS-owned validation | Passed on full checkout |
 | `make deps` | Install the two locked npm dependency sets without lifecycle scripts | Passed |
-| `make interop` | Routed Go Manager and HexShield builder through VPN polling, runtime, issuance and redemption; retirement projection, denial and recovery fixtures | Passed (synthetic, not live traffic) |
+| `make interop` | Routed Go Manager and HexShield builder through VPN polling, runtime, issuance, redemption, policy reconciliation (simulated kernel) and signed ACK verification; retirement projection, denial and recovery fixtures | Passed (synthetic, not live traffic) |
 | `make vpn` | Server typecheck, 68 tests in six suites, Linux platform and web resource checks | Passed |
 | `make shield` | Deployment, signed snapshot, DNS removal, path restrictions and credential UI/API tests | Passed |
 | `make dns` | Manager API, config, store, migration sequence and startup tests; agent DNS probe and resolver cache | Passed with a short, physical temporary path |
@@ -46,3 +46,13 @@ Run `npm --prefix platform/vpn/server run test:postgres -- --no-file-parallelism
 ## What this does not prove
 
 No successful fleet deployment, real IKE exchange, PostgreSQL upgrade, Windows installer, live DNS operation, certificate issuance, independent firewall test, throughput result or production security approval is implied. Optional suites that require a configured database are not counted as deployed database tests. The imported component reports and trackers are historical. Use the [roadmap](../ROADMAP.md) for acceptance criteria.
+
+### Admission boundary (P0-05)
+
+Upgrade broker and gateway together. A redeemed active lease is not client-visible admission. The gateway requires the broker's `required_policy` (minimum epoch, app IP/port and protected DNS IP) and strongSwan requires the signed firewall acknowledgement reader. Missing or incompatible fields deny. A matched application TCP and DNS UDP/TCP grant and a current applied ACK are necessary before one-use evidence. The ERP fixture uses the real publisher and signed-content verifier, not a privileged root-owned file or real nftables. Verify file custody, kernel installation and traffic separately on Linux.
+
+```sh
+npm --prefix platform/vpn/server test -- test/tunnel-routes.test.ts
+node --test platform/vpn/gateway-agent/test/*.test.mjs
+node --test platform/vpn/firewall-reconciler/test/{apply-acknowledgement,reconciler,signed-snapshot,nft-compiler}.test.mjs
+```

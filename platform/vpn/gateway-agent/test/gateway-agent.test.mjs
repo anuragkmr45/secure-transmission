@@ -454,6 +454,7 @@ test('stale firewall acknowledgement independently removes readiness and drains 
 });
 
 test('acknowledgement-enabled configuration cannot run without a verifier', () => {
+  assert.throws(() => testConfig({ acknowledgement: false }), /requires authenticated firewall/u);
   const config = testConfig({ acknowledgement: true });
   assert.throws(
     () => new GatewayAgent({
@@ -785,6 +786,7 @@ test('CONNECT is denied until both initial revocation and policy delivery succee
     management,
     broker,
     policyInbox,
+    policyAcknowledgement: new MockPolicyAcknowledgement(),
     stateStore: new MemoryStateStore(emptyState(config.gatewayId, config.pool.cidr)),
     logger: new MemoryLogger(),
     clock,
@@ -811,6 +813,7 @@ test('CONNECT delivers post-redemption policy before tunnel transport authorizat
     'broker.redeem',
     'broker.gatewayPolicy',
     'policyInbox.write',
+    'policyAcknowledgement.read',
     'management.authorize',
   ]);
 });
@@ -884,6 +887,27 @@ test('post-redemption policy inbox write failure denies CONNECT before authoriza
     reason: 'transport_failure',
   });
   assert.equal(context.agent.snapshotForTest().sessions.length, 0);
+});
+
+test('matching ACK of an empty, unrelated, partial, or excessive tuple set never authorizes', async () => {
+  for (const mutate of [
+    () => [],
+    tuples => tuples.slice(0, 2),
+    tuples => tuples.map(t => ({ ...t, destinationIp: '10.88.0.42' })),
+    tuples => [...tuples, { ...tuples[0], destinationPort: 444 }],
+  ]) {
+    const context = await createReadyAgent({ acknowledgement: true });
+    const original = context.broker.redeem.bind(context.broker);
+    context.broker.redeem = async input => {
+      const result = await original(input);
+      const current = JSON.parse(Buffer.from(context.broker.policyEnvelope.payload, 'base64url'));
+      context.broker.policyEnvelope = fakePolicyEnvelope({ ...current, tuples: mutate(current.tuples) });
+      return result;
+    };
+    await context.agent.handleNotification(connectEvent());
+    assert.equal(context.management.authorizations.length, 0);
+    assert.equal(context.broker.terminations.length, 1);
+  }
 });
 
 test('post-redemption policy acknowledgement failure denies CONNECT before authorization', async () => {
@@ -1032,7 +1056,7 @@ test('policy envelope material is absent from durable agent state and logs', asy
   const marker = 'policy-material-must-not-enter-state-or-logs';
   context.broker.policyEnvelope = {
     ...context.broker.policyEnvelope,
-    payload: Buffer.from(JSON.stringify({ marker }), 'utf8').toString('base64url'),
+    payload: Buffer.from(JSON.stringify({ marker, policyEpoch: 1 }), 'utf8').toString('base64url'),
   };
   await context.agent.pollPolicy();
   const serialized = JSON.stringify({

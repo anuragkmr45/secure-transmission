@@ -17,6 +17,27 @@ function sha256HexBytes(value) {
   return createHash('sha256').update(value).digest('hex');
 }
 
+// Only the exact acknowledged bytes can establish what was installed.
+// Other sessions may share this policy, but this source must have precisely
+// one application listener and the protected resolver over UDP and TCP.
+function installedGrant(policy, redeemed) {
+  const requirement = redeemed.requiredPolicy;
+  const bytes = Buffer.from(policy.envelope.payload, 'base64url');
+  const payload = JSON.parse(bytes.toString('utf8'));
+  if (!requirement || !Number.isSafeInteger(requirement.minimumEpoch) || requirement.minimumEpoch < 1
+    || policy.policyEpoch < requirement.minimumEpoch || payload.policyEpoch !== policy.policyEpoch
+    || payload.generation !== policy.generation || payload.gatewayId !== redeemed.gatewayId
+    || sha256HexBytes(bytes) !== policy.policyPayloadSha256) return false;
+  const tuples = payload.tuples.filter(tuple => tuple.sourceIp === redeemed.tunnelIp);
+  const expected = new Set([
+    'tcp:' + requirement.applicationIp + ':' + requirement.applicationPort,
+    'tcp:' + requirement.dnsIp + ':53',
+    'udp:' + requirement.dnsIp + ':53',
+  ]);
+  return tuples.length === 3 && expected.size === 3
+    && tuples.every(tuple => expected.delete(tuple.protocol + ':' + tuple.destinationIp + ':' + tuple.destinationPort));
+}
+
 function safeExternalAuthSession(value) {
   if (
     typeof value !== 'string'
@@ -756,9 +777,13 @@ export class GatewayAgent {
       // Redemption mutates broker policy. Wait out any pre-redemption policy
       // request, then fetch and durably deliver a newer snapshot before
       // allowing the tunnel transport to pass application traffic.
-      await this.#pollPolicyAfterBrokerMutation({
+      const policy = await this.#pollPolicyAfterBrokerMutation({
         requireAdvancedGeneration: true,
       });
+      const strict = this.#config.tunnelTransport === 'strongswan-ikev2' || event.evidence !== undefined;
+      if (strict && (this.#policyAcknowledgement === null || !installedGrant(policy, redeemed))) {
+        throw new GatewayAgentError('ADMISSION_POLICY_MISMATCH', 'Installed policy does not match this application and resolver');
+      }
       if (this.#config.runtimeHeartbeat !== null) {
         await this.publishRuntimeHeartbeat();
       }
@@ -802,7 +827,22 @@ export class GatewayAgent {
       this.#sessionsByCid.set(createdSession.cid, createdSession);
       this.#sessionsByBrokerId.set(createdSession.brokerSessionId, createdSession);
       await this.#persist();
-      await this.#management.authorize(event.cid, event.kid, tunnelIp, this.#config.pool.netmask);
+      const { generation, policyEpoch, policyPayloadSha256 } = policy;
+      const current = () => {
+        const at = this.#nowMs();
+        return this.#sessionsByCid.get(createdSession.cid) === createdSession
+          && createdSession.phase !== 'terminating' && at < Date.parse(createdSession.leaseExpiresAt)
+          && at < Date.parse(createdSession.authorizationExpiresAt) && this.#isAuthorizationReady(at)
+          && (this.#config.runtimeHeartbeat === null || this.#runtimeDesiredState === 'active')
+          && (!strict || (this.#lastPolicyAcknowledgement?.status === 'applied'
+            && this.#lastPolicyAcknowledgement.policyPayloadSha256 === policyPayloadSha256
+            && this.#lastPolicyAcknowledgement.policyEpoch === policyEpoch
+            && this.#lastPolicyAcknowledgement.generation === generation
+            && at < Date.parse(this.#lastPolicyAcknowledgement.policyExpiresAt)));
+      };
+      if (!current()) throw new GatewayAgentError('ADMISSION_NOT_CURRENT', 'Authorization expired during persistence');
+      await this.#management.authorize(event.cid, event.kid, tunnelIp, this.#config.pool.netmask,
+        () => current() && createdSession.phase === 'established');
       this.#logger.info('client_authorized', {
         gateway_id: this.#config.gatewayId,
         broker_session_id: createdSession.brokerSessionId,
@@ -824,6 +864,7 @@ export class GatewayAgent {
         this.#pool.release(tunnelIp);
       }
       await this.#management.deny(event.cid, event.kid, 'authorization_failed');
+      if (redeemedSession !== null) await this.#refreshPolicyBestEffort();
       this.#logger.warn('client_authorization_denied', {
         gateway_id: this.#config.gatewayId,
         cid: event.cid,
@@ -1110,6 +1151,9 @@ export class GatewayAgent {
     if (
       this.#expectedPolicy === null
       || this.#lastPolicyAcknowledgement === null
+      || !(now < Date.parse(this.#lastPolicyAcknowledgement.policyExpiresAt))
+      || !(now - Date.parse(this.#lastPolicyAcknowledgement.kernelAppliedAt)
+        <= this.#config.policyDelivery.acknowledgement.maximumStalenessMs)
       || now < this.#lastPolicyAcknowledgementAt
       || now - this.#lastPolicyAcknowledgementAt
         > this.#config.policyDelivery.acknowledgement.maximumStalenessMs

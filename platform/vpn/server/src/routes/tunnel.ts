@@ -1568,7 +1568,7 @@ export async function registerTunnelRoutes(app: FastifyInstance, deps: Dependenc
         authorizationExpiresAt.getTime(),
         now + broker.heartbeatLeaseSeconds * 1000,
       ));
-      return transaction.redeemTunnelAssertionAndCreateSession({
+      const session = await transaction.redeemTunnelAssertionAndCreateSession({
         deployment_change_id: application.deployment_change_id ?? null,
         assertion_id: verified.assertionId,
         token_sha256: sha256Hex(request.body.assertion),
@@ -1581,6 +1581,18 @@ export async function registerTunnelRoutes(app: FastifyInstance, deps: Dependenc
         authorization_expires_at: authorizationExpiresAt.toISOString(),
         lease_expires_at: leaseExpiresAt.toISOString(),
       });
+      if (!session) return null;
+      // This is an installation requirement, not a client access grant. The
+      // session insert advances the policy epoch in this same transaction.
+      return {
+        session,
+        required_policy: {
+          minimum_epoch: await transaction.getGatewayPolicyEpoch(),
+          application_ip: application.vip_address,
+          application_port: application.listener_port,
+          dns_ip: broker.gatewayProtectedDnsServers[verified.gatewayId]!,
+        },
+      };
     });
     if (!record) {
       throw new DomainError(
@@ -1589,8 +1601,8 @@ export async function registerTunnelRoutes(app: FastifyInstance, deps: Dependenc
         401,
       );
     }
-    gatewayPolicyCache.delete(record.gateway_id);
-    return gatewaySessionResponse(record);
+    gatewayPolicyCache.delete(record.session.gateway_id);
+    return { ...gatewaySessionResponse(record.session), required_policy: record.required_policy };
   });
 
   app.post<{ Params: IdParams }>('/tunnel/sessions/:id/heartbeat', {
