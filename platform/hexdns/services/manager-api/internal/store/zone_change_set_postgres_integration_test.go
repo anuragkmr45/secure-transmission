@@ -717,6 +717,7 @@ func TestPostgresRemovalOwnership(t *testing.T) {
 		}
 		return st.ApplyZoneChangeSet(ctx, zone.ID, input, postgresZoneChangeSetEvent("zone.change_set.apply", "zone", key))
 	}
+	var removed models.ZoneChangeSetResult
 	for _, step := range []struct{ key, kind, name, value string }{
 		{"publish", "hexshield_application_record", "erp", "192.0.2.1"},
 		{"sibling", "", "other", "192.0.2.2"},
@@ -731,6 +732,28 @@ func TestPostgresRemovalOwnership(t *testing.T) {
 		}
 		if step.key == "remove" && (len(result.RecordSets) != 1 || result.RecordSets[0].Name != "other" || result.RecordSets[0].Values[0] != "192.0.2.2") {
 			t.Fatal("sibling changed")
+		}
+		if step.key == "remove" {
+			removed = result
+			for _, name := range []string{"erp", "other"} {
+				input := models.ZoneObservedStateArtifact{
+					ZoneID: zone.ID, Zone: zone.Name, FQDN: name + "." + zone.Name, RecordType: "A",
+					RRSetDigest: strings.Repeat("a", 64), ZoneDigest: strings.Repeat("b", 64),
+					ObservationTimestamp: time.Now().UTC().Add(-time.Second).Format(time.RFC3339Nano),
+				}
+				if _, err := st.RecordZoneObservedState(ctx, zone.ID, input, postgresZoneChangeSetEvent("zone.observed", "zone", "read-"+name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			observation, err := st.GetRemovalObservation(ctx, removed)
+			if err != nil || observation.FQDN != "erp."+zone.Name {
+				t.Fatalf("lost the matching observation: %v", err)
+			}
+		}
+		if step.key == "restore" {
+			if _, err := st.GetRemovalObservation(ctx, removed); !errors.Is(err, ErrNotFound) {
+				t.Fatalf("old removal still visible after restore: %v", err)
+			}
 		}
 	}
 	if _, err := apply("stale-removal", "hexshield_application_record_removal", "erp", ""); !errors.Is(err, ErrRemovalOwnerConflict) {

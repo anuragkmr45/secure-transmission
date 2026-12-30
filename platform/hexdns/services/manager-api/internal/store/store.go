@@ -281,6 +281,7 @@ type Store interface {
 	RecordZoneReplicationStatus(ctx context.Context, input models.ZoneReplicationStatus, event audit.Event) (models.ZoneReplicationStatus, error)
 	RecordZoneObservedState(ctx context.Context, zoneID string, input models.ZoneObservedStateArtifact, event audit.Event) (models.ZoneObservedState, error)
 	GetZoneObservedState(ctx context.Context, zoneID string) (models.ZoneObservedState, error)
+	GetRemovalObservation(ctx context.Context, removal models.ZoneChangeSetResult) (models.ZoneObservedState, error)
 	ListZoneObservedStates(ctx context.Context) ([]models.ZoneObservedState, error)
 	ListZoneObservedStateHistory(ctx context.Context, zoneID string, limit int) ([]models.ZoneObservedState, error)
 	CreateTSIGKey(ctx context.Context, input TSIGKeyCreate, event audit.Event) (models.TSIGKey, error)

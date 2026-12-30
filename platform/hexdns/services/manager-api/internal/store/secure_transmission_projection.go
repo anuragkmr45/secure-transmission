@@ -57,6 +57,54 @@ func recordIntegrationApplicationRecordTombstoneTx(ctx context.Context, tx *sql.
 	return err
 }
 
+// Only consider the latest evidence for the requested binding. A sibling
+// observation must not hide it, nor may a later restore resurrect old proof.
+func (s *SeedStore) GetRemovalObservation(ctx context.Context, removal models.ZoneChangeSetResult) (models.ZoneObservedState, error) {
+	if err := ctx.Err(); err != nil {
+		return models.ZoneObservedState{}, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	key, required := removalRecordKey(ZoneChangeSetApply{IntegrationKind: removal.IntegrationKind, IntegrationMetadata: removal.IntegrationMetadata})
+	if !required {
+		return models.ZoneObservedState{}, ErrNotFound
+	}
+	for _, prior := range s.zoneChangeSets {
+		c := prior.Result
+		if _, touched := prior.ChangedKeys[key]; touched && c.ZoneID == removal.ZoneID && !c.NoOp && c.ZoneGeneration > removal.ZoneGeneration {
+			return models.ZoneObservedState{}, ErrNotFound
+		}
+	}
+	for i := len(s.zoneObservedStates) - 1; i >= 0; i-- {
+		o := s.zoneObservedStates[i]
+		if o.ZoneID == removal.ZoneID && o.FQDN == hexStringFromMetadata(removal.IntegrationMetadata, "fqdn") &&
+			o.RecordType == hexStringFromMetadata(removal.IntegrationMetadata, "recordType") && o.IntegrationSourceGeneration > removal.IntegrationSourceGeneration {
+			return cloneSecureTransmissionObservedState(o), nil
+		}
+	}
+	return models.ZoneObservedState{}, ErrNotFound
+}
+
+func (s *PostgresStore) GetRemovalObservation(ctx context.Context, removal models.ZoneChangeSetResult) (models.ZoneObservedState, error) {
+	key, required := removalRecordKey(ZoneChangeSetApply{IntegrationKind: removal.IntegrationKind, IntegrationMetadata: removal.IntegrationMetadata})
+	if !required {
+		return models.ZoneObservedState{}, ErrNotFound
+	}
+	observed, err := scanZoneObservedState(s.db.QueryRowContext(ctx, zoneObservedStateSelectSQL()+`
+		WHERE zone_id=$1 AND fqdn=$2 AND record_type=$3
+		  AND integration_source='hexdns' AND integration_source_generation > $4
+		  AND NOT EXISTS (SELECT 1 FROM zone_change_sets
+		      WHERE zone_id=$1 AND NOT no_op AND after_record_set_hashes ? $5
+		      AND result_zone_generation > $6)
+		ORDER BY integration_source_generation DESC LIMIT 1`,
+		removal.ZoneID, hexStringFromMetadata(removal.IntegrationMetadata, "fqdn"),
+		hexStringFromMetadata(removal.IntegrationMetadata, "recordType"), removal.IntegrationSourceGeneration, key, removal.ZoneGeneration))
+	if err != nil {
+		return models.ZoneObservedState{}, mapReadErr(err)
+	}
+	return observed, nil
+}
+
 // IntegrationRemovalObservationEligible is shared by persisted and routed tombstones.
 func IntegrationRemovalObservationEligible(removal models.ZoneChangeSetResult, observed models.ZoneObservedState) bool {
 	if len(observed.Artifact.ExpectedRRSet) != 0 || len(observed.Artifact.FailedObservations) != 0 || !integrationObservedGenerationMatches(removal, observed) {
@@ -66,10 +114,14 @@ func IntegrationRemovalObservationEligible(removal models.ZoneChangeSetResult, o
 	if err != nil {
 		return false
 	}
+	receivedAt, err := time.Parse(time.RFC3339Nano, observed.CreatedAt)
+	if err != nil {
+		return false
+	}
 	observedAt, err := time.Parse(time.RFC3339Nano, observed.ObservationTimestamp)
 	ttl := integrationMetadataInt(removal.IntegrationMetadata, "expectedTtl")
 	minimum := requestedAt.Add(time.Duration(ttl) * time.Second)
-	if err != nil || ttl < 30 || ttl > 3600 || observedAt.Before(minimum) ||
+	if err != nil || ttl < 30 || ttl > 3600 || observedAt.Before(minimum) || observedAt.After(receivedAt) ||
 		observed.ID == "" || observed.IntegrationSourceGeneration <= removal.IntegrationSourceGeneration ||
 		observed.ZoneID != removal.ZoneID || observed.FQDN != hexStringFromMetadata(removal.IntegrationMetadata, "fqdn") ||
 		observed.RecordType != hexStringFromMetadata(removal.IntegrationMetadata, "recordType") ||

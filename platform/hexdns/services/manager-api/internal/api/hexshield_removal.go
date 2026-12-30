@@ -197,8 +197,11 @@ func (s *Server) hexShieldGetApplicationRecordTombstone(w http.ResponseWriter, r
 		return
 	}
 	var observed *models.ZoneObservedState
-	if candidate, err := s.store.GetZoneObservedState(r.Context(), result.ZoneID); err == nil && candidate.FQDN == hexShieldMetadataString(result.IntegrationMetadata, "fqdn") && candidate.RecordType == hexShieldMetadataString(result.IntegrationMetadata, "recordType") {
+	if candidate, err := s.store.GetRemovalObservation(r.Context(), result); err == nil {
 		observed = &candidate
+	} else if !errors.Is(err, store.ErrNotFound) {
+		s.writeStoreError(w, r, err, "HEXSHIELD_APP_RECORD_CHANGE_GET_FAILED", "could not read removal observation")
+		return
 	}
 	tombstone, _ := secureTransmissionRemovalTombstone(result, observed)
 	writeJSON(w, r, http.StatusOK, tombstone)

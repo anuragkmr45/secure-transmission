@@ -20,6 +20,8 @@ import (
 func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone(t *testing.T) {
 	seed := store.NewSeedStore()
 	srv := newTestServerWithSlice7Config(seed, dns.NewMockProvider(nil), ServerConfig{EnableZoneChangeSets: true})
+	// Exercise TTL expiry without sleeping or recording a future observation.
+	srv.snapshotClock = func() time.Time { return time.Now().UTC().Add(-time.Minute) }
 	token := addScopedHexShieldToken(t, seed, []string{
 		string(rbac.PermissionHexShieldRead), string(rbac.PermissionHexShieldApplicationRecordsWrite),
 		string(rbac.PermissionSecureTransmissionSnapshotRead),
@@ -110,7 +112,8 @@ func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone
 	if err != nil {
 		t.Fatalf("GetZoneChangeSet: %v", err)
 	}
-	artifact := removedApplicationRecordArtifact(change, time.Now().UTC().Add(31*time.Second))
+	srv.snapshotClock = time.Now
+	artifact := removedApplicationRecordArtifact(change, time.Now().UTC().Add(-time.Second))
 	if _, err := seed.RecordZoneObservedState(context.Background(), change.ZoneID, artifact, audit.Event{EventType: "test", Action: "test.removal.observed", ObjectType: "zone", Result: "success"}); err != nil {
 		t.Fatalf("RecordZoneObservedState: %v", err)
 	}
@@ -127,6 +130,13 @@ func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone
 	if err != nil || !store.IntegrationRemovalObservationEligible(change, candidate) {
 		t.Fatalf("expected verified absence: %v", err)
 	}
+	t.Run("future absence at receipt", func(t *testing.T) {
+		ahead := candidate
+		ahead.CreatedAt = time.Now().UTC().Add(-time.Minute).Format(time.RFC3339Nano)
+		if _, verified := secureTransmissionRemovalTombstone(change, &ahead); verified {
+			t.Fatal("accepted future proof")
+		}
+	})
 	for name, edit := range map[string]func(*models.ZoneObservedStateObservation){
 		"before TTL":       func(s *models.ZoneObservedStateObservation) { s.ObservationTimestamp = "2000-01-01T00:00:00Z" },
 		"other name":       func(s *models.ZoneObservedStateObservation) { s.FQDN = "different.prod.corp.internal." },
@@ -144,6 +154,24 @@ func TestHexShieldApplicationRecordRemovalRequiresObservedAbsenceBeforeTombstone
 			}
 		})
 	}
+
+	t.Run("unrelated observation does not erase withdrawal", func(t *testing.T) {
+		sibling := removedApplicationRecordArtifact(change, time.Now().UTC())
+		sibling.FQDN = "other.prod.corp.internal."
+		for i := range sibling.Observations {
+			sibling.Observations[i].FQDN = sibling.FQDN
+		}
+		if _, err := seed.RecordZoneObservedState(context.Background(), change.ZoneID, sibling, audit.Event{EventType: "test", Action: "test.sibling.observed", ObjectType: "zone", Result: "success"}); err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodGet, tombstonePath, nil)
+		authorize(req, token)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"removed":true`)) {
+			t.Fatal("lost matching observation after sibling update")
+		}
+	})
 
 	snapshot := newSecureTransmissionSnapshotRequest("/api/v1/integrations/secure-transmission/snapshot?after_generation=2&schema_version=1", "2")
 	authorize(snapshot, token)
