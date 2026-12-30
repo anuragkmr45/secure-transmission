@@ -43,6 +43,7 @@ test("HexShield projection reports active only with certificate route SDS backen
   assert.equal(active.applications[0].backends[0].backendId, application.backend_id);
   assert.equal(active.applications[0].route.xds.acknowledged, true);
   assert.equal(active.applications[0].route.sds.acknowledged, true);
+  assert.equal(active.applications[0].certificate.leafFingerprint, "sha256:" + "c".repeat(64));
   assert.equal(Object.hasOwn(active.applications[0].certificate, "key_reference"), false);
 
   const suspended = projectSnapshotData({
@@ -286,7 +287,7 @@ function snapshotClient() {
       if (sql.includes("FROM applications")) return { rows: [applicationRow()], rowCount: 1 };
       if (sql.includes("FROM certificate_versions")) return { rows: [certificateRow()], rowCount: 1 };
       if (sql.includes("FROM application_activation_events")) return { rows: activeEvents(), rowCount: activeEvents().length };
-      if (sql.includes("FROM xds_sds_resource_state")) return { rows: runtimeRows(), rowCount: 2 };
+      if (sql.includes("FROM xds_sds_resource_state")) return { rows: runtimeRows(), rowCount: 5 };
       if (sql.includes("FROM secure_transmission_application_tombstones")) return { rows: [], rowCount: 0 };
       return { rows: [], rowCount: 0 };
     },
@@ -303,6 +304,7 @@ function applicationRow() {
     environment: "prod",
     tenant: "finance",
     domain: "finance.example.test",
+    gateway_cluster: "gateway-a",
     status: "ACTIVE",
     backend_id: "22222222-2222-4222-8222-222222222222",
     backend_url: "https://backend.example.test:8443/",
@@ -322,7 +324,8 @@ function certificateRow() {
   return {
     application_id: APPLICATION_ID,
     application_generation: 4,
-    fingerprint: `sha256:${"c".repeat(64)}`,
+    id: "cert-4",
+    fingerprint: Array(32).fill("CC").join(":"),
     profile_id: "gateway-server",
     trust_bundle_version: "site-pki-v3",
     not_before: "2026-08-01T00:00:00.000Z",
@@ -333,17 +336,28 @@ function certificateRow() {
 }
 
 function activeEvents() {
+  const binding = { application_id: APPLICATION_ID, application_domain: "finance.example.test", gateway_cluster: "gateway-a", generation: 4 };
+  const xds = { expected_snapshot_version: "xds-v4", acknowledged: true, listener_ack_version: "xds-v4",
+    route_ack_version: "xds-v4", cluster_ack_version: "xds-v4", endpoint_ack_version: "xds-v4" };
+  const sds = { gateway_secret_name: "finance.example.test/gateway-server", sds_acknowledged: true,
+    xds_acknowledged: true, certificate_id: "cert-4", sds_ack_version: "sds-v4" };
   return [
     { id: "dns", application_id: APPLICATION_ID, generation: 4, event_type: "hexdns_application_record_request", status: "DNS_OBSERVED", evidence: { request: { values: ["10.20.30.40"] } }, correlation_id: "corr-dns", created_at: "2026-08-09T11:55:00.000Z" },
-    { id: "xds", application_id: APPLICATION_ID, generation: 4, event_type: "gateway_runtime_ack", status: "GATEWAY_RUNTIME_ACKNOWLEDGED", evidence: {}, correlation_id: "corr-xds", created_at: "2026-08-09T11:58:00.000Z" },
-    { id: "sds", application_id: APPLICATION_ID, generation: 4, event_type: "gateway_certificate_sds_ack", status: "GATEWAY_RUNTIME_ACKNOWLEDGED", evidence: {}, correlation_id: "corr-sds", created_at: "2026-08-09T11:58:30.000Z" },
-    { id: "probe", application_id: APPLICATION_ID, generation: 4, event_type: "independent_probe", status: "EXTERNAL_PROBE_PASSED", evidence: {}, correlation_id: "corr-probe", created_at: "2026-08-09T11:59:30.000Z" },
+    { id: "observed", ...binding, event_type: "hexdns_application_record_observation", status: "DNS_OBSERVED", created_at: "2026-08-09T11:56:00.000Z" },
+    { id: "xds", application_id: APPLICATION_ID, generation: 4, event_type: "gateway_runtime_ack", status: "GATEWAY_RUNTIME_ACKNOWLEDGED", evidence: { ...binding, xds }, correlation_id: "corr-xds", created_at: "2026-08-09T11:58:00.000Z" },
+    { id: "sds", application_id: APPLICATION_ID, generation: 4, event_type: "gateway_certificate_sds_ack", status: "GATEWAY_RUNTIME_ACKNOWLEDGED", evidence: { ...binding, ...sds }, correlation_id: "corr-sds", created_at: "2026-08-09T11:58:30.000Z" },
+    { id: "active", ...binding, event_type: "application_activation", status: "ACTIVE", correlation_id: "corr-probe", created_at: "2026-08-09T11:59:30.000Z" },
+    { id: "probe", application_id: APPLICATION_ID, generation: 4, event_type: "independent_probe", status: "EXTERNAL_PROBE_PASSED", evidence: { gateway_certificate: { fingerprint256: "c".repeat(64) } }, correlation_id: "corr-probe", created_at: "2026-08-09T11:59:30.000Z" },
   ];
 }
 
 function runtimeRows() {
   return [
-    { plane: "xds", node_id: "gateway-a", resource_name: "finance.example.test", desired_generation: 4, desired_version: "xds-v4", delivered_version: "xds-v4", ack_version: "xds-v4", nack_version: null, nack_code: null, last_known_good_version: "xds-v4", updated_at: "2026-08-09T11:58:00.000Z" },
+    ...["listeners", "routes", "clusters", "endpoints"].map(resource_name => ({
+      plane: "xds", node_id: "gateway-a", resource_name, desired_generation: 4, desired_version: "xds-v4",
+      delivered_version: "xds-v4", ack_version: "xds-v4", nack_version: null, nack_code: null,
+      last_known_good_version: "xds-v4", updated_at: "2026-08-09T11:58:00.000Z",
+    })),
     { plane: "sds", node_id: "gateway-a", resource_name: "finance.example.test/gateway-server", desired_generation: 4, desired_version: "sds-v4", delivered_version: "sds-v4", ack_version: "sds-v4", nack_version: null, nack_code: null, last_known_good_version: "sds-v4", updated_at: "2026-08-09T11:58:30.000Z" },
   ];
 }

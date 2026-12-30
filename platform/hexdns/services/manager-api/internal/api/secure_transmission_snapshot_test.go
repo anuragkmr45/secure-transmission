@@ -233,6 +233,11 @@ func TestSecureTransmissionSnapshotAuthorizationAndObserverGeneration(t *testing
 	}
 	response := decodeHexShieldResponse(t, createRec)
 	artifact := hexShieldObservedArtifact(t, "z2", "prod.corp.internal.", "hexshield-observed.prod.corp.internal.", "A", []string{"10.20.4.11"}, 300, response.DesiredGeneration)
+	desired, err := seed.GetZoneDesiredState(context.Background(), "z2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hexShieldSetObservedArtifactSOAGeneration(t, &artifact, hexShieldTestSOASerial(t, desired))
 	if _, err := seed.RecordZoneObservedState(context.Background(), "z2", artifact, audit.Event{EventType: "test", Action: "test.observed", ObjectType: "zone", ObjectID: "z2", Result: "success"}); err != nil {
 		t.Fatalf("RecordZoneObservedState: %v", err)
 	}
@@ -277,7 +282,8 @@ func TestSecureTransmissionSnapshotAuthorizationAndObserverGeneration(t *testing
 	}
 	records := envelope.Data["records"].([]any)
 	record := records[0].(map[string]any)
-	if envelope.SourceGeneration != 2 || record["state"] != "authoritatively_observed" || record["authoritativeVerificationStatus"] != "observed" {
+	if envelope.SourceGeneration != 2 || record["sourceGeneration"] != float64(2) || record["observationTimestamp"] != artifact.ObservationTimestamp ||
+		record["state"] != "authoritatively_observed" || record["authoritativeVerificationStatus"] != "observed" {
 		t.Fatalf("snapshot did not project observer transition: generation=%d record=%#v", envelope.SourceGeneration, record)
 	}
 }

@@ -418,8 +418,9 @@ func (s *PostgresStore) GetSecureTransmissionProjection(ctx context.Context, sou
 		record := models.SecureTransmissionProjectionRecord{ChangeSet: change, Zone: zone}
 		observed, err := scanZoneObservedState(tx.QueryRowContext(ctx, zoneObservedStateSelectSQL()+`
 			WHERE zone_id = $1 AND fqdn = $2 AND record_type = $3
-			ORDER BY observed_at DESC, created_at DESC
-			LIMIT 1`, change.ZoneID, hexStringFromMetadata(change.IntegrationMetadata, "fqdn"), hexStringFromMetadata(change.IntegrationMetadata, "recordType")))
+			  AND integration_source = $4 AND integration_source_generation > $5
+			ORDER BY integration_source_generation DESC
+			LIMIT 1`, change.ZoneID, hexStringFromMetadata(change.IntegrationMetadata, "fqdn"), hexStringFromMetadata(change.IntegrationMetadata, "recordType"), source, change.IntegrationSourceGeneration))
 		if err == nil {
 			record.ObservedState = &observed
 		} else if !errors.Is(err, sql.ErrNoRows) {

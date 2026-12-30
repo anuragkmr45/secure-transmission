@@ -292,6 +292,65 @@ func finishProviderMutationAttemptAmbiguous(t *testing.T, ctx context.Context, d
 	return tx.Commit()
 }
 
+func TestPostgresIntegrationHistories(t *testing.T) {
+	databaseURL := os.Getenv("HEXDNS_POSTGRES_INTEGRATION_URL")
+	if databaseURL == "" {
+		t.Skip("HEXDNS_POSTGRES_INTEGRATION_URL is not set")
+	}
+	root := filepath.Join("..", "..", "migrations")
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	for _, history := range []string{"fresh", "resolver095", "projection095"} {
+		t.Run(history, func(t *testing.T) {
+			db := openIsolatedPostgresMigrationDB(t, ctx, databaseURL)
+			defer db.Close()
+			if history != "fresh" {
+				version := 95
+				if history == "projection095" {
+					version = 94
+				}
+				prior := copyPostgresMigrationsThrough(t, root, version)
+				if history == "projection095" {
+					// The imported projection migration was renumbered, not rewritten.
+					sql, err := os.ReadFile(filepath.Join(root, "096_secure_transmission_coherent_projection.sql"))
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(filepath.Join(prior, "095_secure_transmission_coherent_projection.sql"), sql, 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if _, err := Up(ctx, db, prior); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := db.ExecContext(ctx, "UPDATE integration_source_generations SET source_generation = 37 WHERE source = 'hexdns'"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := Up(ctx, db, root); err != nil {
+				t.Fatal(err)
+			}
+			if applied, err := Up(ctx, db, root); err != nil || len(applied) != 0 {
+				t.Fatalf("repeat migration applied %d files: %v", len(applied), err)
+			}
+			var generation int64
+			var complete bool
+			err := db.QueryRowContext(ctx, `SELECT source_generation,
+				to_regclass('resolver_cache_invalidation_events') IS NOT NULL AND
+				to_regclass('integration_application_record_tombstones') IS NOT NULL
+				FROM integration_source_generations WHERE source = 'hexdns'`).Scan(&generation, &complete)
+			if err != nil || !complete || (history != "fresh" && generation != 37) {
+				t.Fatalf("missing projection or changed generation: %d %v %v", generation, complete, err)
+			}
+			if history != "fresh" {
+				if _, err := db.ExecContext(ctx, "UPDATE integration_source_generations SET source_generation = 36 WHERE source = 'hexdns'"); err == nil || !strings.Contains(err.Error(), "cannot decrease") {
+					t.Fatalf("missing generation rollback protection: %v", err)
+				}
+			}
+		})
+	}
+}
+
 func finishProviderMutationAttemptWithSerial(t *testing.T, ctx context.Context, db *sql.DB, zoneName, operation, scope, recordName, recordType string, observedSerial int64) error {
 	t.Helper()
 

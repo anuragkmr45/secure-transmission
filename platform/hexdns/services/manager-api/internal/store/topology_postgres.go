@@ -770,7 +770,8 @@ func zoneObservedStateReturnSQL() string {
 	return `id::text, zone_id::text, zone_name, fqdn, record_type, rrset_digest, zone_digest,
 	          soa_serial, desired_generation, best_known_observed_generation,
 	          convergence_state, drift_state, dnssec_state, secondary_transfer_state,
-	          dnsdist_vip_result, resolver_result, observed_at, artifact::text, created_at`
+	          dnsdist_vip_result, resolver_result, observed_at, artifact::text, created_at,
+	          COALESCE(integration_source_generation, 0)`
 }
 
 func scanZoneObservedState(scanner interface{ Scan(dest ...any) error }) (models.ZoneObservedState, error) {
@@ -782,7 +783,7 @@ func scanZoneObservedState(scanner interface{ Scan(dest ...any) error }) (models
 		&observed.ConvergenceState, &observed.DriftState, &observed.DNSSECState,
 		&observed.SecondaryTransferState, &observed.DNSDistVIPResult, &observed.ResolverResult,
 		&sqlTime{target: &observed.ObservationTimestamp}, &zoneObservedStateArtifactJSON{target: &observed.Artifact},
-		&sqlTime{target: &observed.CreatedAt},
+		&sqlTime{target: &observed.CreatedAt}, &observed.IntegrationSourceGeneration,
 	)
 	return observed, err
 }

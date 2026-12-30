@@ -406,7 +406,8 @@ func (s *SeedStore) GetSecureTransmissionProjection(ctx context.Context, source 
 		recordType := hexStringFromMetadata(result.IntegrationMetadata, "recordType")
 		for index := len(s.zoneObservedStates) - 1; index >= 0; index-- {
 			observed := s.zoneObservedStates[index]
-			if observed.ZoneID == result.ZoneID && observed.FQDN == fqdn && observed.RecordType == recordType {
+			if observed.ZoneID == result.ZoneID && observed.FQDN == fqdn && observed.RecordType == recordType &&
+				observed.IntegrationSourceGeneration > result.IntegrationSourceGeneration {
 				copy := cloneSecureTransmissionObservedState(observed)
 				record.ObservedState = &copy
 				break

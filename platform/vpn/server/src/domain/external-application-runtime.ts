@@ -71,8 +71,11 @@ export function externalApplicationRuntimeReadiness(
     );
     if (!freshness.ready) return denied(freshness.code);
     deadline = Math.min(deadline, freshness.deadlineMs);
-    const dns = hexDnsApplicationAuthority(application, hexshield, snapshots.hexdns!);
+    const dns = hexDnsApplicationAuthority(
+      application, hexshield, snapshots.hexdns!, evaluatedAtMs, requirements.maximumSnapshotAgeSeconds * 1000,
+    );
     if (!dns.ready) return denied(dns.code);
+    deadline = Math.min(deadline, dns.deadlineMs);
   }
 
   return ready(
@@ -339,7 +342,9 @@ function hexDnsApplicationAuthority(
   application: Application,
   hexshield: HexShieldApplicationAuthority,
   snapshot: IntegrationSnapshotRecord,
-): { ready: true } | { ready: false; code: string } {
+  evaluatedAtMs: number,
+  maximumAgeMs: number,
+): { ready: true; deadlineMs: number } | { ready: false; code: string } {
   if (snapshot.schemaVersion !== 1) return { ready: false, code: 'HEXDNS_SCHEMA_UNSUPPORTED' };
   const records = snapshot.data.records;
   if (!Array.isArray(records)) return { ready: false, code: 'HEXDNS_PROJECTION_INVALID' };
@@ -378,7 +383,18 @@ function hexDnsApplicationAuthority(
   ) {
     return { ready: false, code: 'HEXDNS_APPLICATION_RECORD_NOT_LIVE' };
   }
-  return { ready: true };
+  // The v1 envelope's receipt time is not proof of a fresh authoritative observation.
+  const observation = record.observationTimestamp;
+  if (typeof observation !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/u.test(observation)) {
+    return { ready: false, code: 'HEXDNS_OBSERVATION_TIME_INVALID' };
+  }
+  const observedAtMs = Date.parse(observation);
+  if (!Number.isFinite(observedAtMs) || observedAtMs > evaluatedAtMs) {
+    return { ready: false, code: 'HEXDNS_OBSERVATION_TIME_INVALID' };
+  }
+  const deadlineMs = observedAtMs + maximumAgeMs;
+  if (deadlineMs <= evaluatedAtMs) return { ready: false, code: 'HEXDNS_OBSERVATION_STALE' };
+  return { ready: true, deadlineMs };
 }
 
 function canonicalDnsName(value: unknown): string | null {

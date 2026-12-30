@@ -342,10 +342,12 @@ func (s *SeedStore) RecordZoneObservedState(ctx context.Context, zoneID string, 
 	if !ok {
 		return models.ZoneObservedState{}, ErrNotFound
 	}
+	var integrationGeneration int64
 	if s.zoneObservedStateMatchesIntegrationApplicationRecordLocked(zoneID, input.FQDN, input.RecordType) {
-		s.allocateSeedIntegrationGenerationLocked("hexshield_application_record")
+		integrationGeneration = s.allocateSeedIntegrationGenerationLocked("hexshield_application_record")
 	}
 	observed := models.ZoneObservedState{
+		IntegrationSourceGeneration: integrationGeneration,
 		ID:                          nextID("observed-state", len(s.zoneObservedStates)+1),
 		ZoneID:                      zone.ID,
 		ZoneName:                    firstNonEmptyStore(input.Zone, zone.Name),

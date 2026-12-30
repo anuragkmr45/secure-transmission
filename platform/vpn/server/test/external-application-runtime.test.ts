@@ -111,6 +111,17 @@ describe('external application runtime authority', () => {
     });
   });
 
+  it.each([
+    [null, 'HEXDNS_OBSERVATION_TIME_INVALID'],
+    ['invalid', 'HEXDNS_OBSERVATION_TIME_INVALID'],
+    [new Date(nowMs + 1).toISOString(), 'HEXDNS_OBSERVATION_TIME_INVALID'],
+    [new Date(nowMs - 120_000).toISOString(), 'HEXDNS_OBSERVATION_STALE'],
+  ])('denies invalid or expired signed DNS time %s despite fresh receipt', (observationTimestamp, code) => {
+    const snapshot = hexDnsSnapshot();
+    (snapshot.data.records as JsonObject[])[0]!.observationTimestamp = observationTimestamp;
+    expect(readiness(hexShieldSnapshot(), snapshot)).toMatchObject({ ready: false, code });
+  });
+
   it('denies stale provider state even when the projected application still says active', () => {
     const snapshot = hexShieldSnapshot();
     snapshot.updatedAt = new Date(nowMs - 120_001).toISOString();
@@ -355,6 +366,7 @@ function hexDnsSnapshot(): IntegrationSnapshotRecord {
         sourceGeneration: 11,
         publicationStatus: 'independently_observed',
         observedStateStatus: 'converged',
+        observationTimestamp: now,
         authoritativeVerificationStatus: 'observed',
         driftState: 'none',
         degraded: false,

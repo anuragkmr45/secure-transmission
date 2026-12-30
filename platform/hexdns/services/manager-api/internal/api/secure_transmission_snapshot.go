@@ -198,7 +198,11 @@ func (s *Server) secureTransmissionSnapshot(w http.ResponseWriter, r *http.Reque
 	}
 	sum := sha256.Sum256(canonical)
 	digest := hex.EncodeToString(sum[:])
-	observedAt := secureTransmissionTimestamp(time.Now().UTC())
+	clock := s.snapshotClock
+	if clock == nil {
+		clock = time.Now
+	}
+	observedAt := secureTransmissionTimestamp(clock().UTC())
 	var projectionScope *secureTransmissionProjectionScope
 	if schemaVersion == 2 {
 		delete(sites, "")
@@ -321,6 +325,17 @@ func secureTransmissionSnapshotRecord(zone models.Zone, change models.ZoneChange
 	if filter.FQDN == "" || filter.RecordType == "" {
 		return nil, errText("application-record binding metadata is incomplete")
 	}
+	// V1 readers derive the cursor from signed records, not the envelope.
+	// An observation is a new projection even when the desired RRset did not change.
+	generation := change.IntegrationSourceGeneration
+	observedAt := ""
+	if observed != nil {
+		if observed.IntegrationSourceGeneration <= generation {
+			return nil, errText("observation does not follow its application-record change")
+		}
+		generation = observed.IntegrationSourceGeneration
+		observedAt = observed.ObservationTimestamp
+	}
 	if change.IntegrationKind == hexShieldApplicationRecordRemovalIntegrationKind {
 		tombstone, removed := secureTransmissionRemovalTombstone(change, observed)
 		state := "removal_pending"
@@ -353,7 +368,8 @@ func secureTransmissionSnapshotRecord(zone models.Zone, change models.ZoneChange
 			"applicationId":                   hexShieldMetadataString(metadata, "applicationId"),
 			"applicationGeneration":           hexShieldMetadataString(metadata, "applicationGeneration"),
 			"changeId":                        change.ChangeSetID,
-			"sourceGeneration":                change.IntegrationSourceGeneration,
+			"sourceGeneration":                generation,
+			"observationTimestamp":            observedAt,
 			"desiredStateStatus":              "absence_recorded",
 			"deliveryStatus":                  "removal_pending_agent_delivery",
 			"publicationStatus":               state,
@@ -373,6 +389,15 @@ func secureTransmissionSnapshotRecord(zone models.Zone, change models.ZoneChange
 	response := hexShieldResponseFromChange(change, zone, filter)
 	if observed != nil {
 		response = hexShieldResponseWithObserved(response, *observed, filter)
+		if response.AuthoritativeVerification == "observed" {
+			if at, ok := verifiedSnapshotObservation(response, *observed); ok {
+				observedAt = at
+			} else {
+				response.AuthoritativeVerification = "mismatch"
+				response.AppliedStatus = "not_observed"
+				response.FailureCode = "HEXSHIELD_APP_RECORD_OBSERVED_INCOMPLETE"
+			}
+		}
 	}
 	if response.DesiredRecordSet == nil {
 		return nil, errText("application-record desired RRset is absent")
@@ -380,6 +405,9 @@ func secureTransmissionSnapshotRecord(zone models.Zone, change models.ZoneChange
 	state := "desired_state_recorded"
 	if response.AuthoritativeVerification == "observed" {
 		state = "authoritatively_observed"
+		if strings.EqualFold(strings.TrimSpace(response.ConvergenceState), "RRSET_CONVERGED") {
+			response.ConvergenceState = "converged"
+		}
 	} else if response.DriftResult != "" && response.DriftResult != "unknown" {
 		state = "degraded_or_drifted"
 	}
@@ -397,7 +425,8 @@ func secureTransmissionSnapshotRecord(zone models.Zone, change models.ZoneChange
 		"applicationId":                   response.ApplicationID,
 		"applicationGeneration":           response.ApplicationGeneration,
 		"changeId":                        response.ChangeID,
-		"sourceGeneration":                change.IntegrationSourceGeneration,
+		"sourceGeneration":                generation,
+		"observationTimestamp":            observedAt,
 		"desiredStateStatus":              "recorded",
 		"deliveryStatus":                  response.DeliveryStatus,
 		"publicationStatus":               response.AppliedStatus,
@@ -413,6 +442,38 @@ func secureTransmissionSnapshotRecord(zone models.Zone, change models.ZoneChange
 		"idempotencyKey":                  response.RequestID,
 		"auditEvidenceReference":          response.AuditEvidenceReference,
 	}, nil
+}
+
+// A matching aggregate flag or digest cannot overrule a conflicting probe.
+// Use the oldest observation so republishing the artifact cannot extend access.
+func verifiedSnapshotObservation(response hexShieldApplicationRecordResponse, observed models.ZoneObservedState) (string, bool) {
+	oldest, err := time.Parse(time.RFC3339Nano, observed.ObservationTimestamp)
+	if err != nil || len(observed.Artifact.FailedObservations) != 0 ||
+		(response.desiredSOAGeneration != "" && "soa:"+observed.SOASerial != response.desiredSOAGeneration) {
+		return "", false
+	}
+	authority := false
+	for _, sample := range observed.Artifact.Observations {
+		at, err := time.Parse(time.RFC3339Nano, sample.ObservationTimestamp)
+		if err != nil || sample.SOASerial != observed.SOASerial || sample.SOASerialState != "MATCH" ||
+			sample.RCode != "NOERROR" || sample.RRSetState != "MATCH" ||
+			sample.FQDN != observed.FQDN || sample.RecordType != observed.RecordType ||
+			sample.DesiredGeneration != observed.DesiredGeneration || sample.BestKnownObservedGeneration != observed.BestKnownObservedGeneration ||
+			!sameRRSet(response.Values, sample.CompleteObservedRRSet) {
+			return "", false
+		}
+		if at.Before(oldest) {
+			oldest = at
+		}
+		switch sample.Role {
+		case "authoritative-vip", "hidden-primary", "primary", "secondary", "authoritative":
+			if sample.ObservedTTL != response.TTL || sample.RRSetDigest != observed.RRSetDigest {
+				return "", false
+			}
+			authority = true
+		}
+	}
+	return oldest.UTC().Format(time.RFC3339Nano), authority
 }
 
 func (s *Server) secureTransmissionSnapshotSignature(w http.ResponseWriter, r *http.Request, data map[string]any, digest string, observedAt string, schemaVersion int, sourceGeneration int64, projectionScope *secureTransmissionProjectionScope) (map[string]any, bool) {

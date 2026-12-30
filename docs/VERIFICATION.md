@@ -7,7 +7,7 @@ The commands below exercise source code, not infrastructure. Use a clean full cl
 | `make check` | Three cross-component fixture checks, 66 gateway/VICI and nftables tests, HexShield against the packaged HexDNS v1 contract | Passed |
 | `make pins` | Git ancestry, clean tree, candidate hashes, HexDNS-owned validation | Passed on full checkout |
 | `make deps` | Install the two locked npm dependency sets without lifecycle scripts | Passed |
-| `make interop` | Real HexShield retirement projection through the VPN validator and verifier; transient signing identity and synthetic rows | Passed |
+| `make interop` | Routed Go Manager and HexShield builder through VPN polling, runtime, issuance and redemption; retirement projection, denial and recovery fixtures | Passed (synthetic, not live traffic) |
 | `make vpn` | Server typecheck, 68 tests in six suites, Linux platform and web resource checks | Passed |
 | `make shield` | Deployment, signed snapshot, DNS removal, path restrictions and credential UI/API tests | Passed |
 | `make dns` | Manager API, config, store, migration sequence and startup tests; agent DNS probe and resolver cache | Passed with a short, physical temporary path |
@@ -34,6 +34,8 @@ lab_tmp=$(mktemp -d /private/tmp/st.XXXXXX) && TMPDIR="$lab_tmp" make dns
 The Manager tests can leave synthetic acceptance reports under the private directory's `hexdns-acceptance/` subdirectory. Review those locally and move only that temporary directory to Trash when finished. Do not commit reports.
 
 On Linux use a private short temporary directory and run `make writer-linux`. The macOS failures included socket path bounds and the filesystem rejecting an invalid UTF-8 fixture. Do not loosen the writer's validation to make a host-dependent test pass.
+
+For the migration rehearsal only, set `HEXDNS_POSTGRES_INTEGRATION_URL` to a **disposable** PostgreSQL instance with schema creation and pgcrypto support. Run `go -C platform/hexdns/services/manager-api test -count=1 -v ./internal/migrate -run '^TestPostgresIntegrationHistories$'`. Require three passing subtests, not a skip. They create temporary schemas, reconstruct both 095 histories and a fresh installation, check the generation watermark and repeat the migration. This is not a restored site database or upgrade approval.
 
 ## What this does not prove
 

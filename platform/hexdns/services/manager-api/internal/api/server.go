@@ -153,6 +153,7 @@ type Server struct {
 	pkiManager                                        *pki.Manager
 	desiredStateSigner                                *signing.Signer
 	secureTransmissionSnapshotSigner                  *signing.Signer
+	snapshotClock                                     func() time.Time
 	secureTransmissionSnapshotClientCertificateSHA256 map[string]struct{}
 	secureTransmissionSnapshotV2SecurityApproved      bool
 	desiredStateExpiryEnforced                        bool

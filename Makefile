@@ -22,7 +22,7 @@ deps:
 	npm --prefix $(SHIELD) ci --ignore-scripts --no-audit --no-fund
 
 interop:
-	$(VPN)/server/node_modules/.bin/tsx --test tests/retirement-interop.test.mjs
+	GO="$(GO)" $(VPN)/server/node_modules/.bin/tsx --test tests/*-interop.test.mjs
 
 vpn:
 	npm --prefix $(VPN)/server run typecheck

@@ -215,6 +215,7 @@ type ZoneObservedStateFailure struct {
 }
 
 type ZoneObservedState struct {
+	IntegrationSourceGeneration int64                     `json:"-"`
 	ID                          string                    `json:"id"`
 	ZoneID                      string                    `json:"zoneId"`
 	ZoneName                    string                    `json:"zoneName"`

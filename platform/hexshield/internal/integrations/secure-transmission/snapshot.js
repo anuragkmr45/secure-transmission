@@ -96,13 +96,13 @@ export function projectSnapshotData({ applications = [], certificates = [], even
   const certificateByApplication = new Map(certificates.map((row) => [String(row.application_id), row]));
   const eventsByApplication = groupByApplication(events);
   const tombstoneByApplication = new Map(tombstones.map((row) => [String(row.application_id), row]));
-  const runtimeByDomain = groupRuntimeByDomain(runtime);
+  const byNode = indexResources(runtime);
   return {
     applications: applications.map((app) => projectApplication(
       app,
       certificateByApplication.get(String(app.id)),
       eventsByApplication.get(String(app.id)) ?? [],
-      runtimeByDomain.get(String(app.domain).toLowerCase()) ?? [],
+      byNode.get(app.gateway_cluster) ?? new Map(),
       tombstoneByApplication.get(String(app.id)),
     )).sort((left, right) => rawCompare(left.applicationId, right.applicationId)),
     tombstones: tombstones.map(projectTombstone).sort((left, right) => rawCompare(left.applicationId, right.applicationId)),
@@ -110,15 +110,22 @@ export function projectSnapshotData({ applications = [], certificates = [], even
 }
 
 function projectApplication(app, certificate, events, runtime, tombstone) {
+  events = events.filter(event => Number(event.generation) === Number(app.current_generation));
   const dnsRequest = latestEvent(events, "hexdns_application_record_request");
+  const dnsObserved = latestEvent(events, "hexdns_application_record_observation")?.status === "DNS_OBSERVED";
   const probe = latestEvent(events, "independent_probe");
-  const gatewayAck = latestEvent(events, "gateway_runtime_ack");
-  const sdsAck = latestEvent(events, "gateway_certificate_sds_ack") ?? gatewayAck;
-  const change = latestEvent(events);
+  const change = latestEvent(events, "application_activation");
   const vipValues = normalizedArray(dnsRequest?.evidence?.request?.values);
-  const xds = latestRuntime(runtime, "xds");
-  const sds = latestRuntime(runtime, "sds");
-  const state = providerApplicationState(app, { certificate, gatewayAck, sdsAck, probe, tombstone });
+  const { xds, sds } = correlatedRuntime(app, runtime, events, certificate);
+  const healthy = certificateHealthy(certificate, app, probe);
+  const active = app.status === "ACTIVE" && change?.status === "ACTIVE"
+    && change.correlation_id && change.correlation_id === probe?.correlation_id
+    && dnsObserved && vipValues.length === 1 && healthy && xds.acknowledged && sds.acknowledged
+    && app.last_backend_health_status === "PASS" && app.last_probe_status === "PASS"
+    && probe?.status === "EXTERNAL_PROBE_PASSED";
+  const state = tombstone && app.status === "RETIRED" ? "retired"
+    : ["DISABLED", "DELETED", "RETIRED"].includes(app.status) ? "suspended"
+      : active ? "active" : "pending";
   const backendProtocol = String(app.backend_scheme ?? new URL(app.backend_url).protocol.slice(0, -1)).toLowerCase();
   return {
     applicationId: String(app.id),
@@ -138,14 +145,14 @@ function projectApplication(app, certificate, events, runtime, tombstone) {
     route: {
       hostSni: [String(app.domain).toLowerCase()],
       desiredGeneration: Number(app.current_generation),
-      deployedGeneration: runtimeGeneration(xds, gatewayAck),
-      configuredGeneration: runtimeGeneration(xds, gatewayAck),
-      ack: runtimeAck(xds, gatewayAck),
-      nack: runtimeNack(xds, gatewayAck),
-      lastKnownGood: xds?.last_known_good_version ?? null,
-      failureReason: safeFailure(xds?.nack_code ?? gatewayAck?.evidence?.failure?.code),
-      xds: projectRuntimePlane(xds, gatewayAck),
-      sds: projectRuntimePlane(sds, sdsAck),
+      deployedGeneration: xds.acknowledged ? xds.desiredGeneration : 0,
+      configuredGeneration: xds.desiredGeneration,
+      ack: xds.acknowledged,
+      nack: Boolean(xds.nackVersion || xds.nackCode),
+      lastKnownGood: xds.lastKnownGoodVersion,
+      failureReason: safeFailure(xds.nackCode),
+      xds,
+      sds,
     },
     backends: [{
       backendId: String(app.backend_id),
@@ -164,12 +171,12 @@ function projectApplication(app, certificate, events, runtime, tombstone) {
       priority: 0,
     }],
     activationEvidence: {
-      dnsObserved: latestEvent(events, "hexdns_application_record_observation")?.status === "DNS_OBSERVED",
-      certificateHealthy: certificateHealthy(certificate),
-      routeAcked: runtimeAck(xds, gatewayAck),
-      sdsAcked: runtimeAck(sds, sdsAck),
+      dnsObserved,
+      certificateHealthy: healthy,
+      routeAcked: xds.acknowledged,
+      sdsAcked: sds.acknowledged,
       backendHealthy: app.last_backend_health_status === "PASS",
-      probePassed: app.last_probe_status === "PASS" || probe?.status === "EXTERNAL_PROBE_PASSED",
+      probePassed: app.last_probe_status === "PASS" && probe?.status === "EXTERNAL_PROBE_PASSED",
       observedAt: timestampOrNull(probe?.created_at ?? app.last_probe_at),
       evidenceReference: probe ? `activation_event:${probe.id}` : null,
     },
@@ -202,7 +209,7 @@ function projectCertificate(row, app) {
     return { leafFingerprint: null, profile: "gateway-server", chainProfileId: null, notBefore: null, notAfter: null, state: "pending", revocation: "unknown", currentGeneration: Number(app.current_generation), nextGeneration: null };
   }
   return {
-    leafFingerprint: String(row.fingerprint),
+    leafFingerprint: canonicalLeafFingerprint(row.fingerprint),
     profile: String(row.profile_id),
     chainProfileId: String(row.trust_bundle_version),
     notBefore: timestampOrNull(row.not_before),
@@ -214,16 +221,16 @@ function projectCertificate(row, app) {
   };
 }
 
-function projectRuntimePlane(row, event) {
+function projectRuntimePlane(row, acknowledged) {
   return {
-    desiredGeneration: Number(row?.desired_generation ?? event?.generation ?? 0),
+    desiredGeneration: Number(row?.desired_generation ?? 0),
     desiredVersion: String(row?.desired_version ?? "pending"),
     deliveredVersion: row?.delivered_version ? String(row.delivered_version) : null,
     ackVersion: row?.ack_version ? String(row.ack_version) : null,
     nackVersion: row?.nack_version ? String(row.nack_version) : null,
     nackCode: row?.nack_code ? String(row.nack_code) : null,
     lastKnownGoodVersion: row?.last_known_good_version ? String(row.last_known_good_version) : null,
-    acknowledged: runtimeAck(row, event),
+    acknowledged,
   };
 }
 
@@ -244,21 +251,22 @@ function projectTombstone(row) {
   };
 }
 
-function providerApplicationState(app, evidence) {
-  if (evidence.tombstone && String(app.status) === "RETIRED") return "retired";
-  if (["DISABLED", "DELETED", "RETIRED"].includes(String(app.status))) return "suspended";
-  const active = String(app.status) === "ACTIVE"
-    && certificateHealthy(evidence.certificate)
-    && runtimeAck(null, evidence.gatewayAck)
-    && runtimeAck(null, evidence.sdsAck)
-    && app.last_backend_health_status === "PASS"
-    && app.last_probe_status === "PASS"
-    && evidence.probe?.status === "EXTERNAL_PROBE_PASSED";
-  return active ? "active" : "pending";
+function canonicalLeafFingerprint(value) {
+  if (typeof value !== "string") return null;
+  if (/^(?:sha256:)?[a-f0-9]{64}$/i.test(value)) return "sha256:" + value.slice(-64).toLowerCase();
+  if (/^(?:[a-f0-9]{2}:){31}[a-f0-9]{2}$/i.test(value)) return "sha256:" + value.replaceAll(":", "").toLowerCase();
+  return null;
 }
 
-function certificateHealthy(row) {
-  return Boolean(row && ["ISSUED", "DEPLOYED"].includes(String(row.status)) && Date.parse(row.not_after) > Date.now());
+function certificateHealthy(row, app, probe) {
+  // Evaluate the persisted proof, not wall time. The VPN separately checks
+  // validity at admission; re-polling a generation must never alter its digest.
+  const at = Date.parse(probe?.created_at);
+  const fingerprint = canonicalLeafFingerprint(row?.fingerprint);
+  return Boolean(row && Number(row.application_generation) === Number(app.current_generation)
+    && row.profile_id === "gateway-server" && ["ISSUED", "DEPLOYED"].includes(row.status)
+    && fingerprint && fingerprint === canonicalLeafFingerprint(probe?.evidence?.gateway_certificate?.fingerprint256)
+    && Date.parse(row.not_before) <= at && at < Date.parse(row.not_after));
 }
 
 function groupByApplication(rows) {
@@ -272,40 +280,66 @@ function groupByApplication(rows) {
   return grouped;
 }
 
-function groupRuntimeByDomain(rows) {
-  const grouped = new Map();
+function indexResources(rows) {
+  const byNode = new Map();
   for (const row of rows) {
-    const match = String(row.resource_name ?? "").toLowerCase().match(/([a-z0-9](?:[a-z0-9-]*\.)+[a-z]{2,})/);
-    if (!match) continue;
-    const values = grouped.get(match[1]) ?? [];
-    values.push(row);
-    grouped.set(match[1], values);
+    const index = byNode.get(row.node_id) ?? new Map();
+    const key = row.plane + ":" + row.resource_name;
+    index.set(key, index.has(key) ? null : row);
+    byNode.set(row.node_id, index);
   }
-  return grouped;
+  return byNode;
 }
 
-function latestEvent(rows, eventType = null) {
-  return [...rows].filter((row) => !eventType || row.event_type === eventType).at(-1) ?? null;
+function latestEvent(rows, type) {
+  const matching = rows.filter(row => row.event_type === type);
+  matching.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
+    || rawCompare(String(b.id), String(a.id)));
+  const [first, second] = matching;
+  if (second && Date.parse(first.created_at) === Date.parse(second.created_at)
+    && first.status !== second.status) return null;
+  return first ?? null;
 }
 
-function latestRuntime(rows, plane) {
-  return [...rows].filter((row) => row.plane === plane).sort((a, b) => rawCompare(String(a.updated_at), String(b.updated_at))).at(-1) ?? null;
+function matchesBinding(app, event) {
+  const proof = event?.evidence;
+  return proof && !proof.failure && proof.application_id === app.id
+    && proof.application_domain === app.domain && proof.gateway_cluster === app.gateway_cluster
+    && Number(proof.generation) === Number(app.current_generation);
+}
+
+function accepted(row, version, generation) {
+  return Boolean(row && version && Number(row.desired_generation) === generation
+    && row.desired_version === version && row.delivered_version === version
+    && row.ack_version === version && row.last_known_good_version === version
+    && row.nack_version == null && row.nack_code == null);
+}
+
+function correlatedRuntime(app, index, events, certificate) {
+  const gateway = latestEvent(events, "gateway_runtime_ack");
+  const independent = latestEvent(events, "gateway_certificate_sds_ack");
+  const xds = gateway?.evidence?.xds;
+  const sds = independent?.evidence;
+  const generation = Number(app.current_generation);
+  const version = xds?.expected_snapshot_version;
+  const kinds = ["listener", "route", "cluster", "endpoint"];
+  const rows = kinds.map(kind => index.get("xds:" + kind + "s"));
+  // A gateway event can precede certificate deployment. Require its actual
+  // xDS ACKs and a separate, certificate-specific SDS acknowledgement.
+  const xdsOk = Boolean(matchesBinding(app, gateway) && xds?.acknowledged === true
+    && rows.every((row, i) => accepted(row, version, generation) && xds[kinds[i] + "_ack_version"] === version));
+  const secret = app.domain + "/gateway-server";
+  const row = index.get("sds:" + secret);
+  const sdsOk = Boolean(matchesBinding(app, independent) && independent.status === "GATEWAY_RUNTIME_ACKNOWLEDGED"
+    && sds.sds_acknowledged === true && sds.xds_acknowledged === true && sds.gateway_secret_name === secret
+    && certificate?.id && sds.certificate_id === certificate.id && accepted(row, sds.sds_ack_version, generation));
+  const representative = rows.find(value => value?.nack_version || value?.nack_code)
+    ?? rows.find(value => !accepted(value, version, generation)) ?? rows[0];
+  return { xds: projectRuntimePlane(representative, xdsOk), sds: projectRuntimePlane(row, sdsOk) };
 }
 
 function rawCompare(left, right) {
   return left < right ? -1 : left > right ? 1 : 0;
-}
-
-function runtimeAck(row, event) {
-  return Boolean(row?.ack_version && !row?.nack_version) || event?.status === "GATEWAY_RUNTIME_ACKNOWLEDGED";
-}
-
-function runtimeNack(row, event) {
-  return Boolean(row?.nack_version) || Boolean(event?.evidence?.failure);
-}
-
-function runtimeGeneration(row, event) {
-  return Number(row?.desired_generation ?? event?.generation ?? 0);
 }
 
 function safeFailure(value) {
@@ -346,7 +380,7 @@ function applicationProjectionQuery() {
 function certificateProjectionQuery() {
   return `SELECT DISTINCT ON (application_id) * FROM certificate_versions
     WHERE application_id = ANY($1::uuid[])
-    ORDER BY application_id, application_generation DESC, created_at DESC`;
+    ORDER BY application_id, application_generation DESC, created_at DESC, id DESC`;
 }
 
 function activationProjectionQuery() {
