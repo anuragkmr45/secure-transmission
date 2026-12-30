@@ -1,0 +1,48 @@
+SHELL := /bin/sh
+VPN := platform/vpn
+SHIELD := platform/hexshield
+DNS := platform/hexdns
+GO ?= go
+
+.PHONY: check pins deps interop vpn shield dns dns-console writer-linux
+
+# No dependency downloads, credentials, Docker, database or privileged networking.
+check:
+	node --test tests/contracts.test.mjs
+	node --test --test-reporter=dot $(VPN)/gateway-agent/test/strongswan-adapter.test.mjs \
+		$(VPN)/gateway-agent/test/gateway-agent.test.mjs $(VPN)/firewall-reconciler/test/nft-compiler.test.mjs
+	npm --prefix $(SHIELD) run qa:hexdns:compat
+
+# Requires the import ancestor and a clean repository, not a shallow checkout.
+pins:
+	npm --prefix $(SHIELD) run qa:hexdns:candidate-pin
+
+deps:
+	npm --prefix $(VPN)/server ci --ignore-scripts --no-audit --no-fund
+	npm --prefix $(SHIELD) ci --ignore-scripts --no-audit --no-fund
+
+interop:
+	$(VPN)/server/node_modules/.bin/tsx --test tests/retirement-interop.test.mjs
+
+vpn:
+	npm --prefix $(VPN)/server run typecheck
+	npm --prefix $(VPN)/server test -- test/external-application-runtime.test.ts \
+		test/integration-adapter.test.ts test/integration-contract-kit.test.ts \
+		test/integration-polling-worker.test.ts test/integration-durable-worker.test.ts \
+		test/gateway-policy-revalidation.test.ts
+	node --test --test-reporter=dot $(VPN)/client/linux/test/platform.test.mjs $(VPN)/web/tests/resources.test.mjs
+
+shield:
+	cd $(SHIELD) && node --test --test-reporter=dot test/secure-transmission-deployment.test.js \
+		test/secure-transmission-snapshot.test.js test/hexdns-application-record-removal.test.js \
+		test/hexdns-paths.test.js test/hexdns-credential-setup.test.js
+
+dns:
+	$(GO) -C $(DNS)/services/manager-api test ./internal/api ./internal/config ./internal/store ./internal/migrate ./cmd/hexdns-manager
+	$(GO) -C $(DNS)/services/agent test ./internal/dnsprobe ./internal/resolvercache
+
+dns-console:
+	bun test ./$(DNS)/hexdns-console/src/lib/api-token-templates.test.ts ./$(DNS)/hexdns-console/src/lib/api-token-workflow.test.ts
+
+writer-linux:
+	$(GO) -C $(DNS)/services/agent test ./internal/writer

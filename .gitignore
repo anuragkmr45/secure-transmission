@@ -1,0 +1,21 @@
+# Developer-only inputs and generated output; component rules still apply.
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.key
+*.p12
+*.pfx
+*.pem
+!*-public.pem
+*.exe
+*.pcap
+*.pcapng
+*.log
+node_modules/
+__pycache__/
+coverage/
+secrets/
+.local/
+.tmp/
