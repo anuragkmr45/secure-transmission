@@ -10,23 +10,23 @@ import {
 } from "./hexdns-paths.mjs";
 
 const EXPECTED = Object.freeze({
-  candidateCommit: "743109e78bb5789b21aae90dc9081108d158f91b",
+  candidateCommit: "1041f6f9195e42f2862a0764e3304575b3fc1c89",
   product: "HexDNS",
   productVersion: "0.22.0-rc3",
   managerOpenApiVersion: "0.22.0-rc3",
   schema: "hexdns-hexshield-integration-candidate-v1",
   apiVersion: "hexdns-hexshield-application-record-v1",
-  contractSemanticVersion: "1.0.0",
+  contractSemanticVersion: "1.1.0",
   contractPackage: "contracts/hexdns-hexshield/v1",
-  fixturesHash: "0c65486a986f04ad249ebd629ef7a74e4707bd22c926c3965a2255ea02988f0c",
+  fixturesHash: "fc5db2af131c3443afb4a3859132a339ebda175f3bcace2f42ed6de9cf641aba",
   contractFileHashes: {
-    "contracts/hexdns-hexshield/v1/README.md": "7a95c94c98aa4f0105154a7abb24951dd13bc842864aa63dda61e37e466e9ffb",
-    "contracts/hexdns-hexshield/v1/openapi.yaml": "0ae97a2244b25caacea8f326a71af524c58c0a453230116a5ca61d26855025f7",
-    "contracts/hexdns-hexshield/v1/error-codes.json": "c94b71218e2f1d377b84cc86fc48950b0f564769e143518436790fa35f70df4f",
+    "contracts/hexdns-hexshield/v1/README.md": "7816d4c782cea80eb4f4c295de93dd34c52db94d8e796398de84af1d5174a3ce",
+    "contracts/hexdns-hexshield/v1/openapi.yaml": "47bfe183cb7b20f67108af87dd1de49f5f6b6aa746ae7d9e92c224343bd79d59",
+    "contracts/hexdns-hexshield/v1/error-codes.json": "ef819c0310da8cd54b48483dbd877198744e7acc722bc895877f2bc7ce8384e8",
     "contracts/hexdns-hexshield/v1/schemas/dns01-requests.schema.json": "dd91368d851e8e546c4805e20283df52eab2468a78e647b4c1a699510c692609",
     "contracts/hexdns-hexshield/v1/schemas/dns01-results.schema.json": "1c710d1778dea43fbd79b153a901f7ded1f0cf1806eaafd2cc077915c4bcf76a",
     "contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-request.schema.json": "4d4d9a0aeccf24502aa6db64dd6a9351041e0b042eeb1ec10f8d8d33b48c3a82",
-    "contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-result.schema.json": "f5c401fa80dc0d06fc006009220640e42012b5ee3b25baf2bdfd94f2211d67d9",
+    "contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-result.schema.json": "08ef2becde3cd5cc57e2a934858f0a310781276bb8abb0fd359fc28f1673a7d1",
   },
 });
 
