@@ -19,3 +19,9 @@ Run `node platform/vpn/scripts/assurance/compare-erp-traffic.mjs compare "$APPRO
 ## Optional readiness observer
 
 `make observer` uses Go 1.26 and a race-capable toolchain. On approved targets only, run `go -C tools/observer run . "$VPN_PORT" "$HEXSHIELD_PORT" "$HEXDNS_PORT"` for a single sample against three distinct **loopback** TLS 1.3 readiness proxies. They must already serve trusted certificates with the 127.0.0.1 IP SAN. No trust overrides, external fallback, credentials or redirects. VPN: GET /api/v1/health/ready (database and schema); HexShield: GET /readyz (ok); HexDNS: GET /readyz (envelope data.status). Two workers, two seconds per request, five seconds overall. Exit 0 only when all three report ready. Output is product, result class and elapsed milliseconds, not proof of ERP admission.
+
+## Local TLS interop
+
+`make tls-interop` requires a Go 1.26 race toolchain and Node/OpenSSL supporting the three [HexShield group names](../platform/hexshield/internal/config/loader.js). The test uses ephemeral ECDSA authentication, an in-memory trust anchor, one loopback listener per trial and an authenticated Node TLS client. Both endpoints must agree on protocol and cipher; Go must report the exact required negotiated group. A missing library profile fails the target, never selects a weaker group.
+
+Local results on Go 1.26.12 and Node 24.12.0 / OpenSSL 3.5.4: X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024 each negotiated TLS 1.3 with TLS_AES_128_GCM_SHA256. The hybrid-only listener refused classical-only X25519 and the TLS 1.2 attempt. This verifies library key exchange only. It does not demonstrate PQ signatures, QKD, deployed Envoy, mTLS origin, IKE negotiation or approval for any site.

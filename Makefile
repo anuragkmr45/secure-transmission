@@ -4,7 +4,11 @@ SHIELD := platform/hexshield
 DNS := platform/hexdns
 GO ?= go
 
-.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check observer
+.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check observer tls-interop
+
+tls-interop:
+	$(GO) -C tools/observer vet -tags interop ./...
+	$(GO) -C tools/observer test -race -tags interop -v -count=1 -run '^TestHybridInterop$$' ./...
 
 observer:
 	$(GO) -C tools/observer vet ./...
