@@ -352,3 +352,24 @@ test('certificate installation resumes exact public files after partial local pe
     await rm(workspace, { recursive: true, force: true });
   }
 });
+
+test('extra or substituted resolver blocks refresh even when the commissioned server is present', async () => {
+  const { adapter, calls } = fixture();
+  await adapter.connect(sample());
+  const run = adapter.run;
+  for (const answer of ['10.80.0.53 192.0.2.9', '10.80.0.53 2001:db8::2', '10.80.0.53 10.80.0.53', '192.0.2.99']) {
+    adapter.run = async (cmd, args, opts) => cmd.endsWith('/resolvectl') && args[0] === 'dns' && args.length === 2
+      ? { code: 0, stdout: 'Link 3 (stxfrm0): ' + answer + '\n' } : run(cmd, args, opts);
+    assert.equal((await adapter.status(sample())).protectedDns, false);
+    const before = calls.length;
+    await assert.rejects(adapter.refresh(sample()), { code: 'LINUX_REFRESH_UNPROTECTED' });
+    assert.equal(calls.slice(before).some(call => call.args[0] === '--file'), false);
+  }
+});
+
+test('bootstrap DNS cannot be used as a route to the app or protected DNS outside the tunnel', () => {
+  for (const address of ['10.80.0.53', '10.80.0.2']) {
+    assert.throws(() => validateLinuxPlan(sample({ bootstrapDnsServers: [address] }), NOW),
+      { code: 'LINUX_ROUTE_SCOPE_CONFLICT' });
+  }
+});

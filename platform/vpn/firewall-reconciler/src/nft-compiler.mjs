@@ -1,5 +1,5 @@
 import { ValidationError } from "./errors.mjs";
-import { compareTuples, tupleKey, validateTuple } from "./schema.mjs";
+import { compareTuples, tupleKey, validateTimestamp, validateTuple } from "./schema.mjs";
 
 const NFT_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/;
 const INTERFACE_NAME = /^[A-Za-z0-9_.:-]{1,15}$/;
@@ -101,6 +101,11 @@ export function compileNftTransaction(
     `add rule inet ${config.tableName} forward ct state invalid counter drop comment "st-invalid"`,
   );
 
+  // nft meta time is an absolute Unix timestamp in seconds. Round down:
+  // neither delayed apply nor replaying a baseline may extend the lease.
+  const cutoff = kernelSnapshot.tuples.length === 0 ? null
+    : Math.floor(validateTimestamp(snapshot.expiresAt, "snapshot.expiresAt") / 1000);
+  if (cutoff !== null && cutoff < 1) throw new ValidationError("snapshot expiry is invalid");
   kernelSnapshot.tuples.forEach((tuple, index) => {
     const family = addressExpression(tuple.sourceIp);
     const comment = `st-g${kernelSnapshot.generation}-t${index}`;
@@ -113,6 +118,7 @@ export function compileNftTransaction(
         `${family} daddr ${tuple.destinationIp}`,
         `${tuple.protocol} dport ${tuple.destinationPort}`,
         "ct state { new, established }",
+        `meta time < ${cutoff}`,
         "counter accept",
         `comment "${comment}-request"`,
       ].join(" "),
@@ -126,6 +132,7 @@ export function compileNftTransaction(
         `${family} daddr ${tuple.sourceIp}`,
         `${tuple.protocol} sport ${tuple.destinationPort}`,
         "ct state established",
+        `meta time < ${cutoff}`,
         "counter accept",
         `comment "${comment}-response"`,
       ].join(" "),

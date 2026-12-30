@@ -12,7 +12,7 @@ test("compiles an exact 300-session policy without broad allow rules", () => {
   }));
   const started = performance.now();
   const script = compileNftTransaction(
-    { generation: 300, tuples },
+    { generation: 300, expiresAt: "2026-08-09T12:00:00.000Z", tuples },
     {
       tableName: "st_gateway",
       tunnelInterface: "st-vpn0",

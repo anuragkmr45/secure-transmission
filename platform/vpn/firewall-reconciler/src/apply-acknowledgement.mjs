@@ -169,7 +169,8 @@ function validateAcknowledgementState(state, gatewayId) {
     return {
       generation: state.appliedGeneration,
       policyEpoch: state.appliedPolicyEpoch,
-      policyExpiresAt: state.appliedExpiresAt,
+      // nft meta time accepts whole seconds. Never attest beyond its cutoff.
+      policyExpiresAt: new Date(Math.floor(Date.parse(state.appliedExpiresAt) / 1000) * 1000).toISOString(),
       policyPayloadSha256: state.appliedPolicyPayloadSha256,
       status:
         pendingConntrackDeletes.length === 0 ? "applied" : "degraded",

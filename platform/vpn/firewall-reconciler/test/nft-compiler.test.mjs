@@ -7,6 +7,7 @@ import {
 } from "../src/index.mjs";
 import { TCP_TUPLE } from "./helpers.mjs";
 
+const expiresAt = "2026-08-09T12:00:00.000Z";
 const config = {
   tableName: "st_gateway",
   tunnelInterface: "st-vpn0",
@@ -15,7 +16,7 @@ const config = {
 
 test("compiles a complete deterministic default-drop transaction", () => {
   const script = compileNftTransaction(
-    { generation: 42, tuples: [TCP_TUPLE] },
+    { generation: 42, expiresAt, tuples: [TCP_TUPLE] },
     config,
     { replaceExisting: true },
   );
@@ -108,7 +109,7 @@ test("compiler sorts tuples before assigning exact allow-rule comments", () => {
     sourceIp: "10.64.0.11",
   };
   const script = compileNftTransaction(
-    { generation: 7, tuples: [laterTuple, TCP_TUPLE] },
+    { generation: 7, expiresAt, tuples: [laterTuple, TCP_TUPLE] },
     config,
     { replaceExisting: false },
   );
@@ -143,10 +144,27 @@ test("adapter runs nft check before applying the exact script", async () => {
   });
   const prepared = await adapter.prepare({
     generation: 1,
+    expiresAt,
     tuples: [TCP_TUPLE],
   });
   await adapter.applyPrepared(prepared);
   assert.deepEqual(calls[1].args, ["--check", "--file", "-"]);
   assert.deepEqual(calls[2].args, ["--file", "-"]);
   assert.equal(calls[1].input, calls[2].input);
+});
+
+test("expiry gates every packet in both directions even without a running watcher", () => {
+  const expiresAt = "2026-08-09T12:00:00.999Z";
+  const cutoff = Math.floor(Date.parse(expiresAt) / 1000);
+  const tuples = [TCP_TUPLE, { ...TCP_TUPLE, protocol: "udp", destinationPort: 53 },
+    { ...TCP_TUPLE, sourceIp: "fd00:64::10", destinationIp: "fd00:80::20" }];
+  const script = compileNftTransaction({ generation: 4, tuples, expiresAt }, config, { replaceExisting: true });
+  const grants = script.split("\n").filter(line => line.includes("accept"));
+  assert.equal(grants.length, 6);
+  assert.ok(grants.every(line => line.includes("meta time < " + cutoff + " counter accept")));
+  assert.doesNotMatch(script, /hook (input|output)|flush ruleset/u);
+  for (const deadline of [undefined, null, "never", "2026-08-09T12:00:00.999Z accept"]) {
+    assert.throws(() => compileNftTransaction({ generation: 4, tuples, expiresAt: deadline },
+      config, { replaceExisting: true }), ValidationError);
+  }
 });

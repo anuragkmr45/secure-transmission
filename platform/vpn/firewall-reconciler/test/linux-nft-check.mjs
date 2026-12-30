@@ -4,6 +4,7 @@ process.stdout.write(
   compileNftTransaction(
     {
       generation: 42,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
       tuples: [
         {
           sourceIp: "10.64.0.10",

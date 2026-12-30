@@ -5,6 +5,8 @@ import path from "node:path";
 import { afterEach, test } from "node:test";
 import {
   FirewallReconciler,
+  ConntrackAdapter,
+  NftablesAdapter,
   ReconciliationError,
   StateError,
   StateStore,
@@ -319,6 +321,7 @@ test("retrying an already applied exact policy can recover a missing acknowledge
   assert.equal(context.nftables.applied.length, baselineApplyCountAfterFailure + 1);
   assert.deepEqual(context.nftables.applied.at(-1), {
     generation: 1,
+    expiresAt: snapshot().expiresAt,
     tuples: [TCP_TUPLE],
   });
   const publication = acknowledgementPublisher.publications.at(-1);
@@ -957,4 +960,44 @@ test("corrupt high-water state is never reset and kernel is denied", async () =>
     ),
     '{"highWaterGeneration":999}',
   );
+});
+
+test("revocation replaces both directions before deleting conntrack and retries cleanup on restart", async () => {
+  const context = await fixture();
+  const calls = [];
+  let fail = true;
+  const runner = {
+    async run(executable, args, { input } = {}) {
+      calls.push({ executable, args, input });
+      if (args[0] === "list") return { code: 0, stdout: "table inet lab_vpn\n" };
+      if (args[0] === "--delete" && fail) return { code: 1, stderr: "permission denied" };
+      return { code: 0 };
+    },
+  };
+  const build = () => new FirewallReconciler({
+    gatewayId: "gateway-a", keyring: KEYRING, stateStore: context.stateStore, clock: () => NOW,
+    nftables: new NftablesAdapter({ processRunner: runner, firewallConfig: {
+      tableName: "lab_vpn", tunnelInterface: "stxfrm0", protectedInterface: "erp0",
+    } }),
+    conntrack: new ConntrackAdapter({ processRunner: runner }),
+  });
+  const first = build();
+  await first.reconcile(signSnapshot(snapshot({ tuples: [TCP_TUPLE, UDP_TUPLE] })));
+  await first.enforce();
+  const active = calls.at(-1).input;
+  assert.equal(active.match(/meta time < \d+ counter accept/gu)?.length, 4);
+  calls.length = 0;
+  const result = await first.reconcile(signSnapshot(snapshot({ generation: 2 })));
+  assert.equal(result.status, "applied-degraded");
+  const replacement = calls.findIndex(c => c.args[0] === "--file" && !c.input.includes("accept"));
+  assert.ok(replacement >= 0);
+  assert.match(calls[replacement].input, /policy drop/u);
+  assert.ok(calls.findIndex(c => c.args[0] === "--delete") > replacement);
+  assert.equal((await context.stateStore.load()).pendingConntrackDeletes.length, 2);
+  calls.length = 0;
+  fail = false;
+  await build().enforce();
+  assert.deepEqual((await context.stateStore.load()).pendingConntrackDeletes, []);
+  assert.equal(calls.filter(c => c.args[0] === "--delete").length, 2);
+  assert.ok(calls.every(c => !c.input?.includes("accept")));
 });

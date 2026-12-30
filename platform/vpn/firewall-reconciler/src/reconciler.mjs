@@ -27,8 +27,12 @@ function pendingConntrackDeletesForPolicy(previousPendingDeletes, previousApplie
   ]);
 }
 
-function kernelSnapshot(generation, tuples) {
-  return { generation, tuples };
+function kernelSnapshot(generation, tuples, expiresAt) {
+  return tuples.length ? { generation, tuples, expiresAt } : { generation, tuples };
+}
+
+function kernelDeadline(expiresAt) {
+  return Math.floor(Date.parse(expiresAt) / 1000) * 1000;
 }
 
 export class FirewallReconciler {
@@ -130,7 +134,7 @@ export class FirewallReconciler {
     ) {
       return "active snapshot contains disabled IPv6 tuples";
     }
-    if (Date.parse(state.appliedExpiresAt) <= nowMs) {
+    if (kernelDeadline(state.appliedExpiresAt) <= nowMs) {
       return "active snapshot expired";
     }
     return null;
@@ -246,7 +250,7 @@ export class FirewallReconciler {
         : state.highWaterGeneration;
     try {
       await this.nftables.applySnapshot(
-        kernelSnapshot(generation ?? 0, tuples),
+        kernelSnapshot(generation ?? 0, tuples, state.appliedExpiresAt),
       );
     } catch (error) {
       await this.#invalidateAcknowledgement();
@@ -419,7 +423,7 @@ export class FirewallReconciler {
       // Kernel syntax and capability validation happens before reserving the
       // generation. No unvalidated command text comes from the snapshot.
       const prepared = await this.nftables.prepare(snapshot);
-      if (Date.parse(snapshot.expiresAt) <= this.clock()) {
+      if (kernelDeadline(snapshot.expiresAt) <= this.clock()) {
         const invalidBaselineReason = this.#invalidActivePolicyReason(
           state,
           this.clock(),
@@ -444,7 +448,7 @@ export class FirewallReconciler {
       };
       await this.stateStore.save(reserved);
 
-      if (Date.parse(snapshot.expiresAt) <= this.clock()) {
+      if (kernelDeadline(snapshot.expiresAt) <= this.clock()) {
         await this.#forceFailClosed(
           reserved,
           "candidate expired after generation reservation",
@@ -510,7 +514,7 @@ export class FirewallReconciler {
           { cause: saveError },
         );
       }
-      if (Date.parse(applied.appliedExpiresAt) <= this.clock()) {
+      if (kernelDeadline(applied.appliedExpiresAt) <= this.clock()) {
         await this.#forceFailClosed(
           applied,
           "candidate expired before acknowledgement publication",

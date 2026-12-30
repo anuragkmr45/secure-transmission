@@ -65,9 +65,13 @@ export function validateLinuxPlan(input, now = Date.now(), { bootstrap = false }
   plan.resolverUid = input.resolverUid;
   plan.bootstrapDnsServers = input.bootstrapDnsServers ?? [];
   plan.xfrmInterfaceId = input.xfrmInterfaceId ?? 4242;
+  requireValue(new Set(plan.dns.servers).size === plan.dns.servers.length,
+    'LINUX_DNS_INVALID', 'Protected DNS servers must be unique.');
   plan.viciSocketPath = input.viciSocketPath ?? '/run/charon/charon.vici';
   requireValue(uid(plan.userUid) && plan.userUid !== 0 && uid(plan.resolverUid) && plan.resolverUid !== 0, 'LINUX_UID_INVALID', 'Commission non-root desktop and resolver numeric UIDs.');
   requireValue(Array.isArray(plan.bootstrapDnsServers) && plan.bootstrapDnsServers.length <= 4 && plan.bootstrapDnsServers.every(ipv4), 'LINUX_DNS_INVALID', 'Bootstrap DNS permits require exact commissioned IPv4 addresses.');
+  requireValue(plan.bootstrapDnsServers.every(address => !protectedAddresses.has(address)),
+    'LINUX_ROUTE_SCOPE_CONFLICT', 'Bootstrap DNS cannot overlap protected routes.');
   requireValue(Number.isSafeInteger(plan.xfrmInterfaceId) && plan.xfrmInterfaceId > 0 && plan.xfrmInterfaceId <= 4294967295 && safePath(plan.viciSocketPath), 'LINUX_XFRM_INVALID', 'XFRM ID or VICI socket path is invalid.');
   return Object.freeze(plan);
 }
@@ -459,7 +463,11 @@ export class LinuxPlatform {
       }
     }
     const dnsStatus = await this.run(executable.resolvectl, ['dns', plan.tunnelInterface], { allowFailure: true });
-    evidence.protectedDns = evidence.connected && dnsStatus.code === 0 && plan.dns.servers.every((address) => dnsStatus.stdout.split(/\s+/u).includes(address));
+    const dnsLink = /^Link \d+ \(([^)]+)\):[ \t]+([^\r\n]+)$/u.exec(dnsStatus.stdout.trim());
+    const observedServers = dnsLink?.[2].trim().split(/\s+/u) ?? [];
+    evidence.protectedDns = evidence.connected && dnsStatus.code === 0 && dnsLink?.[1] === plan.tunnelInterface
+      && observedServers.length === plan.dns.servers.length
+      && plan.dns.servers.every(address => observedServers.includes(address));
     return evidence;
   }
   async refresh(input) {

@@ -565,3 +565,12 @@ test("refuses to sign duplicate applied or cleanup tuple state", async () => {
     /pendingConntrackDeletes contains duplicate tuple/u,
   );
 });
+
+test("ACK lifetime cannot extend beyond the whole-second nftables cutoff", async () => {
+  const { publisher, acknowledgementFile } = await fixture();
+  const state = appliedState({ appliedExpiresAt: "2026-07-23T06:09:00.999Z" });
+  const cutoff = Date.parse("2026-07-23T06:09:00.000Z");
+  await publisher.publish(state, cutoff - 1);
+  assert.equal((await readVerified(acknowledgementFile)).policyExpiresAt, new Date(cutoff).toISOString());
+  await assert.rejects(publisher.publish(state, cutoff));
+});
