@@ -28,10 +28,10 @@ make dns
 On macOS a long system temporary path can fail signer and PKI directory checks. To reproduce the Manager run, use a short private directory under the physical path, not a symlink:
 
 ```sh
-lab_tmp=$(mktemp -d /private/tmp/st.XXXXXX)
-TMPDIR="$lab_tmp" make dns
-rmdir "$lab_tmp"
+lab_tmp=$(mktemp -d /private/tmp/st.XXXXXX) && TMPDIR="$lab_tmp" make dns
 ```
+
+The Manager tests can leave synthetic acceptance reports under the private directory's `hexdns-acceptance/` subdirectory. Review those locally and move only that temporary directory to Trash when finished. Do not commit reports.
 
 On Linux use a private short temporary directory and run `make writer-linux`. The macOS failures included socket path bounds and the filesystem rejecting an invalid UTF-8 fixture. Do not loosen the writer's validation to make a host-dependent test pass.
 
