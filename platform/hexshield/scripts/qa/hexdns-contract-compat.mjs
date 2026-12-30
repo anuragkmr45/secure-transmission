@@ -21,6 +21,8 @@ const requiredPaths = [
   "/api/v1/integrations/hexshield/application-records/{changeId}/desired-state",
   "/api/v1/integrations/hexshield/application-records/{changeId}/observed-state",
   "/api/v1/integrations/hexshield/application-records/{changeId}/authoritative-verification",
+  "/api/v1/integrations/hexshield/application-record-removals",
+  "/api/v1/integrations/hexshield/application-records/{changeId}/tombstone",
   "/api/v1/integrations/acme-dns01/present",
   "/api/v1/integrations/acme-dns01/status/{intentId}",
   "/api/v1/integrations/acme-dns01/cleanup",
@@ -108,6 +110,8 @@ try {
 
   for (const operation of [
     ...HEXDNS_APPLICATION_RECORDS_REQUIRED_METHODS,
+    "RequestApplicationRecordRemoval",
+    "GetApplicationRecordTombstone",
     "RequestDNS01Present",
     "GetDNS01Status",
     "RequestDNS01Cleanup",

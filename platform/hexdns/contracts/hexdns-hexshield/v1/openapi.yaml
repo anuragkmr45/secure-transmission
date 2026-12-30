@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HexDNS HexShield Integration Contract
-  version: 1.0.0
+  version: 1.1.0
   description: Stable v1 integration-candidate contract for HexShield application records and DNS-01 delegation.
 servers:
   - url: https://hexdns-manager.example.internal
@@ -9,7 +9,7 @@ security:
   - BearerAuth: []
 x-hexdns-hexshield-contract:
   product: HexDNS
-  contractSemanticVersion: 1.0.0
+  contractSemanticVersion: 1.1.0
   contractApiVersion: hexdns-hexshield-application-record-v1
   managerOpenAPIVersion: 0.22.0-rc3
   truthModel: desired state, Agent state, and independently observed authoritative DNS state are distinct.
@@ -106,6 +106,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HexShieldAuthoritativeVerification"
+  /api/v1/integrations/hexshield/application-record-removals:
+    post:
+      operationId: RequestApplicationRecordRemoval
+      summary: Request exact HexShield application-record removal
+      description: Requires the same narrow write permission and ABAC scopes as publication plus an idempotency key. Deletes only the exact retained complete RRset when expectedValues and expectedTtl match. Acceptance records desired absence; retirement remains false until Agent delivery and independent authoritative, dnsdist/VIP, secondary and resolver absence are observed after the TTL window.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HexShieldApplicationRecordRemovalRequest"
+      responses:
+        "200": { $ref: "#/components/responses/HexShieldApplicationRecordRemovalResponse" }
+        "202": { $ref: "#/components/responses/HexShieldApplicationRecordRemovalResponse" }
+        "400": { $ref: "#/components/responses/ErrorEnvelope" }
+        "401": { $ref: "#/components/responses/ErrorEnvelope" }
+        "403": { $ref: "#/components/responses/ErrorEnvelope" }
+        "409": { $ref: "#/components/responses/ErrorEnvelope" }
+  /api/v1/integrations/hexshield/application-records/{changeId}/tombstone:
+    get:
+      operationId: GetApplicationRecordTombstone
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+      summary: Get retained application-record removal tombstone
+      description: Returns pending_observation until complete independent absence evidence is retained after the approved TTL window; only then returns authoritatively_removed with removed=true.
+      responses:
+        "200": { $ref: "#/components/responses/HexShieldApplicationRecordTombstoneResponse" }
+        "401": { $ref: "#/components/responses/ErrorEnvelope" }
+        "403": { $ref: "#/components/responses/ErrorEnvelope" }
+        "404": { $ref: "#/components/responses/ErrorEnvelope" }
+        "409": { $ref: "#/components/responses/ErrorEnvelope" }
   /api/v1/integrations/acme-dns01/present:
     post:
       operationId: RequestDNS01Present
@@ -213,6 +246,18 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/HexShieldApplicationRecordResult"
+    HexShieldApplicationRecordRemovalResponse:
+      description: HexShield application-record removal result in Manager envelope data.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HexShieldApplicationRecordRemovalResult"
+    HexShieldApplicationRecordTombstoneResponse:
+      description: HexShield application-record tombstone result in Manager envelope data.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HexShieldApplicationRecordTombstone"
     DNS01RecordResponse:
       description: ACME DNS-01 record result envelope.
       content:
@@ -252,6 +297,8 @@ components:
         - GetApplicationRecordDesiredState
         - GetApplicationRecordObservedState
         - GetAuthoritativeVerification
+        - RequestApplicationRecordRemoval
+        - GetApplicationRecordTombstone
         - GetCapabilities
         - GetDNS01Status
         - RequestApplicationRecord
@@ -441,6 +488,73 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/HexShieldRequestAcceptedExclusion"
+    HexShieldApplicationRecordRemovalRequest:
+      type: object
+      additionalProperties: false
+      required: [serviceIdentity, applicationId, applicationGeneration, applicationOwner, environment, site, zone, fqdn, recordType, expectedValues, expectedTtl, gatewayClusterId, approvedGatewayVIPs, correlationId, requestExpiresAt, approvalContext]
+      properties:
+        serviceIdentity: { $ref: "#/components/schemas/HexShieldExactText" }
+        applicationId: { $ref: "#/components/schemas/HexShieldExactText" }
+        applicationGeneration: { $ref: "#/components/schemas/HexShieldExactText" }
+        applicationOwner: { $ref: "#/components/schemas/HexShieldExactText" }
+        environment: { $ref: "#/components/schemas/HexShieldExactText" }
+        site: { $ref: "#/components/schemas/HexShieldExactText" }
+        namespace: { $ref: "#/components/schemas/HexShieldExactText" }
+        zone: { type: string }
+        fqdn: { type: string }
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        expectedValues:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/HexShieldRecordValue" }
+        expectedTtl: { type: integer, minimum: 30, maximum: 3600 }
+        gatewayClusterId: { $ref: "#/components/schemas/HexShieldExactText" }
+        approvedGatewayVIPs:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/HexShieldRecordValue" }
+        correlationId: { $ref: "#/components/schemas/HexShieldExactText" }
+        requestExpiresAt: { type: string, format: date-time }
+        cnameApproved: { type: boolean }
+        approvalContext: { $ref: "#/components/schemas/HexShieldApprovalContext" }
+    HexShieldApplicationRecordRemovalResult:
+      type: object
+      additionalProperties: false
+      required: [requestId, changeId, contractVersion, applicationId, applicationGeneration, fqdn, recordType, expectedValues, expectedTtl, sourceGeneration, removalStatus, retired, tombstone]
+      properties:
+        requestId: { type: string }
+        changeId: { type: string }
+        contractVersion: { type: string, const: hexdns-hexshield-application-record-v1 }
+        applicationId: { type: string }
+        applicationGeneration: { type: string }
+        fqdn: { type: string }
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        expectedValues: { type: array, minItems: 1, items: { type: string } }
+        expectedTtl: { type: integer, minimum: 30, maximum: 3600 }
+        sourceGeneration: { type: integer, minimum: 1 }
+        removalStatus: { type: string, const: desired_absence_recorded }
+        retired: { type: boolean, const: false }
+        tombstone: { type: string }
+    HexShieldApplicationRecordTombstone:
+      type: object
+      additionalProperties: false
+      required: [applicationId, applicationGeneration, fqdn, recordType, expectedValues, expectedTtl, changeId, sourceGeneration, status, removed, observedAt, correlationId, evidenceReference]
+      properties:
+        applicationId: { type: string }
+        applicationGeneration: { type: string }
+        fqdn: { type: string }
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        expectedValues: { type: array, minItems: 1, items: { type: string } }
+        expectedTtl: { type: integer, minimum: 30, maximum: 3600 }
+        changeId: { type: string }
+        sourceGeneration: { type: integer, minimum: 1 }
+        status: { type: string, enum: [pending_observation, authoritatively_removed] }
+        removed: { type: boolean }
+        observedAt: { type: string }
+        correlationId: { type: string }
+        evidenceReference: { type: string }
     HexShieldApprovalContext:
       type: object
       additionalProperties: false
@@ -531,6 +645,10 @@ components:
         - HEXSHIELD_APP_RECORD_OBSERVED_INCOMPLETE
         - HEXSHIELD_APP_RECORD_OBSERVED_RRSET_MISMATCH
         - HEXSHIELD_APP_RECORD_PROVIDER_MUTATION_UNRESOLVED
+        - HEXSHIELD_APP_RECORD_NOT_A_REMOVAL
+        - HEXSHIELD_APP_RECORD_REMOVAL_AGENT_ENQUEUE_FAILED
+        - HEXSHIELD_APP_RECORD_REMOVAL_EXPECTATION_CONFLICT
+        - HEXSHIELD_APP_RECORD_REMOVAL_HASH_FAILED
         - HEXSHIELD_APP_RECORD_RRSET_INVALID
         - HEXSHIELD_APP_RECORD_SCOPE_FORBIDDEN
         - HEXSHIELD_APP_RECORD_SERVICE_IDENTITY_INVALID

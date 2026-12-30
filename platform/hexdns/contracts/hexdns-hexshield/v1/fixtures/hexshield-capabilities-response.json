@@ -50,10 +50,12 @@
   "operations": [
     "GetCapabilities",
     "RequestApplicationRecord",
+    "RequestApplicationRecordRemoval",
     "GetApplicationRecordChange",
     "GetApplicationRecordDesiredState",
     "GetApplicationRecordObservedState",
     "GetAuthoritativeVerification",
+    "GetApplicationRecordTombstone",
     "RequestDNS01Present",
     "GetDNS01Status",
     "RequestDNS01Cleanup",

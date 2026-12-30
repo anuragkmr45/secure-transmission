@@ -23,6 +23,8 @@ EXPECTED_ROUTES = [
     "GET /api/v1/integrations/hexshield/application-records/{changeId}/desired-state",
     "GET /api/v1/integrations/hexshield/application-records/{changeId}/observed-state",
     "GET /api/v1/integrations/hexshield/application-records/{changeId}/authoritative-verification",
+    "POST /api/v1/integrations/hexshield/application-record-removals",
+    "GET /api/v1/integrations/hexshield/application-records/{changeId}/tombstone",
     "POST /api/v1/integrations/acme-dns01/present",
     "GET /api/v1/integrations/acme-dns01/status/{intentId}",
     "POST /api/v1/integrations/acme-dns01/cleanup",
@@ -33,6 +35,8 @@ EXPECTED_ROUTES = [
 REQUIRED_CAPABILITIES = {
     "GetCapabilities",
     "RequestApplicationRecord",
+    "RequestApplicationRecordRemoval",
+    "GetApplicationRecordTombstone",
     "GetApplicationRecordChange",
     "GetApplicationRecordDesiredState",
     "GetApplicationRecordObservedState",
@@ -93,6 +97,7 @@ EXPECTED_MACRO_SLICE_GATES = {
     "independent_observation",
 }
 EXPECTED_LIMITATIONS = {
+    "Removal and tombstone operations are locally regression-tested only. Retained runtime evidence covers the earlier publication workflow, not live removal or recovery.",
     "Candidate is bounded to local Docker/lab evidence, not a production deployment.",
     "Production VIP evidence remains open.",
     "Production independent observer evidence remains open.",
@@ -123,11 +128,11 @@ EXPECTED_RUNTIME_EVIDENCE = {
 EXPECTED_CANDIDATE_IDENTITY = {
     "schema": "hexdns-hexshield-integration-candidate-v1",
     "integration_candidate": True,
-    "generated_at": "2026-08-08T08:06:00Z",
+    "generated_at": "2026-12-30T08:12:48Z",
     "product": "HexDNS",
     "product_version": "0.22.0-rc3",
     "manager_openapi_version": "0.22.0-rc3",
-    "contract_semantic_version": "1.0.0",
+    "contract_semantic_version": "1.1.0",
     "api_version": "hexdns-hexshield-application-record-v1",
     "contract_package": "contracts/hexdns-hexshield/v1",
 }
@@ -146,25 +151,25 @@ EXPECTED_REQUEST_RESPONSE_SCHEMA_HASHES = {
     },
     "hexshield_application_record_result": {
         "path": "contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-result.schema.json",
-        "sha256": "f5c401fa80dc0d06fc006009220640e42012b5ee3b25baf2bdfd94f2211d67d9",
+        "sha256": "08ef2becde3cd5cc57e2a934858f0a310781276bb8abb0fd359fc28f1673a7d1",
     },
 }
 EXPECTED_ERROR_CODE_LIST = {
     "path": "contracts/hexdns-hexshield/v1/error-codes.json",
-    "sha256": "c94b71218e2f1d377b84cc86fc48950b0f564769e143518436790fa35f70df4f",
+    "sha256": "ef819c0310da8cd54b48483dbd877198744e7acc722bc895877f2bc7ce8384e8",
 }
 EXPECTED_CONTRACT_FILE_HASHES = [
     {
         "path": "contracts/hexdns-hexshield/v1/README.md",
-        "sha256": "7a95c94c98aa4f0105154a7abb24951dd13bc842864aa63dda61e37e466e9ffb",
+        "sha256": "7816d4c782cea80eb4f4c295de93dd34c52db94d8e796398de84af1d5174a3ce",
     },
     {
         "path": "contracts/hexdns-hexshield/v1/openapi.yaml",
-        "sha256": "0ae97a2244b25caacea8f326a71af524c58c0a453230116a5ca61d26855025f7",
+        "sha256": "47bfe183cb7b20f67108af87dd1de49f5f6b6aa746ae7d9e92c224343bd79d59",
     },
     {
         "path": "contracts/hexdns-hexshield/v1/error-codes.json",
-        "sha256": "c94b71218e2f1d377b84cc86fc48950b0f564769e143518436790fa35f70df4f",
+        "sha256": "ef819c0310da8cd54b48483dbd877198744e7acc722bc895877f2bc7ce8384e8",
     },
 ]
 EXPECTED_FIXTURE_HASHES = [
@@ -258,10 +263,10 @@ EXPECTED_FIXTURE_HASHES = [
     },
     {
         "path": "contracts/hexdns-hexshield/v1/fixtures/hexshield-capabilities-response.json",
-        "sha256": "ec3f7ae6d069ba04b3e01800a4f80d33f7596dc29f9e534a5552ece43bf0076c",
+        "sha256": "3ecd112c9839f55fe61ca5144e810377490f60a25a91bc9e597302b572db0334",
     },
 ]
-EXPECTED_FIXTURES_HASH = "0c65486a986f04ad249ebd629ef7a74e4707bd22c926c3965a2255ea02988f0c"
+EXPECTED_FIXTURES_HASH = "fc5db2af131c3443afb4a3859132a339ebda175f3bcace2f42ed6de9cf641aba"
 
 DNS01_OPERATION_ROUTES = {
     "RequestDNS01Present",
@@ -516,6 +521,7 @@ HEXSHIELD_DNSDIST_VIP_RESULTS = {
 HEXSHIELD_SECONDARY_TRANSFER_STATES = {"CONVERGED", "SECONDARIES_CONVERGED"}
 
 PUBLIC_ERROR_CODE_SOURCES = [
+    ROOT / "services/manager-api/internal/api/hexshield_removal.go",
     ROOT / "services/manager-api/internal/api/hexshield.go",
     ROOT / "services/manager-api/internal/api/acme_dns01.go",
     ROOT / "services/manager-api/internal/store/acme_dns01_intent.go",
@@ -527,6 +533,11 @@ CANDIDATE_MATERIAL_PATHS = [
     "services/manager-api/openapi/openapi.yaml",
     "services/manager-api/internal/api/acme_dns01.go",
     "services/manager-api/internal/api/hexshield.go",
+    "services/manager-api/internal/api/hexshield_removal.go",
+    "services/manager-api/internal/store/removal_owner.go",
+    "services/manager-api/internal/store/secure_transmission_projection.go",
+    "services/manager-api/internal/store/zone_change_set.go",
+    "services/manager-api/internal/store/zone_change_set_postgres.go",
     "services/manager-api/internal/store/acme_dns01_intent.go",
     "services/manager-api/internal/store/acme_dns01_intent_postgres.go",
 ]
@@ -2931,6 +2942,17 @@ def main() -> None:
             ): "#/components/schemas/HexShieldRecordValue",
         },
     )
+    removal = "/api/v1/integrations/hexshield/application-record-removals"
+    tombstone = "/api/v1/integrations/hexshield/application-records/{changeId}/tombstone"
+    for spec in ("services/manager-api/openapi/openapi.yaml", "contracts/hexdns-hexshield/v1/openapi.yaml"):
+        require_openapi_path_request_body_refs(spec, {
+            (removal, "post"): "#/components/schemas/HexShieldApplicationRecordRemovalRequest",
+        })
+        require_openapi_path_response_refs(spec, {
+            (removal, "post", "200"): "#/components/responses/HexShieldApplicationRecordRemovalResponse",
+            (removal, "post", "202"): "#/components/responses/HexShieldApplicationRecordRemovalResponse",
+            (tombstone, "get", "200"): "#/components/responses/HexShieldApplicationRecordTombstoneResponse",
+        })
     require_openapi_path_response_refs(
         "services/manager-api/openapi/openapi.yaml",
         {

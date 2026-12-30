@@ -56,6 +56,11 @@ func TestHexShieldCapabilitiesAdvertisesDNS01DelegationTruth(t *testing.T) {
 	for _, operation := range operations {
 		advertisedOperations[fmt.Sprint(operation)] = true
 	}
+	for _, method := range []string{"RequestApplicationRecordRemoval", "GetApplicationRecordTombstone"} {
+		if !advertisedOperations[method] {
+			t.Fatalf("capabilities missing retirement operation %s", method)
+		}
+	}
 	routes, ok := dns01["routes"].(map[string]any)
 	if !ok {
 		t.Fatalf("capabilities missing dns01 routes: %#v", dns01)

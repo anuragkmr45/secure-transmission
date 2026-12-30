@@ -14,7 +14,7 @@ commands and per-change status remain governed by this HexShield contract.
 
 ## Version
 
-- Contract semantic version: `1.0.0`
+- Contract semantic version: `1.1.0` (additive local candidate; wire API stays v1)
 - Contract API version: `hexdns-hexshield-application-record-v1`
 - HexDNS product version at candidate source: `0.22.0-rc3`
 - Manager OpenAPI version at candidate source: `0.22.0-rc3`
@@ -29,6 +29,8 @@ commands and per-change status remain governed by this HexShield contract.
 | GetApplicationRecordDesiredState | `GET /api/v1/integrations/hexshield/application-records/{changeId}/desired-state` |
 | GetApplicationRecordObservedState | `GET /api/v1/integrations/hexshield/application-records/{changeId}/observed-state` |
 | GetAuthoritativeVerification | `GET /api/v1/integrations/hexshield/application-records/{changeId}/authoritative-verification` |
+| RequestApplicationRecordRemoval | `POST /api/v1/integrations/hexshield/application-record-removals` |
+| GetApplicationRecordTombstone | `GET /api/v1/integrations/hexshield/application-records/{changeId}/tombstone` |
 | RequestDNS01Present | `POST /api/v1/integrations/acme-dns01/present` |
 | GetDNS01Status | `GET /api/v1/integrations/acme-dns01/status/{intentId}` |
 | RequestDNS01Cleanup | `POST /api/v1/integrations/acme-dns01/cleanup` |
@@ -120,3 +122,9 @@ Forbidden through this contract:
   proof when there was nothing stale to remove.
 - `error-codes.json`: stable error-code set for this candidate.
 - `evidence/integration/HEXDNS_HEXSHIELD_INTEGRATION_CANDIDATE.json`: machine-readable candidate manifest and hashes.
+
+## Retirement (1.1.0)
+
+Use the approved publication writer and its existing exact scopes. Require both retirement operations before cleanup, not for publication. Submit the prior application generation, owner, complete expectedValues, expectedTtl and approval context (see OpenAPI). Retry an unchanged removal with its original idempotency key and a valid requestExpiresAt. A 409 ownership/expectation conflict requires review, never broad deletion. Desired absence or replay is not proof of delivery.
+
+Only a matching tombstone with a later source generation, status authoritatively_removed and removed=true proves observed withdrawal. Require post-TTL primary, secondary, VIP and resolver evidence. Waiting, inconsistent and retired states cannot authorize access. Historical v1.0 publication evidence does not qualify the removal path; live removal and recovery require an isolated approved lab.

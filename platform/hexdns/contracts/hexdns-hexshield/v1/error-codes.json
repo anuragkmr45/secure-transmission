@@ -374,6 +374,30 @@
       "meaning": "An unresolved provider mutation blocks a new HexShield application-record change."
     },
     {
+      "code": "HEXSHIELD_APP_RECORD_NOT_A_REMOVAL",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "The requested change is not an application-record removal."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_REMOVAL_AGENT_ENQUEUE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Desired absence committed but Agent delivery was not queued. Check delivery separately; replay is not proof of publication."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_REMOVAL_EXPECTATION_CONFLICT",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "The complete RRset, TTL, last writer or approved application generation has changed."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_REMOVAL_HASH_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not identify the removal request."
+    },
+    {
       "code": "HEXSHIELD_APP_RECORD_RRSET_INVALID",
       "http_status": 400,
       "retryable": false,
