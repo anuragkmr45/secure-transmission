@@ -1,0 +1,83 @@
+{
+  "revision": "544ad07a89b44d76e2c16c7e4ad5c79eaa30e1bd",
+  "runtime": {
+    "node": "v24.12.0",
+    "openssl": "3.5.4",
+    "cpu": "Apple M4",
+    "arch": "arm64",
+    "os": "darwin"
+  },
+  "warmup": 15,
+  "samples": 100,
+  "policies": [
+    {
+      "workload": "listener only",
+      "sources": 1,
+      "tuples": 1,
+      "permits": 2,
+      "signedBytes": 544,
+      "rulesBytes": 804,
+      "p50ms": 0.194,
+      "p95ms": 0.224
+    },
+    {
+      "workload": "listener only",
+      "sources": 100,
+      "tuples": 100,
+      "permits": 200,
+      "signedBytes": 13207,
+      "rulesBytes": 44134,
+      "p50ms": 1.069,
+      "p95ms": 1.191
+    },
+    {
+      "workload": "listener only",
+      "sources": 300,
+      "tuples": 300,
+      "permits": 600,
+      "signedBytes": 39000,
+      "rulesBytes": 132424,
+      "p50ms": 2.627,
+      "p95ms": 2.893
+    },
+    {
+      "workload": "ERP + protected DNS",
+      "sources": 1,
+      "tuples": 3,
+      "permits": 6,
+      "signedBytes": 795,
+      "rulesBytes": 1668,
+      "p50ms": 0.199,
+      "p95ms": 0.21
+    },
+    {
+      "workload": "ERP + protected DNS",
+      "sources": 100,
+      "tuples": 300,
+      "permits": 600,
+      "signedBytes": 38519,
+      "rulesBytes": 131702,
+      "p50ms": 2.787,
+      "p95ms": 3.063
+    },
+    {
+      "workload": "ERP + protected DNS",
+      "sources": 300,
+      "tuples": 900,
+      "permits": 1800,
+      "signedBytes": 115365,
+      "rulesBytes": 395772,
+      "p50ms": 8.111,
+      "p95ms": 9.116
+    }
+  ],
+  "assertions": {
+    "legacyBytes": 1156,
+    "dualBytes": 7700,
+    "signatureBytes": {
+      "Ed25519": 64,
+      "ML-DSA-65": 3309
+    },
+    "rejectedCases": 11
+  }
+}

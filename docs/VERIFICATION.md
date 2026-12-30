@@ -4,7 +4,7 @@ The commands below exercise source code, not infrastructure. Use a clean full cl
 
 | Command | Scope | Baseline |
 | --- | --- | --- |
-| `make check` | Three cross-component fixture checks, 66 gateway/VICI and nftables tests, HexShield against the packaged HexDNS v1 contract | Passed |
+| `make check` | Cross-component fixtures, gateway/VICI and nftables tests, HexShield against the packaged HexDNS v1 contract | Passed |
 | `make pins` | Git ancestry, clean tree, candidate hashes, HexDNS-owned validation | Passed on full checkout |
 | `make deps` | Install the two locked npm dependency sets without lifecycle scripts | Passed |
 | `make interop` | Routed Go Manager and HexShield builder through VPN polling, runtime, issuance, redemption, policy reconciliation (simulated kernel) and signed ACK verification; retirement projection, denial and recovery fixtures | Passed (synthetic, not live traffic) |
@@ -42,6 +42,21 @@ For the migration rehearsal only, set `HEXDNS_POSTGRES_INTEGRATION_URL` to a **d
 For an external-runtime deployment, a named admin with fresh MFA applies the independently reviewed patch via `PATCH /api/v1/applications/:id`. The approved proposal contains `expected_version` and `approved_deployment_generation`; include the matching `change_request_id` when applying. Publish or update a published/suspended application. A missing binding denies external access. Use an approved explicit `null` to withdraw. Restoring a prior configuration requires a newly approved higher deployment generation, not a cursor rewind. Replacement and withdrawal revoke active sessions and fence outstanding assertions.
 
 Run `npm --prefix platform/vpn/server run test:postgres -- --no-file-parallelism` only with `TEST_DATABASE_URL` pointing to a separate disposable VPN database. Require actual passes, not skips. The session suite checks competing changes, consumed approval, audit, withdrawal and stale redemption.
+
+## Portfolio benchmark
+
+The [technical case study](CASE_STUDY.md) and [standalone simulation](portfolio/index.html) use a [captured run](portfolio/measurements.json) of the [benchmark harness](portfolio/benchmark.mjs). Use a clean checkout with dependencies from `make deps` and Node 24.12.0 with native ML-DSA-65 support. No gateway credentials, privileges, network access or live services are needed for the benchmark itself.
+
+```sh
+TSX_DISABLE_CACHE=1 node --import ./platform/vpn/server/node_modules/tsx/dist/loader.mjs docs/portfolio/benchmark.mjs
+```
+
+The JSON on stdout reports runtime versions, samples, payload sizes and per-batch p50/p95 in milliseconds. The captured JSON also records the product revision. For an exact source comparison use that revision’s product code with the linked harness. Do not expect identical timings on different runs.
+
+- Compare HTTPS only against HTTPS plus protected DNS at 1, 100 and 300 synthetic addresses. Each row uses 15 warm-ups and 100 timed batches; percentiles use nearest rank. Signing, verification and compilation are timed together, excluding output assertions.
+- Check deterministic ordering, two directional permits per permission, absolute expiration on each permit, default drop, and rejection of expired, wrong-gateway and below-minimum-epoch policies. The script never invokes nftables.
+- Measure encoded assertion sizes separately with ephemeral Ed25519 and ML-DSA-65 keys. Require rejection of seven changed bindings, either missing signature, legacy format and expiry. Keys, tokens and raw policies are not printed.
+- For the interactive page, open the HTML file locally and try all four controls. Only **Approved** should show **Permitted**. The illustration explains decisions; it does not contact any service.
 
 ## What this does not prove
 

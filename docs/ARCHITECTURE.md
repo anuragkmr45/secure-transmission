@@ -1,4 +1,6 @@
-# How an employee should reach ERP
+# How an employee reaches ERP
+
+[Engineering case study](CASE_STUDY.md) · [Interactive policy simulator](portfolio/index.html) (open the file locally) · [Measured workloads](VERIFICATION.md#portfolio-benchmark)
 
 [Open the five-step HTML walkthrough locally](architecture/secure-transmission-architecture.html) after cloning. GitHub displays HTML source rather than running the interactive view.
 
@@ -13,6 +15,12 @@ This is the target operating model. The code already contains the individual pol
 **HexShield** decides which listener, certificate, route, backend identity and probe belong to the application generation. It requests application DNS and temporary DNS-01 records only through Manager APIs. Publication authority and DNS-01 credentials are separate. An xDS route ACK cannot stand in for an SDS secret ACK.
 
 **Secure Transmission** decides whether a human and enrolled device may reach that application now. It consumes signed evidence. It must not write provider state to make a grant pass. Each authority has its own storage, credentials, rollback and restore boundary.
+
+## A concrete deployment decision
+
+The [Finance ERP fixture](../tests/erp-providers.mjs) publishes `erp.prod.corp.internal` at `10.80.0.20:443`. Its HTTPS origin is `10.80.1.20:8443`, authenticated as `erp-backend.prod.corp.internal`. The tunnel address receives exactly three permissions: TCP to the VIP on 443, plus TCP and UDP to its protected resolver on 53. No origin permission is present. The [gateway](../platform/vpn/gateway-agent/src/gateway-agent.mjs) checks equality rather than inclusion: a fourth permission is a failed admission, even with the expected three.
+
+Three independent clocks matter. The application owner approves a deployment generation. Each provider advances its own observation sequence. An installed policy expires at its signed deadline. Polling old evidence cannot renew the observation, and reapplying the firewall transaction cannot reset its absolute expiry. In the [active scenario](../tests/active-interop.test.mjs), a two-second-old DNS observation with a 120-second freshness limit bounds revalidation to another 118 seconds. This is not the lifetime of the one-time tunnel assertion.
 
 ## The required path and failure behavior
 
