@@ -154,7 +154,7 @@
   ],
   "fixtures_hash": "0c65486a986f04ad249ebd629ef7a74e4707bd22c926c3965a2255ea02988f0c",
   "generated_at": "2026-08-08T08:06:00Z",
-  "hexdns_commit_sha": "675d90bd44f16c106faac2f15693cf8f5c0e46ed",
+  "hexdns_commit_sha": "743109e78bb5789b21aae90dc9081108d158f91b",
   "integration_candidate": true,
   "limitations": [
     "Candidate is bounded to local Docker/lab evidence, not a production deployment.",

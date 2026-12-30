@@ -10,7 +10,7 @@ import {
 } from "./hexdns-paths.mjs";
 
 const EXPECTED = Object.freeze({
-  candidateCommit: "675d90bd44f16c106faac2f15693cf8f5c0e46ed",
+  candidateCommit: "743109e78bb5789b21aae90dc9081108d158f91b",
   product: "HexDNS",
   productVersion: "0.22.0-rc3",
   managerOpenApiVersion: "0.22.0-rc3",
