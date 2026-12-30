@@ -8,7 +8,7 @@ GO ?= go
 
 # Synthetic inputs only. Never collect host evidence from this target.
 lab-check:
-	node --test tests/erp-lab.test.mjs $(VPN)/scripts/tests/run-target-packet-path-acceptance-guard.test.mjs \
+	node --test tests/erp-lab.test.mjs tests/erp-traffic.test.mjs $(VPN)/scripts/tests/run-target-packet-path-acceptance-guard.test.mjs \
 		$(VPN)/scripts/tests/run-vpn-ha-traffic-acceptance-guard.test.mjs \
 		$(VPN)/scripts/tests/collect-linux-target-packet-path-evidence.test.mjs \
 		$(VPN)/scripts/tests/assemble-target-packet-path-evidence-bundle.test.mjs \
