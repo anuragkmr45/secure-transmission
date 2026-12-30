@@ -1,0 +1,227 @@
+info:
+  name: Apply a DNS provider action
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/dns/apply"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+      description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+  body:
+    type: json
+    data: |-
+      {
+        "operation": "create_zone",
+        "zoneId": "",
+        "recordId": "",
+        "reason": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: DNS provider apply result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/apply"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "operation": "create_zone",
+            "zoneId": "",
+            "recordId": "",
+            "reason": ""
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+  - name: 400 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/apply"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "operation": "create_zone",
+            "zoneId": "",
+            "recordId": "",
+            "reason": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 404 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/apply"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "operation": "create_zone",
+            "zoneId": "",
+            "recordId": "",
+            "reason": ""
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 409 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/apply"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "operation": "create_zone",
+            "zoneId": "",
+            "recordId": "",
+            "reason": ""
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 501 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/apply"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "operation": "create_zone",
+            "zoneId": "",
+            "recordId": "",
+            "reason": ""
+          }
+    response:
+      status: 501
+      statusText: Not Implemented
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Requires `dns:apply` and `HEXDNS_ALLOW_DIRECT_DNS_APPLY=true`. The Manager binary and Compose interpolation fallback disable direct apply, but the maintained base lab and on-prem `.env.example` explicitly enable it for bootstrap/compatibility use. When `HEXDNS_REQUIRE_AGENT_ZONE_DELIVERY_FENCES=true`, only an unmanaged `create_zone` bootstrap action is permitted; steady-state zone and RRset actions return `DIRECT_DNS_APPLY_AGENT_REQUIRED` and must use fenced Agent delivery. This is separate from record CRUD and from governed workflow execution; a provider response does not prove independently observed serving-state Active.

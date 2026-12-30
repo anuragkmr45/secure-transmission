@@ -1,0 +1,3 @@
+# Boot baseline: no application grant survives reboot or daemon restart.
+pass out quick on lo0 all
+block drop out quick all

@@ -1,0 +1,175 @@
+{
+  "finding_id": "HS-SEC-0024",
+  "title": "Session lifecycle lacks idle expiry, IdP session binding, and administrator revocation controls",
+  "classification": "TEST_COVERAGE_GAP",
+  "severity": "P3_LOW",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "A stolen still-valid session may remain usable until absolute expiry and cannot be centrally revoked on logout, account disablement, or incident response.",
+  "affected_assets": [
+    "BFF sessions",
+    "operator access"
+  ],
+  "affected_components": [
+    "BFF session store",
+    "OIDC logout"
+  ],
+  "trust_boundary": "Identity-provider lifecycle -> local session lifecycle",
+  "cwe": [
+    "CWE-613"
+  ],
+  "capec": [
+    "CAPEC-593"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V7.3.1",
+    "OWASP ASVS 5.0.0 V7.4.2",
+    "OWASP ASVS 5.0.0 V7.4.5",
+    "OWASP ASVS 5.0.0 V7.6.1"
+  ],
+  "owasp_api_top10": [
+    "API2:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-SESS-06",
+    "WSTG-v42-SESS-07"
+  ],
+  "stride": [
+    "Spoofing"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "An existing BFF session is stolen or its IdP account/session is revoked"
+  ],
+  "reproduction_environment": "Local session-store and synthetic IdP/user lifecycle tests.",
+  "reproduction_commands": [
+    "node --test test/cp4-auth.test.js test/oidc-flow.test.js",
+    "node --test test/cp4-auth.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-035, absolute expiry existed, but idle expiry and audited subject/user revoke-all were absent. Before HXV1-M2-036, the revoke-all primitive was not exposed through a protected administrator API. Before HXV1-M2-046, fixture-login and OIDC-callback session creation did not evaluate account, device, and workload posture before minting BFF cookies. IdP sid/back-channel logout, session fixation/rotation, and browser storage/cache lifecycle coverage remain unproven.",
+  "expected_secure_result": "Risk-appropriate idle/absolute limits and auditable single/all-session revocation reflect IdP/user lifecycle promptly.",
+  "exploitability": "Requires possession of a valid session cookie.",
+  "blast_radius": "Privileges of one compromised session until expiry.",
+  "detection_result": "HXV1-M2-035 adds last_seen_at and idle_timeout_seconds to BFF sessions, rejects idle-expired sessions, refreshes last_seen_at only after CSRF succeeds on unsafe methods, and adds an audited revokeBffSessionsForSubject helper for OIDC subject or user lifecycle revocation. HXV1-M2-036 exposes that primitive through POST /api/v1/identity/sessions/revoke with BFF session authentication, CSRF, operator-only route authorization, Idempotency-Key requirement, safe target validation, cookie clearing for self-target revocation, and response redaction. HXV1-M2-046 evaluates account, device, and workload posture during fixture-login and OIDC-callback session creation before session persistence and cookie minting, fails closed on denial or provider outage, and preserves protected-request rechecks after session creation. HXV1-M2-047 adds redacted audit persistence for rejected session creation paths.",
+  "recovery_complexity": "Partial local remediation implemented; production IdP lifecycle integration, approved account/device/workload provider evidence, browser lifecycle coverage, independent retest, QA/UAT, and production approval remain pending.",
+  "root_cause": "The session model implemented creation, absolute expiry, and single-session revocation but originally did not persist last-use state, expose scoped multi-session revocation, or provide a protected administrator route for lifecycle revocation.",
+  "affected_paths": [
+    "migrations/004_bff_sessions.sql",
+    "internal/identity/bff-session.js",
+    "services/api/server.js",
+    "migrations/016_bff_session_lifecycle.sql",
+    "test/cp4-auth.test.js",
+    "test/cp4-runtime-policy.test.js",
+    "test/db-policy.test.js",
+    "schemas/hexshield-control-plane.openapi.json",
+    "schemas/hexshield-api-authorization.manifest.json",
+    "schemas/hexshield-api-surface.manifest.json",
+    "scripts/qa/api-authorization-surface.mjs",
+    "scripts/qa/api-contract-check.mjs",
+    "docs/api/CONTROL_PLANE_API_CONTRACTS.md",
+    "docs/api/FRONTEND_API_HANDOFF.md"
+  ],
+  "proposed_fix": "Partially implemented in HXV1-M2-035, HXV1-M2-036, HXV1-M2-046, and HXV1-M2-047: add last-use/idle enforcement, user/subject lookup indexes, audited subject/user revoke-all helper, safe identity-summary counts, a protected operator-only administrator API for scoped session revoke-all, login-time account/device/workload posture checks before BFF cookie minting, and redacted audit evidence for rejected session creation. Remaining work is IdP sid/session binding where required, live Keycloak back-channel logout or equivalent signed lifecycle event integration, production account/device/workload provider approval, fixation/rotation and browser lifecycle coverage, independent retest, QA/UAT, and production approval.",
+  "tests_required": [
+    "Idle timeout",
+    "Back-channel logout",
+    "Disable/revoke-all",
+    "Revoked-cookie denial across replicas",
+    "Protected administrator session revoke API authorization",
+    "Protected administrator session revoke API negative cases",
+    "Safe revoke response redaction",
+    "Login-time account, device, and workload posture denial before cookie minting",
+    "Rejected session creation audit persistence"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "92782d4e791b3141f0e83f5d9ccab3be7d4701e1",
+    "ac09bf33fe55c91ddc356d4ddd97702e675277f1",
+    "8ceecb008170c0c018b065423cc808a9834c72e0",
+    "c8fc24dae440765a899a4bc00fcedc9ffe0a2853",
+    "dd2c5e925f18cfed07eb4205e5e3b97f729295bd"
+  ],
+  "retest_commands": [
+    "node --check services/api/server.js && node --check scripts/qa/api-contract-check.mjs && node --check test/cp4-auth.test.js && node --check test/api-authorization-surface.test.js",
+    "node --test test/cp4-auth.test.js test/api-authorization-surface.test.js",
+    "npm run api:contract:check",
+    "node --test test/cp4-auth.test.js test/api-authorization-surface.test.js test/audit.test.js",
+    "npm run api:negative",
+    "npm run api:frontend-handoff",
+    "npm run cp4:auth-smoke",
+    "node --test test/cp4-auth.test.js",
+    "node --test test/cp4-runtime-policy.test.js",
+    "node --test test/cp4-external-opa.test.js",
+    "node --test test/api-authorization-surface.test.js",
+    "npm run secret-scan",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for API server, API contract checker, CP4 auth regressions, and authorization-surface regressions.",
+    "PASSED focused CP4 auth plus authorization-surface regressions: 25 pass, 0 fail.",
+    "PASSED public API contract checker: 26 public path templates, 27 public operations, 27 documented operations, 0 failures.",
+    "PASSED CP4 auth, authorization-surface, and audit regressions: 40 pass, 0 fail.",
+    "PASSED API negative contract tests: 4 pass, 0 fail.",
+    "PASSED frontend API handoff check.",
+    "PASSED CP4 auth smoke: 20 pass, 0 fail.",
+    "PASSED HXV1-M2-046 focused CP4 auth, runtime-policy, external-OPA, authorization-surface, lint, secret-scan, build, format, and diff verification before implementation commit.",
+    "PASSED HXV1-M2-047 focused CP4 auth, audit, authorization-surface, runtime-policy, external-OPA, lint, secret-scan, format, and diff verification before implementation commit.",
+    "PASSED repository secret scan.",
+    "PASSED whitespace validation before implementation commit."
+  ],
+  "regression_results": [
+    "PASSED idle timeout regression: a session idle longer than idle_timeout_seconds is denied with session idle timeout.",
+    "PASSED CSRF ordering regression: unsafe-method CSRF failure does not refresh last_seen_at.",
+    "PASSED subject revoke-all regression: matching OIDC subject sessions are revoked while other sessions remain active.",
+    "PASSED audit regression: subject revoke-all records SESSION_REVOKED events with safe reason metadata.",
+    "PASSED protected administrator revoke regression: viewer role is denied before revocation and operator role can revoke exactly the targeted identity sessions.",
+    "PASSED idempotency/header regression: protected revoke API rejects a missing Idempotency-Key before mutation.",
+    "PASSED target validation regression: protected revoke API rejects missing target and allows exactly one target type.",
+    "PASSED response-safety regression: protected revoke API response omits target identity values and session IDs.",
+    "PASSED preservation regression: sessions for unrelated identity targets remain active after targeted revoke-all.",
+    "PASSED login-time posture regression: fixture-login and OIDC-callback session creation fail before cookie minting when account, device, or workload posture is denied or a provider outage occurs.",
+    "PASSED cookie-clearing regression: posture denial clears stale BFF and CSRF cookies while OIDC rejection also clears the transaction cookie.",
+    "PASSED recheck regression: protected access still re-evaluates account, device, and workload state after a session is created.",
+    "PASSED rejection-audit regression: rejected session creation persists a redacted identity.session_creation_rejected audit event."
+  ],
+  "residual_risk": "Finding remains FIXING, not closed. Local idle timeout, CSRF-before-refresh ordering, audited subject/user revoke-all primitives, protected administrator API revocation, login-time account/device/workload posture checks, and rejected session-creation audit persistence are implemented. Closure still requires live or production IdP lifecycle integration, production account/device/workload provider approval, session fixation/rotation coverage, browser cache/history/storage and direct API negative coverage, independent retest, human QA/UAT, and production approval.",
+  "external_blockers": [],
+  "verified_at": "2026-08-08T06:23:37Z",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-05T20:25:10Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused local BFF session tests were selected to reproduce absent idle expiry and identity-lifecycle revoke-all behavior without contacting a live identity provider."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T20:25:11Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Source inspection and focused tests confirmed the pre-existing session model had absolute expiry and single-session revocation but lacked idle last-use state and scoped multi-session revocation support."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T20:25:12Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Planned a bounded local remediation covering database idle state, guarded refresh, and audited subject/user revoke-all while leaving production logout-token validation and administrator workflow as explicit remaining work."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-08T06:23:37Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-035 implements local idle-timeout enforcement, CSRF-before-refresh ordering, identity-summary idle counts, and audited OIDC subject/user revoke-all helper behavior. HXV1-M2-036 commit 8ceecb008170c0c018b065423cc808a9834c72e0 adds the protected operator-only session revoke API, public API contract reconciliation, and focused negative regressions. HXV1-M2-046 commit c8fc24dae440765a899a4bc00fcedc9ffe0a2853 adds login-time account, device, and workload posture checks before BFF session cookie minting for fixture-login and OIDC-callback paths. HXV1-M2-047 commit dd2c5e925f18cfed07eb4205e5e3b97f729295bd adds redacted audit persistence for rejected session creation. The finding remains open for live IdP lifecycle, production account/device/workload provider evidence, fixation/rotation and browser lifecycle QA, independent QA/UAT, and production approval."
+    }
+  ]
+}

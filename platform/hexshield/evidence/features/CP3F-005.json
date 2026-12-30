@@ -1,0 +1,88 @@
+{
+  "row_id": "CP3F-005",
+  "slice_id": "CP3F",
+  "feature": "Dashboard Playwright browser workflow fixture verification",
+  "classification": "FIXTURE_BROWSER_WORKFLOW_VERIFIED",
+  "verified_at": "2026-07-24T04:05:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "4cb84d47bbff416ff1a7433034b903946ee51e9f",
+  "evidence_commit": null,
+  "requirement_ids": [
+    "Prompt section 11 UX verification",
+    "CP3F-BROWSER-WORKFLOW-FIXTURE",
+    "CP3F-KEYBOARD-RESPONSIVE-ACCESSIBILITY-FIXTURE"
+  ],
+  "implementation_paths": [
+    "services/api/server.js",
+    "scripts/cp3/dashboard-workflow-smoke.mjs",
+    "scripts/cp3/dashboard-accessibility-smoke.mjs"
+  ],
+  "browser_tool": "Playwright MCP",
+  "fixture_server_command": "HEXSHIELD_DASHBOARD_FIXTURE=true npm run cp3:dashboard-workflow-smoke -- --serve",
+  "fixture_url": "http://127.0.0.1:18080/dashboard",
+  "browser_verification": {
+    "mode": "TEST_FIXTURE_ONLY",
+    "desktop_viewport": "1440x1000",
+    "mobile_viewport": "390x844",
+    "desktop_results": [
+      "Accessibility snapshot exposed banner, Primary navigation, Overview, Applications, Application Onboarding, DNS Actions, Gateways, Access Policies, Users and Devices, Operations, Activation Summary, Certificate Center, Audit, and Settings regions.",
+      "Snapshot exposed onboarding articles for active, draft, DNS-failed, gateway-NACK, backend-failed, OPA-failed, and device-revoked fixture applications.",
+      "Snapshot exposed Manual DNS action panels and Operator Workflow States cards including Happy path, Invalid input, Resume draft, Manual DNS instructions, DNS verification failure, Gateway NACK, Backend identity failure, OPA failure, Session expiry, Device revocation, and Recovery flow.",
+      "Browser assertions found no missing required workflow labels, no duplicate IDs, no nav/main overlap, and keyboard Tab focus moved through Overview then Applications."
+    ],
+    "mobile_results": [
+      "Accessibility snapshot at 390x844 showed primary navigation wrapped across rows and all main sections remained reachable.",
+      "Browser assertions reported document width 390, body scroll width 390, four table wrappers with overflow-x auto, workflow cards and panels fitting the viewport, focus-visible CSS present, and responsive CSS present.",
+      "Wide tables were contained in horizontal-scroll wrappers rather than widening the full page."
+    ],
+    "console_notes": [
+      "One console error was observed, consistent with the fixture server not serving a favicon; it did not affect dashboard rendering or assertions."
+    ],
+    "transient_artifacts_removed": true
+  },
+  "developer_test_commands": [
+    "Playwright MCP browser_tabs new http://127.0.0.1:18080/dashboard",
+    "Playwright MCP browser_resize 1440x1000",
+    "Playwright MCP browser_snapshot boxes=true depth=4",
+    "Playwright MCP browser_run_code_unsafe desktop assertions",
+    "Playwright MCP browser_resize 390x844",
+    "Playwright MCP browser_snapshot boxes=true depth=3",
+    "Playwright MCP browser_run_code_unsafe mobile assertions"
+  ],
+  "developer_test_results": [
+    "PASS: desktop browser assertions returned missing [], firstFocused Overview, secondFocused Applications, overlap false, and duplicateIds [].",
+    "PASS: mobile browser assertions returned viewport 390, bodyScrollWidth 390, wideOverflowOk true, cardsFit true, navWraps true, focusRule true, responsiveRule true.",
+    "PASS: fixture server was stopped and .playwright-mcp transient snapshot/log artifacts were removed."
+  ],
+  "security_test_results": [
+    "Browser fixture displayed manual DNS wording that DNS was manually applied and independently verified and was not automatically deployed by HexShield.",
+    "No raw private keys, tokens, Authorization headers, raw DNS-01 values, direct PowerDNS, HexDNS database, zone-file writes, broad DNS admin, generic DNS CRUD, live HexDNS proof, QA_FULL, or production-ready claim was added."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is browser automation against a TEST_FIXTURE_ONLY dashboard, not Docker runtime browser evidence.",
+    "This is developer-run browser evidence, not independent QA/UAT.",
+    "OPA, session, and device states are fixture dashboard coverage only until CP4 implements runtime identity and policy workflows."
+  ],
+  "required_to_unblock": [
+    "Run independent QA/UAT before QA_FULL.",
+    "Run browser automation against the Docker or staging dashboard in a QA environment before treating this as runtime browser QA.",
+    "Complete CP4 runtime identity/policy/session/device features before those states can become runtime feature evidence."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

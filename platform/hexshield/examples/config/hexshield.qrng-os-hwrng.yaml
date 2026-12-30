@@ -1,0 +1,40 @@
+hex_shield:
+  version: v1alpha1
+  app_id: signage-api
+  environment: prod
+  profile: mtls-service
+
+  dns:
+    provider: hexdns
+    manager_api_url: https://hexdns-manager.ops.prod.infra.local
+
+  ca:
+    provider: step-ca
+    acme_directory_url: https://ca.security.prod.infra.local/acme/internal/directory
+    trust_bundle_path: /etc/hexshield/trust/onprem-root.pem
+
+  tls_policy:
+    min_version: TLS1.3
+    allow_tls12_fallback: false
+    verify_server_name: true
+    production_http_allowed: false
+
+  mtls:
+    enabled: true
+    client_auth: required
+    verify_client_certificate: true
+    cert_file: /etc/hexshield/certs/signage-api-client.crt
+    key_file: /etc/hexshield/private/signage-api-client.key
+    ca_file: /etc/hexshield/trust/onprem-root.pem
+
+  entropy:
+    mode: os-hwrng
+    device: /dev/hwrng
+    service: rngd
+    require_kernel_entropy_pool: true
+    evidence_dir: evidence/entropy
+    expected_driver: supernet_qrng
+    expected_available_driver: supernet_qrng
+    require_rngd: true
+    require_vendor_health: true
+    allow_raw_seed_in_config: false

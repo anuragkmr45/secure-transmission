@@ -1,0 +1,265 @@
+info:
+  name: Agent reports config apply result
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/agent/config-apply-result"
+  body:
+    type: json
+    data: |-
+      {
+        "deliveryId": "",
+        "deliveryClaimToken": "",
+        "configVersion": "",
+        "status": "",
+        "result": {
+          "message": "",
+          "error": "",
+          "reason": "",
+          "noop": false,
+          "recovered": false,
+          "recoveryStatus": "",
+          "leased": false,
+          "dryRun": false,
+          "manifestChecksum": "",
+          "validation": {},
+          "serviceValidation": [
+            {}
+          ],
+          "servicePlan": {},
+          "serviceActions": [
+            {}
+          ],
+          "rollbackServiceActions": [
+            {}
+          ],
+          "dnsProbes": [
+            {}
+          ],
+          "dnsProbeConfig": "",
+          "serviceReload": "",
+          "rollbackServiceReload": "",
+          "healthGate": "",
+          "rollback": "",
+          "zoneWriter": {
+            "status": "skipped",
+            "results": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "applied": false,
+                "idempotent": false,
+                "desiredStateHash": "",
+                "observedStateHash": "",
+                "observedSoaSerial": 0
+              }
+            ]
+          }
+        },
+        "signatureStatus": "",
+        "healthGateStatus": "",
+        "serviceReloadStatus": "",
+        "rollbackStatus": "",
+        "validationStatus": "",
+        "dnsProbeStatus": "",
+        "certFingerprint": "",
+        "startedAt": "",
+        "finishedAt": ""
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/config-apply-result"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "deliveryId": "",
+            "deliveryClaimToken": "",
+            "configVersion": "",
+            "status": "",
+            "result": {
+              "message": "",
+              "error": "",
+              "reason": "",
+              "noop": false,
+              "recovered": false,
+              "recoveryStatus": "",
+              "leased": false,
+              "dryRun": false,
+              "manifestChecksum": "",
+              "validation": {},
+              "serviceValidation": [
+                {}
+              ],
+              "servicePlan": {},
+              "serviceActions": [
+                {}
+              ],
+              "rollbackServiceActions": [
+                {}
+              ],
+              "dnsProbes": [
+                {}
+              ],
+              "dnsProbeConfig": "",
+              "serviceReload": "",
+              "rollbackServiceReload": "",
+              "healthGate": "",
+              "rollback": "",
+              "zoneWriter": {
+                "status": "skipped",
+                "results": [
+                  {
+                    "zoneId": "",
+                    "zoneName": "",
+                    "applied": false,
+                    "idempotent": false,
+                    "desiredStateHash": "",
+                    "observedStateHash": "",
+                    "observedSoaSerial": 0
+                  }
+                ]
+              }
+            },
+            "signatureStatus": "",
+            "healthGateStatus": "",
+            "serviceReloadStatus": "",
+            "rollbackStatus": "",
+            "validationStatus": "",
+            "dnsProbeStatus": "",
+            "certFingerprint": "",
+            "startedAt": "",
+            "finishedAt": ""
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 409 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/config-apply-result"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "deliveryId": "",
+            "deliveryClaimToken": "",
+            "configVersion": "",
+            "status": "",
+            "result": {
+              "message": "",
+              "error": "",
+              "reason": "",
+              "noop": false,
+              "recovered": false,
+              "recoveryStatus": "",
+              "leased": false,
+              "dryRun": false,
+              "manifestChecksum": "",
+              "validation": {},
+              "serviceValidation": [
+                {}
+              ],
+              "servicePlan": {},
+              "serviceActions": [
+                {}
+              ],
+              "rollbackServiceActions": [
+                {}
+              ],
+              "dnsProbes": [
+                {}
+              ],
+              "dnsProbeConfig": "",
+              "serviceReload": "",
+              "rollbackServiceReload": "",
+              "healthGate": "",
+              "rollback": "",
+              "zoneWriter": {
+                "status": "skipped",
+                "results": [
+                  {
+                    "zoneId": "",
+                    "zoneName": "",
+                    "applied": false,
+                    "idempotent": false,
+                    "desiredStateHash": "",
+                    "observedStateHash": "",
+                    "observedSoaSerial": 0
+                  }
+                ]
+              }
+            },
+            "signatureStatus": "",
+            "healthGateStatus": "",
+            "serviceReloadStatus": "",
+            "rollbackStatus": "",
+            "validationStatus": "",
+            "dnsProbeStatus": "",
+            "certFingerprint": "",
+            "startedAt": "",
+            "finishedAt": ""
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Node-authenticated terminal apply report. `deliveryId` is the signed desired-state nonce and must identify an immutable delivery issued to the authenticated node with the same `configVersion`; `deliveryClaimToken` is always required. Missing, stale, late-worker, cross-node, or mismatched claim identities return `409` without config-apply, queue, or node-state mutation and append a redacted denial audit. Exact retries return the original record without another audit event. No configuration can restore identity-free or tokenless acknowledgement.

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "reviewed_sha": "dd8d64790f7b958670e44a11031c146f7dda704d",
+  "removal_gate": "HDNS-SPRINT-01",
+  "openapi_missing_operations": [],
+  "openapi_undocumented_operations": [],
+  "version_mismatches": {},
+  "policy": "No source-level product-version mismatch is accepted after HDNS-T0390. This empty map proves only the reviewed source, unit, ephemeral-binary, and structural build-input boundary. Separate bounded evidence records public API/browser output under HDNS-T0391, built image and bundle inspection under HDNS-T0393, and current-worktree stable cross-layer regression under HDNS-T0392; this static allowlist alone must not be represented as proving any of those runtime gates."
+}

@@ -1,0 +1,25 @@
+
+digraph G {
+  graph [rankdir=LR, bgcolor="white", pad="0.2", nodesep="0.5", ranksep="0.6"];
+  node [shape=box, style="rounded,filled", fillcolor="#F7F7F7", color="#333333", fontname="DejaVu Sans", fontsize=10];
+  edge [color="#555555", fontname="DejaVu Sans", fontsize=9];
+  browser [label="Browser / React"];
+  device [label="Signage device"];
+  gateway [label="Gateway\nEnvoy/NGINX/HAProxy", fillcolor="#EAF2FF"];
+  api [label="Backend API", fillcolor="#EDF7ED"];
+  pg [label="PostgreSQL\nnative TLS verify-full", shape=cylinder, fillcolor="#FFF7E6"];
+  valkey [label="Valkey\nTLS-only port", shape=cylinder, fillcolor="#FFF7E6"];
+  minio [label="MinIO/S3\nHTTPS/TLS", shape=cylinder, fillcolor="#FFF7E6"];
+  msg [label="NATS/MQTT\nmTLS", shape=cylinder, fillcolor="#FFF7E6"];
+  legacy [label="Legacy app\nloopback plaintext only"];
+  sidecar [label="Sidecar\nEnvoy/stunnel/HAProxy", fillcolor="#EAF2FF"];
+  browser -> gateway [label="HTTPS TLS 1.3"];
+  device -> gateway [label="HTTPS + mTLS"];
+  gateway -> api [label="mTLS"];
+  api -> pg [label="PostgreSQL TLS"];
+  api -> valkey [label="Valkey TLS"];
+  api -> minio [label="S3 HTTPS"];
+  api -> msg [label="realtime mTLS"];
+  legacy -> sidecar [label="127.0.0.1 only"];
+  sidecar -> api [label="mTLS over network"];
+}

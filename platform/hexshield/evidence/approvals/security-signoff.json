@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_security_signoff",
+  "status": "PENDING_HUMAN_APPROVAL",
+  "approval_decision": "PENDING_HUMAN_APPROVAL",
+  "approved": false,
+  "production_ready_claimed": false,
+  "release_commit": "PENDING_RELEASE_CANDIDATE",
+  "image_digests": [],
+  "evidence_bundle_hash": "PENDING_RELEASE_CANDIDATE",
+  "approver_name": "PENDING_HUMAN_APPROVAL",
+  "approver_role": "Security owner",
+  "approval_date": "PENDING_HUMAN_APPROVAL",
+  "expiry_or_review_date": "PENDING_HUMAN_APPROVAL",
+  "signature_or_approval_reference": "PENDING_HUMAN_APPROVAL",
+  "limitations": [
+    "No security owner has approved this release.",
+    "Open P0/P1 findings must be closed or formally accepted before production approval.",
+    "External scanners and production custody evidence remain separate gates."
+  ],
+  "required_evidence": [
+    "docs/security/SECURITY_AUDIT_REPORT.md",
+    "docs/security/RESIDUAL_RISK_REGISTER.md",
+    "npm run qa:supply-chain",
+    "npm run secret-scan",
+    "production custody approval"
+  ],
+  "contains_private_key": false,
+  "contains_hsm_pin": false,
+  "contains_token": false,
+  "contains_authorization_header": false,
+  "contains_session_cookie": false,
+  "contains_raw_dns01_value": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false
+}

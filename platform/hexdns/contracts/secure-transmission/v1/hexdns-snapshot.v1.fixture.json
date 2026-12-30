@@ -1,0 +1,51 @@
+{
+  "source": "hexdns",
+  "schemaVersion": 1,
+  "sourceGeneration": 1,
+  "observedAt": "2026-08-06T00:00:00.000Z",
+  "validUntil": null,
+  "payloadDigestSha256": "085bc9d65280c66c6d9a4d83ebff980c0913d79c7c3faacdd41f91832a86a749",
+  "signature": {
+    "algorithm": "Ed25519",
+    "keyId": "ed25519-9287a6ccbd95c34b",
+    "digestSha256": "085bc9d65280c66c6d9a4d83ebff980c0913d79c7c3faacdd41f91832a86a749",
+    "signature": "hm0s4nYNXe1DyU5eikwAJhElSdGqWbmi1sgfiLT0VmBAXsEGivWHLjETaVUIHPwRbzDHs23DFAys2gdqs7gxAA==",
+    "signedAt": "2026-08-06T00:00:00.000Z",
+    "publicKey": "USjs1zGAkvE85QTePRcKv2rQr8jwuxhVB3Jrj+XyqrA="
+  },
+  "data": {
+    "records": [
+      {
+        "owner": "hexshield-app.prod.corp.internal.",
+        "fqdn": "hexshield-app.prod.corp.internal.",
+        "type": "A",
+        "recordType": "A",
+        "ttl": 300,
+        "values": ["10.20.4.11"],
+        "rrset": ["10.20.4.11"],
+        "canonicalRRset": ["10.20.4.11"],
+        "state": "desired_state_recorded",
+        "sourceApplicationId": "checkout",
+        "applicationId": "checkout",
+        "applicationGeneration": "42",
+        "changeId": "zcs-1",
+        "sourceGeneration": 1,
+        "desiredStateStatus": "recorded",
+        "deliveryStatus": "desired_state_recorded",
+        "publicationStatus": "not_applied",
+        "observedStateStatus": "not_observed",
+        "authoritativeVerificationStatus": "not_observed",
+        "driftState": "unknown",
+        "degraded": false,
+        "failureState": "",
+        "removed": false,
+        "tombstone": null,
+        "correlationId": "corr-hexshield-1",
+        "requestId": "secure-transmission-snapshot-command",
+        "idempotencyKey": "secure-transmission-snapshot-command",
+        "auditEvidenceReference": "zone_change_set:zcs-1"
+      }
+    ],
+    "resolverViews": []
+  }
+}

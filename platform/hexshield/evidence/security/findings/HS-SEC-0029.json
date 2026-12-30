@@ -1,0 +1,137 @@
+{
+  "finding_id": "HS-SEC-0029",
+  "title": "Reference Node runtime image retains an unused scanner-matched npm CLI dependency tree",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P3_LOW",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:L/AC:H/AT:P/PR:H/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+  "cvss_score": 1.8,
+  "business_impact": "Unused npm CLI packages increase the production image attack surface and may become exploitable if an attacker can invoke the tooling or reach an affected package path after another compromise.",
+  "affected_assets": [
+    "Node service runtime images",
+    "runtime filesystem",
+    "dependency integrity"
+  ],
+  "affected_components": [
+    "HexShield Node service runtime image",
+    "upstream Node package-manager tooling surface"
+  ],
+  "trust_boundary": "Untrusted runtime influence -> bundled but unused npm command-line tooling",
+  "cwe": [
+    "CWE-1104"
+  ],
+  "capec": [],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.2.1",
+    "OWASP ASVS 5.0.0 V15.2.3"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "The reference Compose services launch Node applications directly, and no normal assessed reference-service use of npm was identified."
+  ],
+  "attack_preconditions": [
+    "An attacker can invoke npm tooling or otherwise execute an affected npm CLI dependency path",
+    "The scanner-reported advisory remains applicable to the exact installed package and invocation"
+  ],
+  "reproduction_environment": "Sanitized SEC-M1 image-scan summary plus offline inspection of the immutable Node image's global package tree, manual Compose command review, Docker-backed runtime probes, and the HXV1-M2-016 pinned Syft/Trivy/Grype rescan of the HexShield Node runtime image; no npm package exploit was attempted.",
+  "reproduction_commands": [
+    "rg -n 'node:24-alpine' deploy/compose/docker-compose.yml",
+    "rg -n '^\\s+(command|entrypoint):' deploy/compose/docker-compose.yml",
+    "docker run --rm --network none node@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd sh -lc 'node --version; npm --version; npm ls -g --depth=2 --omit=dev'"
+  ],
+  "observed_result": "The retained scanner summary reported 12 Trivy matches, including 1 critical and 4 high, and 15 Grype matches, including 1 critical and 4 high, for the previous immutable upstream Node image; these are candidate counts. Manual package review located the relevant JavaScript dependency surface under globally installed package-manager tooling, while the reference service commands invoked node or fixed shell initialization rather than npm. HXV1-M2-015 now uses a HexShield Node runtime image built from the same digest-pinned Node base with npm, npx, yarn, pnpm, and corepack removed, and Docker-backed probes prove those tools are unavailable in runtime containers. HXV1-M2-016 rescanned the rebuilt HexShield Node runtime image with pinned Syft, Trivy, and Grype: Syft reported zero package-manager components, Trivy reported zero vulnerabilities and zero secret candidates, and Grype reported zero package-manager-related matches.",
+  "expected_secure_result": "Production runtime images contain only packages needed to execute HexShield services, or every retained command-line dependency is current, intentionally required, and covered by an applicability decision.",
+  "exploitability": "Low and unproven in the current service flow because npm is not normally invoked; exploitation would require an additional path to the bundled CLI or one of its dependencies.",
+  "blast_radius": "The reference Node-based service containers that share the same immutable base image.",
+  "detection_result": "Image scanners report the dependency candidates. HXV1-M2-014 added a rendered-Compose gate that fails if a Node service command invokes package-manager tooling, a Node runtime image is unapproved, or the global npm tree is not hidden by tmpfs. HXV1-M2-015 adds Docker-backed runtime probes that fail if npm, npx, yarn, pnpm, or corepack are reachable in any rendered Node service runtime. HXV1-M2-016 adds a pinned scanner rescan gate that fails if Syft still reports package-manager components or if Trivy/Grype report package-manager-path matches.",
+  "recovery_complexity": "Runtime package-manager removal, Docker runtime proof, image SBOM rescan, and package-manager-surface advisory rematch are implemented for the reference HexShield Node runtime image.",
+  "root_cause": "The full upstream Node image, including npm and other package-manager entry points, was reused directly as the service runtime image.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml"
+  ],
+  "proposed_fix": "Keep runtime service commands on direct node entrypoints, build the reference Node services from an approved digest-pinned Node base with package-manager tooling removed, hide the global npm tree with a noexec tmpfs in every Node service, add static plus Docker-backed regression gates, and retain a pinned scanner rescan/advisory-rematch gate.",
+  "tests_required": [
+    "Runtime image npm-absence or approved-presence assertion",
+    "Runtime SBOM and vulnerability rescan",
+    "Negative regression: package-manager SBOM component or scanner path rematch fails the gate",
+    "Full Node service startup and workflow regression"
+  ],
+  "status": "FIXED_DEV",
+  "fix_commits": [
+    "09ea0065ab534d2e2f0f789de8ebbaa6959f4247",
+    "2a5123dad90dc628bd88e5ab4423bd6e9cd07e7a",
+    "7557d7ee4f8b5966e2eb31c78b327a61a765c690"
+  ],
+  "retest_commands": [
+    "npm run qa:node-runtime-tooling",
+    "npm run qa:node-runtime-tooling:runtime",
+    "node --test test/node-runtime-tooling-gate.test.js",
+    "npm run qa:node-runtime-image:rescan",
+    "node --test test/node-runtime-image-rescan.test.js",
+    "npm run qa:docker:hardening",
+    "npm run qa:supply-chain",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "retest_results": [
+    "PASS: rendered Compose contains 11 Node services using the approved HexShield Node runtime build from a digest-pinned Node base, no Node service command or entrypoint invokes npm, npx, yarn, pnpm, or corepack, and every Node service hides /usr/local/lib/node_modules/npm with a noexec tmpfs.",
+    "PASS: Docker-backed runtime probe returned NODE_RUNTIME_TOOLING_RUNTIME_CONTAINMENT_PASSED for all 11 rendered Node service containers; npm, npx, yarn, pnpm, and corepack were not executable.",
+    "PASS: focused negative tests reject package-manager service commands, missing npm-tree tmpfs, digestless Node images, unapproved runtime builds, and failed runtime probe results.",
+    "PASS: CP2 issuance and CP3 public-interface runtime smoke passed on the HexShield Node runtime image.",
+    "PASS: HXV1-M2-016 image rescan returned NODE_RUNTIME_IMAGE_RESCAN_PASSED; Syft CycloneDX reported zero package-manager components, Trivy reported zero vulnerabilities and zero secret candidates, and Grype reported zero package-manager-related matches for the rebuilt HexShield Node runtime image."
+  ],
+  "regression_results": [
+    "PASS: npm test includes node runtime tooling gate unit coverage and passed 438/440 with two expected environment-gated skips.",
+    "PASSED negative regression: node runtime image rescan unit coverage rejects SBOMs that still contain npm package-manager components, rejects Trivy/Grype matches under package-manager paths, and rejects failed scanner command results.",
+    "PASS: npm run qa:node-runtime-image:rescan removes raw scanner output and the temporary image archive before returning sanitized scanner counts."
+  ],
+  "residual_risk": "No finding-specific residual package-manager runtime surface remains in the reference HexShield Node runtime evidence. Grype still reports one high unrelated base-image match in the rebuilt runtime image; that is retained as separate supply-chain advisory debt and is not promoted to production approval or QA_FULL evidence.",
+  "external_blockers": [
+    "Independent retest",
+    "QA/UAT",
+    "Production approval"
+  ],
+  "verified_at": "2026-08-05T20:13:21+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T16:59:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 image scanning and manual package-tree review opened the supply-chain candidate for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T17:00:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local package-reachability check was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T19:24:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The configured Node runtime image includes the global npm package tree and the reference services did not yet enforce an executable runtime boundary against accidental package-manager use."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T19:25:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The immediate safe remediation is to hide the unused global npm tree in every Node service and add a rendered-Compose gate while keeping runtime service-start proof and scanner rescan as closure prerequisites."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T19:38:38+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-014 adds the noexec tmpfs runtime namespace control and package-manager command gate. HXV1-M2-015 replaces direct upstream Node service images with a HexShield runtime image built from the pinned Node base, removes npm/npx/yarn/pnpm/corepack, and passes Docker-backed runtime reachability-denial plus CP3 public-interface smoke; the finding remains open until runtime SBOM/image rescan and advisory rematch are complete."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T20:13:21+05:30",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "HXV1-M2-016 adds and executes the pinned image SBOM/rescan gate for the rebuilt HexShield Node runtime image. Syft reports no package-manager components, Trivy reports zero vulnerabilities and zero secret candidates, and Grype reports zero package-manager-related matches; local dev evidence satisfies FIXED_DEV without claiming independent retest, QA, UAT, production approval, or vulnerability-free base-image status."
+    }
+  ]
+}

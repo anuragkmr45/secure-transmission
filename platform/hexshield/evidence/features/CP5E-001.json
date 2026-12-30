@@ -1,0 +1,79 @@
+{
+  "row_id": "CP5E-001",
+  "slice_id": "CP5E",
+  "feature": "Targeted certificate revocation and activation gate",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T05:35:41.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "828b26b",
+  "requirement_ids": [
+    "Prompt section 10 CP5 revocation",
+    "Prompt section 10 CP5 activation saga",
+    "CP5E-TARGETED-REVOCATION-ACTIVATION-GATE"
+  ],
+  "implemented": [
+    "Added targeted certificate revocation planning for certificate ID, serial, fingerprint, and identity.",
+    "Recorded revocation plans as targeted denylist entries without requiring global rotation by default.",
+    "Added certificate activation gate evaluation that fails closed for revoked or expired certificate candidates.",
+    "Extended CP5 tests to prove safe revocation evidence and activation blocking."
+  ],
+  "tests_run": [
+    "npm run cp5:renewal-scheduler-smoke",
+    "node --test test/cp5-certificate-lifecycle.test.js test/cert-material.test.js test/control-plane.test.js",
+    "npm test",
+    "npm run build",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan"
+  ],
+  "test_results": [
+    "PASS: npm run cp5:renewal-scheduler-smoke returned 13 passing tests.",
+    "PASS: focused CP5/certificate-material/control-plane regression returned 30 passing tests.",
+    "PASS: npm test returned 267 passing tests.",
+    "PASS: npm run build, npm run lint, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success."
+  ],
+  "user_perspective_results": [
+    "Operator can generate targeted revocation evidence with certificate ID, serial, fingerprint, and identity where available.",
+    "Activation checks return ACTIVATION_BLOCKED for revoked or expired certificate candidates.",
+    "Revocation evidence states that global rotation is not required by default."
+  ],
+  "security_test_results": [
+    "Revocation evidence includes no private-key material and no key references.",
+    "Activation gate fails closed for denylist matches and expired certificates.",
+    "No raw DNS-01 values, Authorization headers, bearer tokens, client secrets, QA_FULL, or production readiness claims were added."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_local_certificate_lifecycle_evidence": true,
+  "contains_revocation_gate_evidence": true,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local lifecycle revocation and activation gate evidence only; it is not a CA OCSP/CRL live revocation proof.",
+    "Runtime Envoy served-serial verification after renewal, renewed-material NACK recovery, trust-bundle transitions, activation saga persistence, live HexDNS, production custody, and independent QA/UAT remain pending."
+  ],
+  "required_to_unblock": [
+    "Persist revocation decisions into the activation saga and dashboard workflow.",
+    "Implement trust-bundle transition evidence.",
+    "Run Docker runtime proof for renewed certificate served serial and NACK recovery.",
+    "Run live HexDNS and production custody evidence when external dependencies are ready.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

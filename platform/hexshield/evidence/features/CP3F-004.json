@@ -1,0 +1,120 @@
+{
+  "row_id": "CP3F-004",
+  "slice_id": "CP3F",
+  "feature": "Dashboard operator workflow and failure-state smoke",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED_PARTIAL_BROWSER",
+  "verified_at": "2026-07-24T04:00:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "4cb84d47bbff416ff1a7433034b903946ee51e9f",
+  "requirement_ids": [
+    "Prompt section 11 Dashboard-first verification",
+    "CP3F-DASHBOARD-ONBOARDING-WORKFLOW",
+    "CP3F-DASHBOARD-FAILURE-STATE-SMOKE",
+    "CP3F-RUNTIME-WORKFLOW-HANDOFF-INCLUSION"
+  ],
+  "implementation_paths": [
+    "services/api/server.js",
+    "scripts/cp3/dashboard-workflow-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs",
+    "package.json",
+    "test/control-plane.test.js",
+    "test/cp3-gateway.test.js"
+  ],
+  "developer_test_commands": [
+    "HEXSHIELD_DASHBOARD_FIXTURE=true npm run cp3:dashboard-workflow-smoke",
+    "npm run cp3:dashboard-workflow-smoke",
+    "node --test test/control-plane.test.js",
+    "node --test test/cp3-gateway.test.js",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke",
+    "npm test",
+    "npm run lint",
+    "npm run fmt",
+    "npm run build",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "retired DNS product-name scan",
+    "git diff --check"
+  ],
+  "developer_test_results": [
+    "PASS: fixture dashboard workflow smoke returned TEST_FIXTURE_ONLY, dashboard_status 200, contains_fixture_evidence true, contains_live_hexdns_evidence false, qa_full_claimed false, and all workflow checks true.",
+    "PASS: fixture workflow evidence covered manual DNS instructions, DNS verification failure, certificate failure, gateway NACK, backend identity failure, OPA failure, session expiry, device revocation, and recovery flow labels.",
+    "PASS: runtime dashboard workflow smoke returned LIVE_OR_DOCKER_RUNTIME, dashboard_status 200, contains_fixture_evidence false, contains_live_hexdns_evidence false, qa_full_claimed false, and all workflow checks true.",
+    "PASS: CP3 aggregate public-interface harness passed with dashboard_operator_workflow after dashboard_accessibility and before backend negative/runtime outage checks.",
+    "PASS: npm test passed with 232 tests; lint, format, build, secret scan, tracker validation, retired-name scan, and git diff --check passed."
+  ],
+  "runtime_evidence": {
+    "dashboard_status": 200,
+    "mode": "LIVE_OR_DOCKER_RUNTIME",
+    "classification": "RUNTIME_DASHBOARD_WORKFLOW_SMOKE",
+    "contains_fixture_evidence": false,
+    "contains_live_hexdns_evidence": false,
+    "checks": {
+      "status_ok": true,
+      "html_content_type": true,
+      "onboarding_section": true,
+      "wizard_steps": true,
+      "workflow_region": true,
+      "workflow_states": true,
+      "manual_dns_wording": true,
+      "persisted_evidence_labels": true,
+      "fixture_failure_coverage": true,
+      "no_status_by_color_only": true,
+      "focus_visible_style": true,
+      "responsive_rule_present": true,
+      "no_secret_markers": true,
+      "no_automated_hexdns_claim": true
+    }
+  },
+  "fixture_evidence": {
+    "mode": "TEST_FIXTURE_ONLY",
+    "classification": "FIXTURE_DASHBOARD_WORKFLOW_SMOKE",
+    "covered_states": [
+      "Application onboarding steps",
+      "manual DNS instructions",
+      "DNS verification failure",
+      "certificate failure",
+      "gateway NACK",
+      "backend identity failure",
+      "OPA failure",
+      "session expiry",
+      "device revocation",
+      "recovery flow"
+    ],
+    "contains_live_hexdns_evidence": false
+  },
+  "security_test_results": [
+    "Dashboard workflow smoke checks for obvious private-key, Authorization, Bearer, raw DNS-01, and password markers in rendered HTML.",
+    "Manual DNS wording remains explicit that DNS was manually applied and independently verified and was not automatically deployed by HexShield.",
+    "Runtime and fixture evidence both report contains_live_hexdns_evidence false.",
+    "No direct PowerDNS, HexDNS database, zone-file write, broad DNS admin, generic HexDNS CRUD, production-ready claim, or QA_FULL claim was added."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "Browser automation was not added as a dependency; this slice verifies the dashboard route with deterministic fixture and Docker runtime HTML workflow smokes.",
+    "The OPA, session, and device failure states are rendered from persisted activation-event style fixture evidence only; CP4 identity/policy implementation remains separate.",
+    "Independent QA/UAT signoff remains pending.",
+    "Live HexDNS DNS-01 and automated application-record evidence remain external gates."
+  ],
+  "required_to_unblock": [
+    "Run full browser workflow automation when a browser tool is available in the repository dependency set or QA environment.",
+    "Implement CP4 identity/policy/session/device systems before treating OPA, session, or device failure workflows as runtime feature evidence.",
+    "Obtain independent QA/UAT signoff before any QA_FULL claim."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated_dns": false,
+    "runtime_html_smoke_called_browser_automation": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

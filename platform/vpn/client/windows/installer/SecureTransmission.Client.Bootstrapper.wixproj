@@ -1,0 +1,24 @@
+<Project Sdk="WixToolset.Sdk/6.0.0">
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <Platform>x64</Platform>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0-dev</ProductVersion>
+    <MsiPackagePath Condition="'$(MsiPackagePath)' == ''">$(MSBuildThisFileDirectory)bin\x64\Release\SecureTransmission.Client.Installer.msi</MsiPackagePath>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);MsiPackagePath=$(MsiPackagePath)</DefineConstants>
+    <EnableUnsignedInstallerBuild Condition="'$(EnableUnsignedInstallerBuild)' == ''">false</EnableUnsignedInstallerBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Bundle.wxs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Bal.wixext" GeneratePathProperty="true" />
+    <WixExtension Include="WixToolset.BootstrapperApplications.wixext">
+      <HintPath>$(PkgWixToolset_Bal_wixext)\wixext6\WixToolset.BootstrapperApplications.wixext.dll</HintPath>
+    </WixExtension>
+  </ItemGroup>
+
+  <Import Project="Signing.targets" />
+</Project>

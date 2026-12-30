@@ -1,0 +1,3388 @@
+openapi: 3.1.0
+info:
+  title: Secure Transmission Control Plane API
+  version: 1.0.0
+  license:
+    name: No public license granted
+    identifier: LicenseRef-Proprietary
+  description: >-
+    Offline registry, authorization, change-control, audit, and signed-configuration API.
+    JSON objects used for Ed25519 signatures are serialized without whitespace, with array
+    order preserved and object keys sorted by raw Unicode/UTF-16 code-unit comparison
+    (a < b; never locale-aware). Signatures cover the UTF-8 bytes of that canonical JSON.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+  - serviceBearer: []
+paths:
+  /health/live:
+    get:
+      summary: Check process liveness
+      security: []
+      operationId: liveness
+      responses:
+        '200': { description: Process is alive, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /health/ready:
+    get:
+      summary: Check service readiness
+      security: []
+      operationId: readiness
+      responses:
+        '200': { description: Database and exact migration checksums are ready, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /metrics:
+    get:
+      summary: Read Prometheus metrics
+      operationId: metrics
+      description: Requires metrics:read.
+      responses:
+        '200': { description: Prometheus metrics, content: { text/plain: { schema: { type: string } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /integrations/capabilities:
+    get:
+      summary: Read HexDNS/HexShield integration capabilities
+      operationId: integrationCapabilities
+      description: Requires integrations:read. Documents supported sources, event classes, polling fallback, and forbidden key-material boundary.
+      responses:
+        '200': { description: Integration capabilities, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /integrations/events:
+    post:
+      summary: Reject generic writes for polling-owned integration sources
+      operationId: createIntegrationEvent
+      description: >-
+        Requires integrations:write, then fails closed with
+        INTEGRATION_INBOUND_SOURCE_POLLING_OWNED for HexDNS and HexShield.
+        Their durable source state may be advanced only by the pinned polling
+        worker; no generic token is treated as a source-bound signature verifier.
+        The provisional HexDNS key.lifecycle event instead returns the specific
+        503 KEY_LIFECYCLE_INTAKE_NOT_COMMISSIONED response and remains non-mutating.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationEventV1' } } } }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /integrations/snapshots/{source}:
+    put:
+      summary: Reject generic snapshots for polling-owned integration sources
+      operationId: upsertIntegrationSnapshot
+      description: >-
+        HexDNS and HexShield snapshots are accepted only by the pinned polling
+        worker. A structurally valid request with a generic integrations:write
+        token fails with INTEGRATION_INBOUND_SOURCE_POLLING_OWNED.
+      parameters: [{ $ref: '#/components/parameters/IntegrationSource' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationSnapshotV1' } } } }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /integrations/sources/{source}/status:
+    get:
+      summary: Read source high-water and reconciliation status
+      operationId: getIntegrationSourceStatus
+      parameters: [{ $ref: '#/components/parameters/IntegrationSource' }]
+      responses:
+        '200': { description: Source status, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationSourceStatusV1' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /integrations/webhook-subscriptions:
+    get:
+      summary: List integration webhook subscriptions
+      operationId: listIntegrationWebhookSubscriptions
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }]
+      responses:
+        '200': { description: Webhook subscription page, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create a draft webhook subscription
+      operationId: createIntegrationWebhookSubscription
+      description: Requires integrations:webhooks:manage.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationWebhookSubscriptionWrite' } } } }
+      responses:
+        '201': { description: Created webhook subscription, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationWebhookSubscriptionV1' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /integrations/webhook-subscriptions/{id}:
+    patch:
+      summary: Update a webhook subscription by optimistic version
+      operationId: updateIntegrationWebhookSubscription
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationWebhookSubscriptionUpdate' } } } }
+      responses:
+        '200': { description: Updated webhook subscription, content: { application/json: { schema: { $ref: '#/components/schemas/IntegrationWebhookSubscriptionV1' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      summary: Delete a webhook subscription
+      operationId: deleteIntegrationWebhookSubscription
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      summary: Authenticate a local user
+      security: []
+      operationId: login
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: 'Session cookie, identity, and CSRF token', content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
+        '401': { description: INVALID_CREDENTIALS or generic MFA_REQUIRED, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/oidc/session:
+    post:
+      summary: Exchange verified OIDC tokens for a broker session
+      security: []
+      operationId: exchangeOidcSession
+      description: >-
+        Enabled only when the OIDC session bridge is explicitly configured.
+        Verifies both compact JWTs against the pinned issuer, audiences, and
+        local JWKS; requires matching UUID subject and approved MFA evidence;
+        when admin-device binding is enabled, administrator identities must
+        also carry an allow-listed administrator-device claim;
+        then returns the same session cookie and CSRF token used by tunnel
+        assertion issuance. Existing session cookies or bearer credentials are
+        rejected as ambiguous.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OidcSessionExchangeRequest' } } } }
+      responses:
+        '200': { description: 'Session cookie, identity, and CSRF token', content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: 'OIDC_TOKEN_REJECTED, OIDC_MFA_REQUIRED, OIDC_SUBJECT_MISMATCH, OIDC_ADMIN_DEVICE_REQUIRED, OIDC_ADMIN_DEVICE_NOT_COMMISSIONED, or inactive identity', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/me:
+    get:
+      summary: Read current principal
+      operationId: currentPrincipal
+      responses:
+        '200': { description: Current principal and csrf_token for sessions, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      summary: End current session
+      operationId: logout
+      security:
+        - sessionCookie: []
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/mfa/setup:
+    post:
+      summary: Start TOTP enrollment
+      operationId: setupMfa
+      security:
+        - sessionCookie: []
+      description: First enrollment only; replacing confirmed MFA requires the audited administrator reset route. Returns one-time QR enrollment data; no standalone raw TOTP secret is returned.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      responses:
+        '200': { description: One-time QR TOTP enrollment data, content: { application/json: { schema: { $ref: '#/components/schemas/MfaSetup' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/mfa/confirm:
+    post:
+      summary: Confirm TOTP enrollment
+      operationId: confirmMfa
+      security:
+        - sessionCookie: []
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MfaCode' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /policy/decide:
+    post:
+      summary: Evaluate application access
+      operationId: decidePolicy
+      description: >-
+        Requires policy:decide. Identity, device, application, and policy state are read
+        from one coherent database snapshot; the exact resource versions used are stored
+        in the same audit transaction. Any missing or mismatched predicate is denied.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyDecisionRequest' } } } }
+      responses:
+        '200': { description: Allow or deny decision, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyDecisionResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /demo/device-access:
+    post:
+      summary: Demo-only exact device and user-scope access control
+      operationId: demoDeviceAccess
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo lab endpoint only. The server returns DEMO_BOOTSTRAP_DISABLED unless
+        DEMO_BOOTSTRAP_ENABLED=true, and production configuration rejects that
+        flag. Requires an MFA-authenticated named administrator browser session
+        with policies:write; service-token and gateway principals are rejected.
+        Supports exact-device grant/revoke/list/check and user-scope switching
+        between ANY_AUTHENTICATED_ON_DEVICE and SELECTED_IDENTITIES for the
+        seeded demo allow policy. Responses include the observed
+        gateway_policy_epoch used as the gateway freshness signal.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceAccessRequest' } } } }
+      responses:
+        '200': { description: Demo access state, policy decision, or applied change, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceAccessResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: DEMO_BOOTSTRAP_DISABLED, DEMO_SESSION_REQUIRED, MFA_REQUIRED, or permission denied, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /demo-onboarding/devices:
+    get:
+      summary: List LAN demo onboarding devices and activation status
+      operationId: listDemoOnboardingDevices
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session. Returns devices imported
+        through the lan-demo onboarding workflow plus narrowly eligible
+        certificate-required inventory-only client records. Control-plane hosts
+        are returned only with an explicit ineligible reason. Activation secrets
+        are never returned by this list operation.
+      responses:
+        '200': { description: Demo onboarding inventory, content: { application/json: { schema: { $ref: '#/components/schemas/DemoOnboardingDeviceList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      summary: Add one LAN computer manually in quarantine
+      operationId: createDemoOnboardingDevice
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. Applies the same hostname, usable-LAN IPv4 address, physical MAC
+        address, and inventory-conflict checks as bulk import, then creates one
+        quarantined lan-demo computer ready for separate approval.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceImportRow' } } } }
+      responses:
+        '201': { description: Manually entered computer created in quarantine, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceRecord' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /demo-onboarding/devices/{id}/adopt:
+    post:
+      summary: Add one eligible inventory-only client to demo onboarding
+      operationId: adoptDemoOnboardingInventoryDevice
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. Preserves the device UUID but requires the submitted hostname,
+        IPv4 address, MAC address, and version to exactly match a unique current
+        inventory record marked certificate-required. The record must be
+        classified as endpoint or client and have no tunnel credential.
+        Control-plane/demo-host records are rejected. A successful transition
+        resets demo admission to quarantined lan-demo state before approval.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoInventoryDeviceAdoptionRequest' } } } }
+      responses:
+        '200': { description: Existing inventory device moved into the onboarding quarantine, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceRecord' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /demo-onboarding/bulk-import:
+    post:
+      summary: Import up to 100 LAN devices into quarantine
+      operationId: bulkImportDemoOnboardingDevices
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. The complete batch is validated before the audited mutation for
+        duplicate hostname, IPv4 address, and MAC address values, conflicts
+        with inventory, and usable-host membership in the configured demo LAN.
+        MAC address is stored only as inventory evidence.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceBulkImportRequest' } } } }
+      responses:
+        '201': { description: Quarantined devices created atomically, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceBulkImportResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /demo-onboarding/devices/{id}/approve:
+    post:
+      summary: Approve one imported device and issue one-time commissioning material
+      operationId: approveDemoOnboardingDevice
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. Activates an imported lan-demo device and issues a hashed,
+        source-IP-bound activation code valid for 24 hours plus a commissioned
+        device bootstrap authorization. Both bearer values are returned only
+        in this response and must not be logged or persisted as plaintext.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      responses:
+        '200': { description: Approved device and one-time activation/commissioning response, content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceApprovalResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /demo-onboarding/devices/{id}/release:
+    post:
+      summary: Generate a new device-bound Windows release record and uninstall key
+      operationId: generateDemoDeviceInstallationRelease
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. Rotates a CSPRNG six-digit uninstall key and returns that key only
+        in this no-store response. Persistence and commissioning JSON contain
+        only a 310000-iteration PBKDF2-HMAC-SHA256 verifier bound to the exact
+        device ID. The commissioning record also binds canonical hostname, MAC,
+        IPv4, and device ID evidence. Any concurrent key rotation fails closed.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      responses:
+        '200':
+          description: Display-once uninstall key and device-specific commissioning build record.
+          headers:
+            Cache-Control: { required: true, schema: { const: 'no-store, max-age=0' } }
+            Pragma: { required: true, schema: { const: no-cache } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/DemoDeviceInstallationReleaseResponse' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /demo-onboarding/devices/{id}/package:
+    put:
+      summary: Register a verified per-device Windows client package
+      operationId: registerDemoClientPackage
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. The relative path must resolve canonically beneath the configured
+        package root to a regular personalized ZIP. The server verifies its sole
+        release manifest and hash-bound binding, uninstall authorization, and
+        release-verification metadata. The request must also declare the outer
+        archive's exact SHA-256 digest and byte size. The server hashes and sizes
+        the opened archive and rejects either mismatch before entering the audit
+        mutation or upserting package metadata; hexadecimal digest input is
+        case-insensitive and persisted in lowercase. Parent traversal and link
+        escape are rejected.
+        Registration must name the exact latest unexpired device release,
+        binding digest, and uninstall-key version. Downloads repeat those checks
+        and reject legacy or stale package rows.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoClientPackageRegistrationRequest' } } } }
+      responses:
+        '200': { description: Registered package metadata, content: { application/json: { schema: { $ref: '#/components/schemas/DemoClientPackage' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /demo-onboarding/generic-package:
+    get:
+      summary: Read the current generic Windows client registration
+      operationId: getDemoGenericClientPackage
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session. Returns registration and
+        integrity metadata for the singleton generic Windows artifact, or a
+        registered=false state. It never returns activation codes, bootstrap
+        authorization, or other onboarding bearer material.
+      responses:
+        '200': { description: Generic Windows package registration status, content: { application/json: { schema: { $ref: '#/components/schemas/DemoGenericClientPackageStatus' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      summary: Register a legacy generic Windows build template
+      operationId: registerDemoGenericClientPackage
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. The supplied path must select the standard MSI inside a
+        versioned generic-pre-enrollment Windows release. The server requires
+        the companion release-v2 manifest, generic build marker, manifest-bound
+        pre-enrollment metadata, exact MSI digest/size, and a matching valid
+        Authenticode evidence record before registration. The manifest,
+        pre-enrollment configuration, and verification evidence must name the
+        same explicit assurance profile; the RA profile also carries one exact
+        verifier key-ID pin. Personalized release
+        manifests and release metadata containing device or bootstrap material
+        are rejected. Activation codes and bootstrap authorization are never
+        accepted, embedded, persisted, or logged as artifact metadata.
+        Registration replaces only the prior legacy template slot. This
+        artifact is not eligible for /access/download; every device must have
+        its own registered package.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoGenericClientPackageRegistrationRequest' } } } }
+      responses:
+        '200': { description: Registered singleton generic artifact metadata, content: { application/json: { schema: { $ref: '#/components/schemas/DemoGenericClientPackage' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /demo-onboarding/application-grants:
+    post:
+      summary: Atomically publish one demo application and exact user/device grant
+      operationId: createDemoApplicationGrant
+      security:
+        - sessionCookie: []
+      description: >-
+        Demo mode only and disabled in production. Requires a named
+        MFA-authenticated administrator session, exact browser Origin, and CSRF
+        token. The submitted tuple must exactly match the commissioned
+        single-PC path: restricted-app.campus.internal, VIP 10.80.0.10:9443,
+        and isolated backend 10.81.0.10:8444. Every selected identity must
+        be an active non-administrator user with confirmed TOTP, and every
+        device must be an approved compliant lan-demo device. The published TCP
+        application (created or safely reused) and SELECTED_IDENTITIES allow
+        policy are committed in one audited transaction.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoApplicationGrantRequest' } } } }
+      responses:
+        '201': { description: Published application and exact allow policy, content: { application/json: { schema: { $ref: '#/components/schemas/DemoApplicationGrantResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /access/activate:
+    post:
+      summary: Redeem a device activation code from its approved LAN source
+      operationId: activateDemoDevice
+      security: []
+      description: >-
+        Demo mode only and disabled in production. Available only from a usable
+        host in the configured demo LAN. Atomically redeems an unexpired,
+        unrevoked, unused activation code whose approved source IP equals the
+        request source. On success sets the HttpOnly SameSite=Strict
+        st_onboarding cookie for /api/v1; the cookie is also bound to that
+        source IP and expires after one hour.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoActivationRequest' } } } }
+      responses:
+        '200': { description: Activated onboarding session, headers: { Set-Cookie: { schema: { type: string }, description: HttpOnly st_onboarding cookie. } }, content: { application/json: { schema: { $ref: '#/components/schemas/DemoActivationResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /access/client-commissioning:
+    post:
+      summary: Exchange the approved device activation for one client commissioning bearer
+      operationId: exchangeDemoClientCommissioning
+      security: []
+      description: >-
+        Demo mode only and disabled in production. The generic Windows client
+        submits the same high-entropy activation code from the same approved
+        LAN source after the browser onboarding session has completed password
+        and TOTP signup. The database atomically records this distinct second
+        purpose and advances onboarding to completed, so the exchange cannot
+        be replayed. The returned 10-minute bootstrap authorization is bound to
+        the activation's server-derived device id, is independently single-use
+        at certificate enrollment, is never stored in plaintext, and is
+        returned with no-store headers.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoActivationRequest' } } } }
+      responses:
+        '200': { description: One-time device-bound client commissioning authorization, content: { application/json: { schema: { $ref: '#/components/schemas/DemoClientCommissioningResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /access/signup:
+    post:
+      summary: Create a non-administrator user for an activated device
+      operationId: signupDemoUser
+      security:
+        - onboardingCookie: []
+      description: >-
+        Requires an activated, unexpired st_onboarding session presented from
+        the source IP that redeemed it. Creates an active user with no roles,
+        a minimum 15-character password, and pending encrypted TOTP enrollment;
+        then advances the one-way onboarding state. Duplicate usernames fail
+        without advancing the session.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoSignupRequest' } } } }
+      responses:
+        '200': { description: Public identity and one-time TOTP enrollment data, content: { application/json: { schema: { $ref: '#/components/schemas/DemoSignupResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /access/totp/confirm:
+    post:
+      summary: Confirm signup TOTP and create the user session
+      operationId: confirmDemoTotp
+      security:
+        - onboardingCookie: []
+      description: >-
+        Requires the source-bound onboarding session in signup_mfa_pending
+        state. A valid unused six-digit TOTP step confirms enrollment, advances
+        the onboarding session to authenticated, and sets an MFA-authenticated
+        HttpOnly st_session cookie. Invalid or replayed TOTP is rejected.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoTotpConfirmRequest' } } } }
+      responses:
+        '200': { description: Signed-in user state, headers: { Set-Cookie: { schema: { type: string }, description: HttpOnly st_session cookie for /api/v1. } }, content: { application/json: { schema: { $ref: '#/components/schemas/DemoSignedInResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /access/signin:
+    post:
+      summary: Sign in a named user on an approved demo device
+      operationId: signinDemoUser
+      security:
+        - onboardingCookie: []
+        - portalDeviceCookie: []
+        - deviceMutualTLS: []
+      description: >-
+        Demo mode only and disabled in production. Device context is resolved
+        from a source-bound onboarding cookie, a redeemed short-lived portal
+        device cookie, or the enrolled device certificate. Valid user password
+        and an unused confirmed TOTP step are mandatory. The returned session
+        is bound to the resolved device, lasts no more than 10 minutes, and is
+        set as an HttpOnly st_session cookie. force_credentials is audited but
+        does not weaken credential verification.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoSigninRequest' } } } }
+      responses:
+        '200': { description: Signed-in user state, headers: { Set-Cookie: { schema: { type: string }, description: HttpOnly st_session cookie for /api/v1. } }, content: { application/json: { schema: { $ref: '#/components/schemas/DemoSignedInResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /access/download:
+    get:
+      summary: Download the verified package for this exact device
+      operationId: downloadDemoClient
+      security:
+        - sessionCookie: []
+          onboardingCookie: []
+        - sessionCookie: []
+          portalDeviceCookie: []
+        - sessionCookie: []
+          deviceMutualTLS: []
+      description: >-
+        Requires a non-administrator password-plus-TOTP user session bound to
+        the same approved device context that completed signup or signin. A
+        registered package for that exact device is mandatory; a generic or
+        another device's package is never selected as a fallback. Before
+        streaming the package from a pinned open file handle, the server
+        rechecks its canonical path, regular-file type, bounded size, filename,
+        and SHA-256 digest. The response is private and non-cacheable.
+      responses:
+        '200':
+          description: Verified package registered for the exact enrolled device
+          headers:
+            Content-Disposition: { required: true, schema: { type: string } }
+            Content-Length: { required: true, schema: { type: integer, minimum: 1, maximum: 268435456 } }
+            Cache-Control: { schema: { type: string, const: 'private, no-store, max-age=0' }, description: Prevents browser and intermediary caching of personalized commissioning packages. }
+            Pragma: { schema: { type: string, const: no-cache } }
+            X-Content-SHA256: { required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+            X-Client-Package-Scope: { required: true, schema: { const: device }, description: Confirms that only the exact device package was selected. }
+          content:
+            application/zip: { schema: { type: string, format: binary } }
+            application/octet-stream: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /client/portal-launch:
+    post:
+      summary: Issue a one-time browser portal-launch token for the enrolled device
+      operationId: issueClientPortalLaunch
+      security:
+        - deviceMutualTLS: []
+      description: >-
+        Exposed only on the dedicated mTLS broker listener. Derives the active
+        approved lan-demo device from its enrolled certificate and stores only
+        a hash of the five-minute one-time token. The token is returned in the
+        URI fragment so it is not sent in an HTTP request until the access page
+        explicitly redeems it.
+      responses:
+        '200': { description: One-time portal launch URI, content: { application/json: { schema: { $ref: '#/components/schemas/DemoPortalLaunchIssueResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /access/portal-launch:
+    post:
+      summary: Redeem a one-time client portal-launch token
+      operationId: redeemClientPortalLaunch
+      security: []
+      description: >-
+        Atomically consumes an unexpired, unused portal-launch token and rotates
+        it to a distinct random server-side portal session token. On success
+        sets that fresh value in the HttpOnly SameSite=Strict st_portal_device
+        cookie for /api/v1; the submitted bearer is never reused as a cookie.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DemoPortalLaunchRedeemRequest' } } } }
+      responses:
+        '200': { description: Portal device context accepted, headers: { Set-Cookie: { schema: { type: string }, description: HttpOnly st_portal_device cookie. } }, content: { application/json: { schema: { $ref: '#/components/schemas/DemoPortalLaunchRedeemResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /client/session/signout:
+    post:
+      summary: Revoke the client authentication session for this enrolled device
+      operationId: signoutClientSession
+      security:
+        - deviceMutualTLS: []
+          oidcAccessBearer: []
+      description: >-
+        Exposed only on the dedicated mTLS broker listener. Requires an active
+        demo OIDC bearer whose recorded device_id exactly matches the device
+        derived from the presented certificate and which has an associated
+        client session. Atomically revokes the client session, provider browser
+        session, and access token, clears the server session cookie, and returns
+        the forced-signin portal URI. The tunnel/firewall consumers react to
+        the resulting session revocation events.
+      responses:
+        '200': { description: Client authentication revoked, content: { application/json: { schema: { $ref: '#/components/schemas/DemoClientSignoutResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /oidc/.well-known/openid-configuration:
+    get:
+      summary: Read demo OIDC provider discovery metadata
+      operationId: getDemoOidcDiscovery
+      security: []
+      description: Available only when demo mode and the local OIDC provider are configured; it is disabled automatically in production.
+      responses:
+        '200': { description: Demo OIDC discovery document, content: { application/json: { schema: { $ref: '#/components/schemas/DemoOidcDiscovery' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /oidc/jwks:
+    get:
+      summary: Read the demo OIDC EdDSA public signing key
+      operationId: getDemoOidcJwks
+      security: []
+      description: Returns only the configured public Ed25519 JWK and is disabled automatically outside active non-production demo mode.
+      responses:
+        '200': { description: JSON Web Key Set, content: { application/json: { schema: { $ref: '#/components/schemas/DemoOidcJwks' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /oidc/authorize:
+    get:
+      summary: Run demo OIDC Authorization Code with PKCE authorization
+      operationId: authorizeDemoOidc
+      security: []
+      description: >-
+        Interactive demo provider endpoint. Accepts only the configured public
+        client, an exactly registered redirect URI, openid/profile scopes, and
+        S256 PKCE. Successful code issuance additionally requires a current
+        password-plus-TOTP session and approved device context. Otherwise it
+        redirects to /access/ with a base64url continuation. prompt=login or
+        select_account is resumed only with a two-minute HMAC-bound st_reauth
+        value generated by this server and authentication performed after its
+        issuance; callers must not construct st_reauth. Authorization codes are
+        hashed, single use, bound to client/redirect/challenge/device, and valid
+        for 60 seconds.
+      parameters:
+        - { name: response_type, in: query, required: true, schema: { const: code } }
+        - { name: client_id, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }
+        - { name: redirect_uri, in: query, required: true, schema: { type: string, minLength: 12, maxLength: 2048 } }
+        - { name: scope, in: query, required: true, schema: { type: string, minLength: 6, maxLength: 200 } }
+        - { name: state, in: query, required: true, schema: { type: string, minLength: 16, maxLength: 512, pattern: '^[A-Za-z0-9._~-]+$' } }
+        - { name: nonce, in: query, required: true, schema: { type: string, minLength: 16, maxLength: 256, pattern: '^[A-Za-z0-9._~-]+$' } }
+        - { name: code_challenge, in: query, required: true, schema: { type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$' } }
+        - { name: code_challenge_method, in: query, required: true, schema: { const: S256 } }
+        - { name: prompt, in: query, required: false, schema: { enum: [login, select_account] } }
+        - { name: st_reauth, in: query, required: false, description: Server-generated integrity proof used only in a forced-reauthentication continuation., schema: { type: string, minLength: 71, maxLength: 71, pattern: '^\d{13}\.\d{13}\.[A-Za-z0-9_-]{43}$' } }
+      responses:
+        '303':
+          description: Redirect to the exact registered client callback with code and state, or to /access/ for credential and TOTP entry.
+          headers: { Location: { required: true, schema: { type: string } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /oidc/token:
+    post:
+      summary: Exchange a single-use demo authorization code using S256 PKCE
+      operationId: exchangeDemoOidcCode
+      security: []
+      description: >-
+        Public-client token endpoint. Requires the exact configured client and
+        redirect URI plus the PKCE verifier bound to an unexpired, unused
+        60-second code. Returns EdDSA access and ID tokens with a maximum
+        10-minute lifetime, capped by the provider session's original TOTP
+        authentication time, and bound to the identity, authentication epoch,
+        password/TOTP methods, and enrolled device. No refresh token is issued.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/DemoOidcTokenRequest' } }
+          application/x-www-form-urlencoded: { schema: { $ref: '#/components/schemas/DemoOidcTokenRequest' } }
+      responses:
+        '200':
+          description: MFA-age-capped access and ID tokens; no refresh token.
+          headers:
+            Cache-Control: { required: true, schema: { const: no-store } }
+            Pragma: { required: true, schema: { const: no-cache } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/DemoOidcTokenResponse' } } }
+        '400': { description: invalid_grant or request validation failure, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /oidc/end-session:
+    get:
+      summary: End the current demo OIDC browser session
+      operationId: endDemoOidcSession
+      security: []
+      description: >-
+        If a valid browser session cookie is present, revokes that provider
+        session in an audited transaction. Missing or invalid authentication is
+        tolerated. Always redirects to /access/?prompt=login. Disabled when the
+        demo provider is not active or in production.
+      responses:
+        '303': { description: Redirect to the access page for forced credential entry, headers: { Location: { required: true, schema: { const: '/access/?prompt=login' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /pqc-evidence/latest:
+    get:
+      summary: Read the latest verified hybrid-PQC capability summary
+      operationId: getLatestPqcEvidence
+      security: []
+      description: >-
+        Read-only public presentation summary. The verified state is true only
+        while the latest independently verified, hash-bound evidence is fresh
+        and exactly records X25519 plus ML-KEM-768, AES-256-GCM traffic, rekey,
+        and classical-only downgrade rejection. The response never exposes the
+        signed raw evidence or secret/key material.
+      responses:
+        '200': { description: PQC-grade architecture capability summary, content: { application/json: { schema: { $ref: '#/components/schemas/PqcCapabilitySummary' } } } }
+  /tunnel/assertions:
+    post:
+      summary: Issue a tunnel assertion
+      operationId: issueTunnelAssertion
+      security:
+        - sessionCookie: []
+          deviceMutualTLS: []
+      description: >-
+        Issues a maximum-two-minute assertion bound to the current MFA user
+        session, current auth epoch, verified mTLS device certificate, one exact
+        registered and currently authorized application, tunnel instance,
+        client nonce, approved gateway, source zone, latest signed policy
+        generation, one exact protected IPv4 selector, and the exact
+        gateway-reachable protected DNS relay. The client must reject the
+        assertion unless both infrastructure bindings exactly match its local
+        commissioned fail-closed policy. Production GA returns an `stv2.`
+        SignedEnvelopeV2 token carrying dual Ed25519 and ML-DSA-65 signatures.
+        Ed25519 JWT assertions exist only for the controlled migration window
+        and are rejected in GA acceptance mode. This endpoint exists only when
+        the tunnel broker is explicitly enabled and is exposed only through the
+        dedicated broker SNI, where NGINX validates the device certificate and
+        CRL status.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelAssertionIssue' } } } }
+      responses:
+        '200': { description: One-use assertion; the assertion value is sensitive and is returned only to the client service., content: { application/json: { schema: { $ref: '#/components/schemas/TunnelAssertionIssued' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /tunnel/endpoints:
+    get:
+      summary: Discover currently accepting VPN gateway endpoints
+      operationId: discoverTunnelGatewayEndpoints
+      security:
+        - sessionCookie: []
+          deviceMutualTLS: []
+      description: >-
+        Requires a current MFA user session and an active, compliant,
+        certificate-valid enrolled device. Returns only independently addressed gateways whose
+        authenticated readiness lease is current, administrator state is
+        active, capacity remains, and reported firewall generation exactly
+        matches the applied policy generation. A fresh assertion must then be
+        requested for the selected gateway_id.
+      responses:
+        '200': { description: Health-ordered exact gateway endpoints, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelGatewayEndpointList' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /tunnel/gateways/heartbeat:
+    post:
+      summary: Publish authenticated gateway readiness
+      operationId: heartbeatTunnelGateway
+      security:
+        - serviceBearer: []
+          gatewayMutualTLS: []
+      description: >-
+        Gateway- and mTLS-certificate-bound tunnel:heartbeat credential only.
+        The server atomically revalidates the gateway token and issues a short
+        durable readiness lease capped at that token's expiry. A gateway cannot
+        advertise acceptance unless its exact policy generation is confirmed
+        applied by the firewall and capacity remains. A newly observed gateway
+        remains administrator-disabled even after a valid first heartbeat.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelGatewayHeartbeat' } } } }
+      responses:
+        '200': { description: Effective desired state and readiness lease, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelGatewayHeartbeatResult' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: Unsafe readiness or generation report, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /tunnel/gateways:
+    get:
+      summary: List configured gateway endpoints and runtime state
+      operationId: listTunnelGateways
+      security:
+        - sessionCookie: []
+      description: Named administrator with tunnel:gateways:read.
+      responses:
+        '200': { description: Configured endpoint and current durable runtime state, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { type: object } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /tunnel/gateways/{gateway_id}:
+    patch:
+      summary: Activate, drain, or disable one gateway
+      operationId: setTunnelGatewayDesiredState
+      security:
+        - sessionCookie: []
+      description: >-
+        Named administrator with tunnel:gateways:write. Optimistic concurrency
+        protects control state. Draining blocks new assertions while allowing
+        existing sessions to finish; disabling also terminates active sessions
+        and emits durable revocation events. Activating a newly observed,
+        drained, or disabled gateway invalidates any earlier readiness lease;
+        endpoint discovery requires a later authenticated heartbeat.
+      parameters:
+        - { name: gateway_id, in: path, required: true, schema: { type: string, minLength: 3, maxLength: 100 } }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelGatewayDesiredState' } } } }
+      responses:
+        '200': { description: Updated gateway control state, content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tunnel/assertions/redeem:
+    post:
+      summary: Redeem a tunnel assertion
+      operationId: redeemTunnelAssertion
+      security:
+        - serviceBearer: []
+          gatewayMutualTLS: []
+      description: >-
+        Requires the explicit tunnel:redeem service-token permission. Verifies
+        the signed assertion and exact gateway/device/application/certificate/tunnel/nonce
+        binding, rejects legacy JWT assertions in GA acceptance mode, requires
+        that the service credential is bound to that gateway,
+        and requires the same commissioned gateway mTLS leaf certificate whose
+        SHA-256 thumbprint is bound to the service credential,
+        validates the assigned IP against that gateway's exclusive pool, then
+        atomically marks the assertion used and creates the authoritative live
+        tunnel-session tuple while rechecking current security state.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelAssertionRedeem' } } } }
+      responses:
+        '200': { description: Verified tunnel-session identity facts., content: { application/json: { schema: { $ref: '#/components/schemas/TunnelAssertionRedemption' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: Gateway binding or tunnel IP is invalid, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /tunnel/sessions:
+    get:
+      summary: List tunnel sessions
+      operationId: listTunnelSessions
+      security:
+        - sessionCookie: []
+      description: Named administrator with tunnel:sessions:read; never available to an unbound service credential.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: status, in: query, schema: { enum: [active, terminated, expired] } }
+        - { name: gateway_id, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Authoritative tunnel session page, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelSessionPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /tunnel/sessions/{id}/heartbeat:
+    post:
+      summary: Refresh a tunnel session lease
+      operationId: heartbeatTunnelSession
+      security:
+        - serviceBearer: []
+          gatewayMutualTLS: []
+      description: Gateway- and mTLS-certificate-bound tunnel:heartbeat credential only. Extends the short liveness lease but never the eight-hour authorization maximum.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Refreshed live session, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelSessionGatewayView' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tunnel/sessions/{id}:
+    delete:
+      summary: Terminate a tunnel session as its gateway
+      operationId: terminateTunnelSessionByGateway
+      security:
+        - serviceBearer: []
+          gatewayMutualTLS: []
+      description: Gateway- and mTLS-certificate-bound tunnel:terminate credential only. A durable revocation event is created atomically.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelGatewayTerminate' } } } }
+      responses:
+        '200': { description: Terminated session, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelSessionGatewayView' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tunnel/sessions/{id}/terminate:
+    post:
+      summary: Terminate a tunnel session as an administrator
+      operationId: terminateTunnelSessionByAdministrator
+      security:
+        - sessionCookie: []
+      description: Fresh MFA administrator session with tunnel:sessions:terminate. A durable gateway revocation event is created atomically.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/Origin' }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelAdminTerminate' } } } }
+      responses:
+        '200': { description: Terminated session, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelSessionGatewayView' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tunnel/revocations:
+    get:
+      summary: List gateway tunnel revocations
+      operationId: listTunnelRevocations
+      security:
+        - serviceBearer: []
+          gatewayMutualTLS: []
+      description: Gateway- and mTLS-certificate-bound tunnel:events credential only. Returns that gateway's durable, monotonic session-kill events.
+      parameters:
+        - { name: after_sequence, in: query, schema: { type: integer, minimum: 0, maximum: 9007199254740991, default: 0 } }
+        - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 250 } }
+      responses:
+        '200': { description: Revocation events and next cursor, content: { application/json: { schema: { $ref: '#/components/schemas/TunnelRevocationPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /tunnel/gateway-policy:
+    get:
+      summary: Fetch a signed gateway firewall policy
+      operationId: getGatewayFirewallPolicy
+      security:
+        - serviceBearer: []
+          gatewayMutualTLS: []
+      parameters:
+        - { $ref: '#/components/parameters/GatewayPolicyIfNoneMatch' }
+      description: >-
+        Gateway- and mTLS-certificate-bound tunnel:policy credential only.
+        Produces or reuses a
+        context-separated Ed25519-signed full snapshot of exact
+        (tunnel IP, application VIP, protocol, port) tuples derived from
+        authoritative active sessions, each application's explicit frontend
+        listener, and current deny-overrides-allow policy. A missing,
+        unpublished, or malformed bound application produces no tuple for that
+        session and is never replaced by another application the device can use.
+        Empty tuples are an enforceable default-deny snapshot. The consumer
+        must persist and enforce the strictly monotonic generation high-water
+        mark and reject expiry, replay, wrong gateway, or wrong key.
+      responses:
+        '200':
+          description: Exact firewall-reconciler envelope; response headers include generation and expiry.
+          headers:
+            ETag: { schema: { type: string, pattern: '^"st-gateway-policy-[1-9][0-9]*"$' } }
+            Cache-Control: { schema: { const: 'private, no-cache, must-revalidate' } }
+            X-ST-Policy-Generation: { schema: { type: integer, minimum: 1 } }
+            X-ST-Policy-Expires-At: { schema: { type: string, format: date-time } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/GatewayPolicyEnvelope' } } }
+        '304':
+          description: The retained strong ETag still names the current signed generation; no envelope body is retransmitted.
+          headers:
+            ETag: { schema: { type: string, pattern: '^"st-gateway-policy-[1-9][0-9]*"$' } }
+            Cache-Control: { schema: { const: 'private, no-cache, must-revalidate' } }
+            X-ST-Policy-Generation: { schema: { type: integer, minimum: 1 } }
+            X-ST-Policy-Expires-At: { schema: { type: string, format: date-time } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /applications/{id}/artifacts:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: List application artifacts
+      operationId: listArtifacts
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }]
+      responses:
+        '200': { description: Signed artifact page, content: { application/json: { schema: { $ref: '#/components/schemas/ArtifactPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      summary: Generate an application artifact
+      operationId: generateArtifact
+      description: >-
+        Requires artifacts:generate. Creates a manifest-v4 artifact with a globally
+        monotonic generation, finite one-hour apply window, exact application and policy
+        revisions, and an enforceable review, active, or disabled state. Production GA
+        uses SignedEnvelopeV2 with dual Ed25519 and ML-DSA-65 signatures; Ed25519-only
+        artifacts are accepted only during the controlled migration window. Suspended and
+        retired applications emit a higher-generation disable tombstone. Artifact creation
+        and its audit event commit atomically. Consumers must use the supplied verifier
+        and persist a per-application generation high-water mark.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      responses:
+        '201': { description: Signed application bundle, content: { application/json: { schema: { $ref: '#/components/schemas/Artifact' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /artifacts/signing-key:
+    get:
+      summary: Read the artifact signing key
+      operationId: artifactSigningKey
+      responses:
+        '200':
+          description: Verification key material identifiers for the configured release-artifact signing mode.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    additionalProperties: false
+                    required: [algorithm, key_id, public_key_pem]
+                    properties:
+                      algorithm: { const: Ed25519 }
+                      key_id: { type: string }
+                      public_key_pem: { type: string }
+                  - type: object
+                    additionalProperties: false
+                    required: [algorithm, ed25519_key_id, ed25519_public_key_pem, ml_dsa65_key_id]
+                    properties:
+                      algorithm: { const: SignedEnvelopeV2 }
+                      ed25519_key_id: { type: string }
+                      ed25519_public_key_pem: { type: string }
+                      ml_dsa65_key_id: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /audit-events:
+    get:
+      summary: List audit events
+      operationId: listAuditEvents
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }, { name: search, in: query, schema: { type: string, minLength: 1, maxLength: 100 } }, { name: actor_id, in: query, schema: { type: string } }, { name: action, in: query, schema: { type: string } }, { name: resource_type, in: query, schema: { type: string } }]
+      responses:
+        '200': { description: Audit page, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /audit-events/verify:
+    get:
+      summary: Verify the audit chain
+      operationId: verifyAuditChain
+      description: Rate-limited full HMAC-chain verification in bounded database batches.
+      responses:
+        '200': { description: Verification result, content: { application/json: { schema: { $ref: '#/components/schemas/AuditVerification' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /audit-events/export:
+    get:
+      summary: Export a verified audit snapshot
+      operationId: exportAuditEvents
+      description: >-
+        Requires audit:read. Under one repeatable-read audited snapshot, verifies
+        the complete HMAC ledger, applies the optional filters, and exports at
+        most 10,000 events and 64 MiB of serialized NDJSON in ascending sequence
+        order. The first NDJSON record is a manifest carrying the verification
+        result; later records are audit events. Both limits are enforced before
+        the success audit commits. The audit.export event is committed atomically after the snapshot
+        and therefore appears in the next export. A missing or invalid chain
+        blocks the download. Consumers must independently compare X-Content-SHA256
+        or Content-Digest before retaining the file.
+      parameters:
+        - { name: actor_id, in: query, schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: action, in: query, schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: resource_type, in: query, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: search, in: query, schema: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        '200':
+          description: Integrity-verified manifest plus audit events as NDJSON.
+          headers:
+            X-Content-SHA256: { required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+            Content-Digest: { required: true, schema: { type: string } }
+            Content-Disposition: { schema: { type: string } }
+            Content-Length: { required: true, schema: { type: integer, minimum: 1, maximum: 67108864 } }
+          content:
+            application/x-ndjson:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { description: The filtered export exceeds the 10,000-event or 64 MiB serialized-byte limit. Narrow the filters. }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /change-requests/{id}/transition:
+    post:
+      summary: Transition a change request
+      operationId: transitionChangeRequest
+      security:
+        - sessionCookie: []
+      description: >-
+        Requires a fresh MFA named privileged user session. Performs only workflow
+        submission or independent approval/rejection. Applied and rolled_back are
+        operation-owned terminal states and cannot be set through this route.
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeTransition' } } } }
+      responses:
+        '200': { description: Updated change request, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /identities:
+    get:
+      summary: List identities
+      operationId: listIdentities
+      responses:
+        '200': { description: Identity page, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create an identity
+      operationId: createIdentity
+      security:
+        - sessionCookie: []
+      description: >-
+        Requires a fresh MFA existing admin session. For the replaceable
+        local-identity test fixture, provision_totp=true performs one-time MFA enrollment by
+        atomically provisioning TOTP and returning a
+        one-time Google Authenticator-compatible QR data URI. Production deployments
+        normally delegate this lifecycle to the authoritative IdP.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IdentityWrite' } } } }
+      responses:
+        '201': { description: Created identity and optional one-time TOTP enrollment data, content: { application/json: { schema: { $ref: '#/components/schemas/IdentityCreateResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /devices:
+    get:
+      summary: List devices
+      operationId: listDevices
+      responses:
+        '200': { description: Device page, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Register a device
+      operationId: createDevice
+      description: Fresh MFA named privileged user session only; production enrollment still uses the CSR/attestation certificate lifecycle API rather than PFX material.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceWrite' } } } }
+      responses:
+        '201': { description: Created device }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /applications:
+    get:
+      summary: List applications
+      operationId: listApplications
+      responses:
+        '200': { description: Application page; each item includes the persisted listener_protocol and listener_port., content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create an application
+      operationId: createApplication
+      description: >-
+        Requires a fresh MFA named privileged user session. Creates a draft
+        application. listener_protocol/listener_port default to
+        tcp/443 only for backwards compatibility; reads always return the
+        explicit persisted values. Application VIPs are IPv4 in this release.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationWrite' } } } }
+      responses:
+        '201': { description: Draft application with an explicit frontend listener, content: { application/json: { schema: { $ref: '#/components/schemas/Application' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /client/applications:
+    get:
+      summary: List applications authorized for the current VPN user context
+      operationId: listClientApplications
+      security:
+        - sessionCookie: []
+          deviceMutualTLS: []
+      description: >-
+        Requires an MFA-authenticated user session and the enrolled device
+        certificate on the dedicated mTLS broker listener. The server derives
+        device identity exclusively from that certificate, requires the user
+        session to be bound to the same device when demo OIDC is enabled, runs
+        the complete policy evaluator, and returns only allowed published
+        applications. The catalog also carries pqcCapability using the
+        PqcCapabilitySummary contract so the client can display the current
+        independently verified global capability separately from exact live
+        connection telemetry. An application is reported available only when a
+        configured gateway has a live accepting lease and equal positive policy
+        and firewall generations; those runtime generations populate the
+        binding. If the caller has authorized applications but no gateway meets
+        that gate, the route fails with 503 NO_HEALTHY_GATEWAY. A caller-supplied
+        device_id is rejected rather than trusted as device context.
+      parameters:
+        - name: device_id
+          in: query
+          required: false
+          deprecated: true
+          description: Must be omitted. Any supplied value is rejected with CALLER_DEVICE_CONTEXT_REJECTED.
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Client application catalog, content: { application/json: { schema: { $ref: '#/components/schemas/ClientApplicationCatalogV1' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /application-access-bindings/{id}:
+    get:
+      summary: Read one application access binding
+      operationId: getApplicationAccessBinding
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { description: Application access binding, content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationAccessBindingV1' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /policies:
+    get:
+      summary: List policies
+      operationId: listPolicies
+      responses:
+        '200': { description: Policy page, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create a policy
+      operationId: createPolicy
+      description: >-
+        Fresh MFA named privileged user session only. A policy may be added to
+        any application lifecycle state. Published or suspended applications
+        require change_request_id referencing an independently approved,
+        in-window application change whose proposed_change is exactly
+        {expected_version: <current application version>, create_policy: <the
+        complete policy request excluding change_request_id>}. Approval
+        consumption and policy creation are one audited transaction.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyWrite' } } } }
+      responses: { '201': { description: Created policy }, '409': { $ref: '#/components/responses/Conflict' } }
+  /change-requests:
+    get:
+      summary: List change requests
+      operationId: listChangeRequests
+      responses:
+        '200': { description: Change-request page, content: { application/json: { schema: { $ref: '#/components/schemas/Page' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create a change request
+      operationId: createChangeRequest
+      security:
+        - sessionCookie: []
+      description: >-
+        Fresh MFA named privileged user session only. Inventory and trust-state
+        edits are supported, but an enrolled certificate's serial, validity,
+        and lifecycle state are immutable here; use the certificate renewal or
+        revocation endpoint.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeRequestWrite' } } } }
+      responses:
+        '201': { description: Draft change request }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /service-tokens:
+    get:
+      summary: List service tokens
+      operationId: listServiceTokens
+      security:
+        - sessionCookie: []
+      description: Named admin session only.
+      responses:
+        '200': { description: Token metadata page }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      summary: Create a service token
+      operationId: createServiceToken
+      security:
+        - sessionCookie: []
+      description: Named admin session only; raw token is returned once. Expiry is mandatory, must be in the future, and cannot exceed 365 days.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceTokenWrite' } } } }
+      responses:
+        '200': { description: Token metadata plus one-time token }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /service-tokens/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      summary: Revoke a service token
+      operationId: revokeServiceToken
+      security:
+        - sessionCookie: []
+      description: Named admin session only; revokes an active service token and records the action atomically in the audit chain.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /identities/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Read an identity
+      operationId: getIdentity
+      responses:
+        '200': { description: Identity }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Update an identity
+      operationId: updateIdentity
+      security:
+        - sessionCookie: []
+      description: >-
+        Full privilege-sensitive update requires a fresh MFA named administrator
+        session and expected_version. Supplying password rotates the local test password and
+        revokes that identity's active sessions; production password lifecycle is
+        expected to live in the authoritative IdP.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/IdentityPatch' } } } }
+      responses:
+        '200': { description: Updated identity }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /devices/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Read a device
+      operationId: getDevice
+      responses:
+        '200': { description: Device }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Update a device
+      operationId: updateDevice
+      description: Fresh MFA named privileged user session only.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DevicePatch' } } } }
+      responses:
+        '200': { description: Updated device }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /devices/{id}/tunnel-credential:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      summary: Register a device tunnel credential
+      operationId: upsertDeviceTunnelCredential
+      security:
+        - sessionCookie: []
+      description: >-
+        Fresh MFA administrator session only. Performs initial commissioning
+        of one active SHA-256 thumbprint for a TPM-backed device tunnel
+        certificate and records its immutable certificate generation. Once a
+        credential exists, renewal or revocation must use the certificate
+        lifecycle endpoints. No private key or PFX is accepted by this API.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceTunnelCredentialWrite' } } } }
+      responses:
+        '200': { description: Current public credential metadata. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /devices/{id}/revoke:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      summary: Revoke a device security credential
+      operationId: revokeDeviceSecurityCredential
+      security:
+        - sessionCookie: []
+      description: >-
+        Requires devices:write, a named administrator session with fresh MFA,
+        exact browser Origin, and CSRF token. Atomically revokes the active
+        tunnel credential and registry certificate, which is the device CA CRL
+        source. A revoked device must be re-enrolled; this operation never
+        changes a revoked certificate back to valid.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceSecurityRevocationRequest' } } } }
+      responses:
+        '200': { description: Device security credential revoked atomically, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceSecurityRevocationResult' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /devices/{id}/posture/check-ins:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Read the certificate-bound posture generation cursor
+      operationId: getDevicePostureCheckInState
+      security:
+        - deviceMutualTLS: []
+      description: >-
+        Returns only the next accepted generation and the digest of the last
+        nonce to the same active registered mTLS device. A client uses this
+        bounded cursor to reconcile a response-lost POST without generating a
+        second report or silently skipping a generation. It exposes no raw
+        hardware or network identifier and does not make a TPM-quote claim.
+      responses:
+        '200': { description: Current device-bound posture cursor., content: { application/json: { schema: { $ref: '#/components/schemas/DevicePostureCheckInState' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      summary: Submit an authenticated device posture check-in
+      operationId: submitDevicePostureCheckIn
+      security:
+        - deviceMutualTLS: []
+      description: >-
+        The active registered device certificate must be presented directly by
+        mTLS or through the exact trusted certificate-verifying proxy. The URL,
+        payload device_id, payload certificate thumbprint, and registered
+        credential must all identify the same device. Reports use an exact
+        next generation, a one-time nonce, and a bounded observation time.
+        Stored endpoint identifiers are hashes or keyed hashes; raw serials,
+        MAC addresses, IP addresses, TPM keys, and secrets are rejected by the
+        closed schema. A server-issued installation-binding mismatch causes
+        automatic quarantine and the existing device security-state trigger
+        terminates active tunnels. Network-address drift is review-only. mTLS
+        authenticates the reporter but is not a remote TPM quote or a claim of
+        universal hardware identity.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DevicePostureCheckIn' } } } }
+      responses:
+        '201': { description: Posture report, structured findings, automatic action and explicit assurance limitations., content: { application/json: { schema: { $ref: '#/components/schemas/DevicePostureCheckInResult' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /devices/{id}/posture/reports:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: List authenticated posture reports for one device
+      operationId: listDevicePostureReports
+      description: Requires registry:read. Values contain only bounded hashes, booleans, and software versions, never raw hardware or network identifiers.
+      responses:
+        '200': { description: Device posture report page., content: { application/json: { schema: { $ref: '#/components/schemas/DevicePostureReportPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /devices/{id}/posture/findings:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: List posture findings and re-enrollment guidance for one device
+      operationId: listDevicePostureFindings
+      description: Requires registry:read. Use status=open to show findings that still need administrator review.
+      responses:
+        '200': { description: Device posture finding page., content: { application/json: { schema: { $ref: '#/components/schemas/DevicePostureFindingPage' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /devices/{id}/posture/findings/{finding_id}/acknowledge:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: finding_id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Acknowledge review of one posture finding
+      operationId: acknowledgeDevicePostureFinding
+      security:
+        - sessionCookie: []
+      description: >-
+        Requires devices:write and a named administrator session with fresh
+        MFA. Acknowledgement is audited and never changes the device status,
+        posture state, certificate, or tunnel state. Findings marked
+        re_enrollment_required must follow the governed re-enrollment workflow;
+        acknowledgement is not an access override.
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DevicePostureFindingAcknowledgement' } } } }
+      responses:
+        '200': { description: Acknowledged finding with non-override guidance. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /device-certificates/enroll:
+    post:
+      summary: Request device tunnel certificate enrollment
+      operationId: enrollDeviceCertificate
+      security:
+        - bootstrapBearer: []
+      description: >-
+        Intake for TPM-backed Windows client enrollment. The payload accepts
+        only device_id, public CSR DER, and optional public attestation
+        material; PFX passwords, private keys, and unexpected JSON fields are
+        rejected. The hash-bound bootstrap authorization is consumed once in
+        the same transaction as issuance; a device with any prior credential
+        cannot bootstrap again. LAN-demo enrollment must also originate from
+        the device's approved inventory IPv4 address. Until a production CA
+        signer is commissioned this endpoint fails closed with
+        CERTIFICATE_AUTHORITY_NOT_COMMISSIONED. With CA material commissioned,
+        first enrollment requires either the explicit
+        non-production unattested-demo flag or a trusted RA-signed attestation
+        verdict bound to the device id, CSR SHA-256, and CSR public-key SPKI
+        SHA-256.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCertificateEnrollmentRequest' } } } }
+      responses:
+        '200': { description: Issued device certificate chain. Demo-only unattested issuance must never be enabled in production., content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCertificateIssueResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /device-certificates/crl:
+    get:
+      summary: Publish the current device certificate CRL
+      operationId: getDeviceCertificateCrl
+      security: []
+      description: >-
+        Returns a CA-signed DER certificate revocation list containing every
+        revoked or replaced device certificate generation. Renewal cannot
+        erase the old serial. The endpoint is public by design so broker and
+        load-balancer revocation checks can fetch it, but it fails closed until
+        device CA material is commissioned.
+      responses:
+        '200':
+          description: DER-encoded X.509 CRL.
+          headers:
+            X-ST-CRL-This-Update: { schema: { type: string, format: date-time } }
+            X-ST-CRL-Next-Update: { schema: { type: string, format: date-time } }
+            X-ST-CRL-Revoked-Count: { schema: { type: integer, minimum: 0 } }
+          content:
+            application/pkix-crl:
+              schema: { type: string, format: binary }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /device-certificates/renew:
+    post:
+      summary: Request device tunnel certificate renewal
+      operationId: renewDeviceCertificate
+      security:
+        - deviceMutualTLS: []
+      description: >-
+        Intake for renewal with the existing active certificate thumbprint and
+        a fresh public CSR. The presented mTLS device certificate must be the
+        same active certificate identified by current_certificate_thumbprint_sha256.
+        Renewal issuance requires that mTLS proof and, when the RA verifier is
+        commissioned, a fresh RA-signed verdict bound to the rotated CSR. The
+        old generation is atomically marked replaced for CRL publication before
+        the new active generation is committed.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCertificateRenewalRequest' } } } }
+      responses:
+        '200': { description: Replacement device certificate chain after verified mTLS proof matches the current credential thumbprint., content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCertificateIssueResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /device-certificates/revoke:
+    post:
+      summary: Request device tunnel certificate revocation
+      operationId: revokeDeviceCertificate
+      security:
+        - deviceMutualTLS: []
+      description: >-
+        Intake for revocation of an active device credential by thumbprint.
+        The presented mTLS device certificate must be the same active
+        certificate identified by certificate_thumbprint_sha256 before the
+        public credential and its immutable generation are revoked.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DeviceCertificateRevocationRequest' } } } }
+      responses:
+        '204': { description: Certificate credential revoked; response body is empty. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /applications/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Read an application
+      operationId: getApplication
+      responses:
+        '200': { description: Application, content: { application/json: { schema: { $ref: '#/components/schemas/Application' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Update an application
+      operationId: updateApplication
+      description: >-
+        Requires a fresh MFA named privileged user session. Live/publication
+        changes atomically consume
+        an independently approved change_request_id whose exact proposed_change
+        includes expected_version and immutable external approval evidence. A
+        transition to published is rejected unless the same atomic update
+         supplies a complete manifest: IPv4 VIP, explicit valid TCP listener, and
+         at least one backend.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ApplicationPatch' } } } }
+      responses:
+        '200': { description: Updated application, content: { application/json: { schema: { $ref: '#/components/schemas/Application' } } } }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { description: Publication manifest is incomplete or invalid. }
+  /policies/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Read a policy
+      operationId: getPolicy
+      responses:
+        '200': { description: Policy }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Update a policy
+      operationId: updatePolicy
+      description: >-
+        Requires a fresh MFA named privileged user session. For a policy attached
+        to a published or suspended application, the caller must supply
+        change_request_id. The approved change request must be bound
+        to resource_type=policy and this policy ID, contain exactly the submitted patch
+        excluding only change_request_id (therefore including expected_version), carry
+        immutable external approval evidence, and be inside its implementation window.
+        The policy update, parent application version bump, and transition of the change
+        request to applied are atomic.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PolicyPatch' } } } }
+      responses: { '200': { description: Updated policy }, '403': { $ref: '#/components/responses/Forbidden' }, '409': { $ref: '#/components/responses/Conflict' } }
+  /change-requests/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      summary: Read a change request
+      operationId: getChangeRequest
+      responses:
+        '200': { description: Change request }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /identities/{id}/mfa/reset:
+    post:
+      summary: Reset identity MFA
+      operationId: resetIdentityMfa
+      security:
+        - sessionCookie: []
+      description: Named admin session plus current password/TOTP reauthentication; revokes target sessions.
+      parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/CsrfToken' }, { $ref: '#/components/parameters/Origin' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [password, mfa_code], properties: { password: { type: string, minLength: 1, maxLength: 256 }, mfa_code: { type: string, pattern: '^\d{6}$' } } } } } }
+      responses:
+        '200': { description: New one-time QR TOTP enrollment data; no standalone raw secret is returned., content: { application/json: { schema: { $ref: '#/components/schemas/MfaResetResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: st_session
+      description: Browser mutations authenticated with this cookie also require the exact Origin and X-CSRF-Token headers.
+    onboardingCookie:
+      type: apiKey
+      in: cookie
+      name: st_onboarding
+      description: One-hour HttpOnly SameSite=Strict demo onboarding session, hashed at rest and bound to the LAN source IP that redeemed the activation code.
+    portalDeviceCookie:
+      type: apiKey
+      in: cookie
+      name: st_portal_device
+      description: Five-minute HttpOnly SameSite=Strict browser device context minted by atomically redeeming and rotating a one-time mTLS portal-launch token.
+    serviceBearer: { type: http, scheme: bearer }
+    oidcAccessBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Ten-minute demo OIDC access token; client signout additionally requires the enrolled certificate for the same recorded device.
+    bootstrapBearer:
+      type: http
+      scheme: bearer
+      description: One-time commissioned device bootstrap bearer used only for first certificate enrollment.
+    deviceMutualTLS:
+      type: mutualTLS
+      description: Device client certificate validated by the dedicated broker SNI and bound to an active enrolled device credential.
+    gatewayMutualTLS:
+      type: mutualTLS
+      description: Gateway client certificate whose SHA-256 thumbprint must match the binding on the accompanying gateway service token.
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    IntegrationSource: { name: source, in: path, required: true, schema: { type: string, pattern: '^[a-z][a-z0-9_-]{2,63}$' } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+    CsrfToken: { name: X-CSRF-Token, in: header, required: true, schema: { type: string } }
+    Origin: { name: Origin, in: header, required: true, schema: { type: string, format: uri } }
+    GatewayPolicyIfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: Exact strong ETag retained from the most recently validated gateway-policy response; lists, wildcards, and weak validators are rejected.
+      schema: { type: string, pattern: '^"st-gateway-policy-[1-9][0-9]*"$' }
+  responses:
+    Success: { description: Success, content: { application/json: { schema: { type: object, required: [success], properties: { success: { const: true } } } } } }
+    BadRequest: { description: 'Request syntax, parameters, CSRF token, or origin validation failed', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Authentication failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Authorization failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Resource not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: 'Version, state, or change-control conflict', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: Request is syntactically valid but violates domain invariants, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unavailable: { description: Dependency or signing unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    RateLimited: { description: Rate limit exceeded, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties: { code: { type: string }, message: { type: string }, details: {} }
+    DemoPublicIdentity:
+      type: object
+      additionalProperties: false
+      required: [id, username, display_name, roles]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        display_name: { type: string }
+        roles: { type: array, items: { type: string } }
+    DemoDeviceRecord:
+      type: object
+      required: [id, external_id, hostname, serial_number, owner_identity_id, device_group, certificate_serial, certificate_status, certificate_not_before, certificate_not_after, certificate_revoked_at, posture_state, status, attributes, last_seen_at, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        external_id: { type: string }
+        hostname: { type: string }
+        serial_number: { type: [string, 'null'] }
+        owner_identity_id: { type: [string, 'null'], format: uuid }
+        device_group: { type: string }
+        certificate_serial: { type: string }
+        certificate_status: { enum: [valid, revoked] }
+        certificate_not_before: { type: string, format: date-time }
+        certificate_not_after: { type: string, format: date-time }
+        certificate_revoked_at: { type: [string, 'null'], format: date-time }
+        posture_state: { enum: [compliant, noncompliant, unknown] }
+        status: { enum: [active, revoked, lost, quarantined, retired] }
+        attributes: { type: object, additionalProperties: true }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+        version: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DemoActivationStatus:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: { enum: [not_issued, issued, redeemed, expired, revoked] }
+        expires_at: { type: string, format: date-time }
+        redeemed_at: { type: [string, 'null'], format: date-time }
+    DemoOnboardingDevice:
+      allOf:
+        - { $ref: '#/components/schemas/DemoDeviceRecord' }
+        - type: object
+          required: [onboarding_eligible, activation, device_release, uninstall_key]
+          properties:
+            onboarding_eligible: { type: boolean, description: True only for an inventory-only endpoint/client that may be moved into the onboarding quarantine. }
+            onboarding_ineligible_reason: { enum: [control_plane_host, existing_tunnel_credential, unsupported_classification] }
+            activation: { $ref: '#/components/schemas/DemoActivationStatus' }
+            device_release:
+              type: object
+              additionalProperties: false
+              required: [state]
+              properties:
+                state: { enum: [not_generated, ready, expired] }
+                generated_at: { type: string, format: date-time }
+                expires_at: { type: string, format: date-time }
+                uninstall_key_version: { type: integer, minimum: 1 }
+            uninstall_key:
+              type: object
+              additionalProperties: false
+              required: [provisioned]
+              properties:
+                provisioned: { type: boolean }
+                version: { type: integer, minimum: 1 }
+                generated_at: { type: string, format: date-time }
+    DemoOnboardingDeviceList:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DemoOnboardingDevice' } }
+        total: { type: integer, minimum: 0 }
+    DemoDeviceImportRow:
+      type: object
+      additionalProperties: false
+      required: [hostname, ipv4_address, mac_address]
+      properties:
+        hostname: { type: string, minLength: 1, maxLength: 63, pattern: '^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,61}[A-Za-z0-9])?$' }
+        ipv4_address: { type: string, format: ipv4, maxLength: 15 }
+        mac_address: { type: string, minLength: 12, maxLength: 17, pattern: '^(?:[A-Fa-f0-9]{2}[:-]){5}[A-Fa-f0-9]{2}$' }
+        label: { type: string, minLength: 1, maxLength: 100, pattern: '^[^\u0000-\u001F\u007F]+$' }
+    DemoInventoryDeviceAdoptionRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, hostname, ipv4_address, mac_address]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        hostname: { type: string, minLength: 1, maxLength: 63, pattern: '^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,61}[A-Za-z0-9])?$' }
+        ipv4_address: { type: string, format: ipv4, maxLength: 15 }
+        mac_address: { type: string, minLength: 12, maxLength: 17, pattern: '^(?:[A-Fa-f0-9]{2}[:-]){5}[A-Fa-f0-9]{2}$' }
+    DemoDeviceBulkImportRequest:
+      type: object
+      additionalProperties: false
+      required: [devices]
+      properties:
+        devices: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/DemoDeviceImportRow' } }
+    DemoDeviceBulkImportResponse:
+      type: object
+      additionalProperties: false
+      required: [imported, items]
+      properties:
+        imported: { type: integer, minimum: 1, maximum: 100 }
+        items: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/DemoDeviceRecord' } }
+    DemoDeviceApprovalResponse:
+      type: object
+      additionalProperties: false
+      required: [device, release_id, activation_code, expires_at, uninstall_key, uninstall_key_display_once, uninstall_key_version, client_commissioning]
+      properties:
+        device: { $ref: '#/components/schemas/DemoDeviceRecord' }
+        release_id: { type: string, format: uuid }
+        activation_code: { type: string, pattern: '^st_activate_[A-Za-z0-9_-]{43}$', readOnly: true, description: One-time secret returned only by this approval response. }
+        expires_at: { type: string, format: date-time }
+        uninstall_key:
+          type: [string, 'null']
+          pattern: '^\d{6}$'
+          readOnly: true
+          description: Returned only when this operation creates the first device key; never persisted as plaintext.
+        uninstall_key_display_once: { type: boolean }
+        uninstall_key_version: { type: integer, minimum: 1 }
+        client_commissioning: { $ref: '#/components/schemas/DemoDeviceInstallationCommissioning' }
+    DemoDeviceBinding:
+      type: object
+      additionalProperties: false
+      required: [device_id, hostname, ipv4_address, mac_address, digest_sha256]
+      properties:
+        device_id: { type: string, format: uuid }
+        hostname: { type: string, minLength: 1, maxLength: 253, pattern: '^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$' }
+        ipv4_address: { type: string, format: ipv4 }
+        mac_address: { type: string, pattern: '^(?:[A-F0-9]{2}:){5}[A-F0-9]{2}$' }
+        digest_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+    DemoDeviceUninstallKeyVerifier:
+      type: object
+      additionalProperties: false
+      required: [format, iterations, salt_base64url, verifier_base64url, device_id, version]
+      properties:
+        format: { const: pbkdf2-sha256.v1 }
+        iterations: { const: 310000 }
+        salt_base64url: { type: string, pattern: '^[A-Za-z0-9_-]{22}$' }
+        verifier_base64url: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        device_id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+    DemoDeviceInstallationCommissioning:
+      type: object
+      additionalProperties: false
+      required: [kind, release_id, device_id, device_dns_name, bootstrap_authorization, expires_at, device_binding, uninstall_key_verifier]
+      properties:
+        kind: { const: secure-transmission.local-windows-device-bootstrap.v2 }
+        release_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        device_dns_name: { type: string }
+        bootstrap_authorization: { type: string, pattern: '^stb1\.', readOnly: true, description: One-time commissioned bootstrap bearer returned only by this response. }
+        expires_at: { type: string, format: date-time }
+        device_binding: { $ref: '#/components/schemas/DemoDeviceBinding' }
+        uninstall_key_verifier: { $ref: '#/components/schemas/DemoDeviceUninstallKeyVerifier' }
+    DemoDeviceInstallationReleaseResponse:
+      type: object
+      additionalProperties: false
+      required: [device_id, release_id, uninstall_key, uninstall_key_display_once, uninstall_key_version, client_commissioning]
+      properties:
+        device_id: { type: string, format: uuid }
+        release_id: { type: string, format: uuid }
+        uninstall_key: { type: string, pattern: '^\d{6}$', readOnly: true, description: Display-once secret absent from commissioning JSON and persistence. }
+        uninstall_key_display_once: { const: true }
+        uninstall_key_version: { type: integer, minimum: 1 }
+        client_commissioning: { $ref: '#/components/schemas/DemoDeviceInstallationCommissioning' }
+    DemoClientPackageRegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [relative_path, release_id, binding_sha256, uninstall_key_version, sha256, size_bytes]
+      properties:
+        relative_path: { type: string, minLength: 1, maxLength: 500, pattern: '^[A-Za-z0-9][A-Za-z0-9._/-]*$' }
+        release_id: { type: string, format: uuid }
+        binding_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        uninstall_key_version: { type: integer, minimum: 1, maximum: 2147483647 }
+        sha256: { type: string, pattern: '^[A-Fa-f0-9]{64}$', description: Expected SHA-256 digest of the complete outer package archive; normalized to lowercase after verification. }
+        size_bytes: { type: integer, minimum: 1, maximum: 268435456, description: Expected exact byte length of the complete outer package archive. }
+    DemoGenericClientPackageRegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [relative_path]
+      properties:
+        relative_path: { type: string, minLength: 1, maxLength: 500, pattern: '^[A-Za-z0-9][A-Za-z0-9._/-]*$' }
+    DemoClientPackage:
+      type: object
+      additionalProperties: false
+      required: [device_id, release_id, binding_sha256, uninstall_credential_version, filename, relative_path, sha256, size_bytes, registered_by, registered_at]
+      properties:
+        device_id: { type: string, format: uuid }
+        release_id: { type: string, format: uuid }
+        binding_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        uninstall_credential_version: { type: integer, minimum: 1, maximum: 2147483647 }
+        filename: { type: string }
+        relative_path: { type: string }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        size_bytes: { type: integer, minimum: 1, maximum: 268435456 }
+        registered_by: { type: string, format: uuid }
+        registered_at: { type: string, format: date-time }
+    DemoGenericClientPackage:
+      type: object
+      additionalProperties: false
+      required: [filename, relative_path, sha256, size_bytes, registered_by, registered_at]
+      properties:
+        filename: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$' }
+        relative_path: { type: string, minLength: 1, maxLength: 500, pattern: '^[A-Za-z0-9][A-Za-z0-9._/-]*$' }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        size_bytes: { type: integer, minimum: 1, maximum: 268435456 }
+        registered_by: { type: string, format: uuid }
+        registered_at: { type: string, format: date-time }
+    DemoGenericClientPackageStatus:
+      type: object
+      additionalProperties: false
+      required: [registered, package]
+      properties:
+        registered: { type: boolean }
+        package:
+          oneOf:
+            - { $ref: '#/components/schemas/DemoGenericClientPackage' }
+            - { type: 'null' }
+    DemoApplicationGrantRequest:
+      type: object
+      additionalProperties: false
+      required: [name, tunnel_visible_ip, port, backend_ip, backend_port, user_ids, device_ids]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100, pattern: '^[^\u0000-\u001F\u007F]+$' }
+        tunnel_visible_ip: { type: string, format: ipv4, const: 10.80.0.10 }
+        port: { type: integer, const: 9443 }
+        backend_ip: { type: string, format: ipv4, const: 10.81.0.10 }
+        backend_port: { type: integer, const: 8444 }
+        user_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+        device_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+    DemoPolicyRecord:
+      type: object
+      additionalProperties: true
+      required: [id, application_id, name, effect, priority, enabled, principal_mode, allowed_identity_ids, allowed_device_ids, allowed_source_zones, required_posture, require_mfa, session_ttl_seconds, version]
+      properties:
+        id: { type: string, format: uuid }
+        application_id: { type: string, format: uuid }
+        name: { type: string }
+        effect: { const: allow }
+        priority: { type: integer }
+        enabled: { const: true }
+        principal_mode: { const: SELECTED_IDENTITIES }
+        allowed_identity_ids: { type: array, items: { type: string, format: uuid } }
+        allowed_device_ids: { type: array, items: { type: string, format: uuid } }
+        allowed_source_zones: { type: array, items: { type: string } }
+        required_posture: { const: compliant }
+        require_mfa: { const: true }
+        session_ttl_seconds: { const: 600 }
+        version: { type: integer, minimum: 1 }
+    DemoApplicationGrantResponse:
+      type: object
+      additionalProperties: false
+      required: [application, policy, application_created]
+      properties:
+        application: { $ref: '#/components/schemas/Application' }
+        policy: { $ref: '#/components/schemas/DemoPolicyRecord' }
+        application_created: { type: boolean }
+    DemoActivationRequest:
+      type: object
+      additionalProperties: false
+      required: [activation_code]
+      properties:
+        activation_code: { type: string, minLength: 32, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$', writeOnly: true }
+    DemoActivationResponse:
+      type: object
+      additionalProperties: false
+      required: [activated, device_id, expires_at]
+      properties:
+        activated: { const: true }
+        device_id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time }
+    DemoClientCommissioningResponse:
+      type: object
+      additionalProperties: false
+      required: [kind, commissioning_authorization, expires_at]
+      properties:
+        kind: { const: secure-transmission.windows-client.one-time-commissioning.v1 }
+        commissioning_authorization:
+          type: string
+          pattern: '^stb1\.[a-f0-9-]{36}\.[0-9]{10}\.[0-9]{10}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$'
+          writeOnly: true
+        expires_at: { type: string, format: date-time }
+    DemoSignupRequest:
+      type: object
+      additionalProperties: false
+      required: [username, display_name, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 128, pattern: '^[A-Za-z0-9._@-]+$' }
+        display_name: { type: string, minLength: 1, maxLength: 200, pattern: '^[^\u0000-\u001F\u007F]+$' }
+        password: { type: string, minLength: 15, maxLength: 256, writeOnly: true }
+    DemoMfaEnrollment:
+      type: object
+      additionalProperties: false
+      required: [otpauth_uri, qr_code_data_uri, algorithm, digits, period_seconds]
+      properties:
+        otpauth_uri: { type: string, pattern: '^otpauth://totp/' }
+        qr_code_data_uri: { type: string, pattern: '^data:image/svg\+xml;base64,' }
+        algorithm: { const: SHA1 }
+        digits: { const: 6 }
+        period_seconds: { const: 30 }
+    DemoSignupResponse:
+      type: object
+      additionalProperties: false
+      required: [identity, mfa_enrollment]
+      properties:
+        identity: { $ref: '#/components/schemas/DemoPublicIdentity' }
+        mfa_enrollment: { $ref: '#/components/schemas/DemoMfaEnrollment' }
+    DemoTotpConfirmRequest:
+      type: object
+      additionalProperties: false
+      required: [mfa_code]
+      properties:
+        mfa_code: { type: string, pattern: '^\d{6}$', writeOnly: true }
+    DemoSigninRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password, mfa_code]
+      properties:
+        username: { type: string, minLength: 1, maxLength: 128 }
+        password: { type: string, minLength: 1, maxLength: 256, writeOnly: true }
+        mfa_code: { type: string, pattern: '^\d{6}$', writeOnly: true }
+        force_credentials: { type: boolean }
+    DemoSignedInResponse:
+      type: object
+      additionalProperties: false
+      required: [signed_in, identity, authentication_methods, csrf_token, expires_at, download_available]
+      properties:
+        signed_in: { const: true }
+        identity: { $ref: '#/components/schemas/DemoPublicIdentity' }
+        authentication_methods: { type: array, prefixItems: [{ const: pwd }, { const: totp }], minItems: 2, maxItems: 2 }
+        csrf_token: { type: string, minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]{43}$' }
+        expires_at: { type: string, format: date-time }
+        download_available: { const: true }
+    DemoPortalLaunchIssueResponse:
+      type: object
+      additionalProperties: false
+      required: [portal_uri, expires_at]
+      properties:
+        portal_uri: { type: string, pattern: '^/access/#portal_launch_token=st_portal_[A-Za-z0-9_-]{43}$', readOnly: true }
+        expires_at: { type: string, format: date-time }
+    DemoPortalLaunchRedeemRequest:
+      type: object
+      additionalProperties: false
+      required: [portal_launch_token]
+      properties:
+        portal_launch_token: { type: string, minLength: 32, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$', writeOnly: true }
+    DemoPortalLaunchRedeemResponse:
+      type: object
+      additionalProperties: false
+      required: [accepted, device_id, prompt]
+      properties:
+        accepted: { const: true }
+        device_id: { type: string, format: uuid }
+        prompt: { const: login }
+    DemoClientSignoutResponse:
+      type: object
+      additionalProperties: false
+      required: [signed_out, portal_uri]
+      properties:
+        signed_out: { const: true }
+        portal_uri: { const: '/access/?prompt=login' }
+    DemoOidcDiscovery:
+      type: object
+      additionalProperties: false
+      required: [issuer, authorization_endpoint, token_endpoint, jwks_uri, end_session_endpoint, response_types_supported, grant_types_supported, subject_types_supported, id_token_signing_alg_values_supported, token_endpoint_auth_methods_supported, code_challenge_methods_supported, scopes_supported, claims_supported]
+      properties:
+        issuer: { type: string, format: uri }
+        authorization_endpoint: { type: string, format: uri }
+        token_endpoint: { type: string, format: uri }
+        jwks_uri: { type: string, format: uri }
+        end_session_endpoint: { type: string, format: uri }
+        response_types_supported: { type: array, prefixItems: [{ const: code }], minItems: 1, maxItems: 1 }
+        grant_types_supported: { type: array, prefixItems: [{ const: authorization_code }], minItems: 1, maxItems: 1 }
+        subject_types_supported: { type: array, prefixItems: [{ const: public }], minItems: 1, maxItems: 1 }
+        id_token_signing_alg_values_supported: { type: array, prefixItems: [{ const: EdDSA }], minItems: 1, maxItems: 1 }
+        token_endpoint_auth_methods_supported: { type: array, prefixItems: [{ const: none }], minItems: 1, maxItems: 1 }
+        code_challenge_methods_supported: { type: array, prefixItems: [{ const: S256 }], minItems: 1, maxItems: 1 }
+        scopes_supported: { type: array, prefixItems: [{ const: openid }, { const: profile }], minItems: 2, maxItems: 2 }
+        claims_supported: { type: array, items: { type: string } }
+    DemoOidcJwks:
+      type: object
+      additionalProperties: false
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [kty, crv, x, kid, alg, use]
+            properties:
+              kty: { const: OKP }
+              crv: { const: Ed25519 }
+              x: { type: string, pattern: '^[A-Za-z0-9_-]+$' }
+              kid: { type: string }
+              alg: { const: EdDSA }
+              use: { const: sig }
+    DemoOidcTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [grant_type, code, client_id, redirect_uri, code_verifier]
+      properties:
+        grant_type: { const: authorization_code }
+        code: { type: string, minLength: 32, maxLength: 128, pattern: '^[A-Za-z0-9_-]+$', writeOnly: true }
+        client_id: { type: string, minLength: 1, maxLength: 128 }
+        redirect_uri: { type: string, minLength: 12, maxLength: 2048 }
+        code_verifier: { type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$', writeOnly: true }
+    DemoOidcTokenResponse:
+      type: object
+      additionalProperties: false
+      required: [access_token, token_type, expires_in, id_token, scope]
+      properties:
+        access_token: { type: string, pattern: '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$', readOnly: true }
+        token_type: { const: Bearer }
+        expires_in: { type: integer, minimum: 1, maximum: 600 }
+        id_token: { type: string, pattern: '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$', readOnly: true }
+        scope: { const: 'openid profile' }
+    PqcCapabilityEvidenceSummary:
+      type: object
+      additionalProperties: false
+      required: [artifact_sha256, artifact_name, base_key_exchange, additional_key_exchange, traffic_cipher, rekey_verified, downgrade_rejection_verified, verifier_name, verifier_key_id, verified_at, valid_until]
+      properties:
+        artifact_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        artifact_name: { type: string }
+        base_key_exchange: { const: X25519 }
+        additional_key_exchange: { const: ML-KEM-768 }
+        traffic_cipher: { const: AES-256-GCM }
+        rekey_verified: { const: true }
+        downgrade_rejection_verified: { const: true }
+        verifier_name: { type: string }
+        verifier_key_id: { type: string }
+        verified_at: { type: string, format: date-time }
+        valid_until: { type: string, format: date-time }
+    PqcProductionIntegrationSummary:
+      type: object
+      additionalProperties: false
+      required: [external_key_provider_contract, signing_provider, trust_roots, rotation, downgrade_policy]
+      properties:
+        external_key_provider_contract: { type: string }
+        signing_provider: { type: string }
+        trust_roots: { type: string }
+        rotation: { type: string }
+        downgrade_policy: { type: string }
+    PqcCapabilitySummary:
+      type: object
+      additionalProperties: false
+      required: [architecture_label, verified, state, production_integration]
+      properties:
+        architecture_label: { const: PQC-grade architecture }
+        verified: { type: boolean }
+        state: { enum: [hybrid-pqc-capability-verified, verification-not-current] }
+        evidence: { $ref: '#/components/schemas/PqcCapabilityEvidenceSummary' }
+        production_integration: { $ref: '#/components/schemas/PqcProductionIntegrationSummary' }
+    Page:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, page_size]
+      properties: { items: { type: array, items: {} }, total: { type: integer }, page: { type: integer }, page_size: { type: integer } }
+    Health: { type: object, required: [status], properties: { status: { type: string }, checks: { type: object, additionalProperties: { type: string } } } }
+    SignatureInfoV1:
+      type: object
+      additionalProperties: false
+      required: [algorithm, keyId, digestSha256]
+      properties:
+        algorithm: { enum: [Ed25519, ML-DSA-65, Ed25519+ML-DSA-65, external] }
+        keyId: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$' }
+        digestSha256: { type: string, pattern: '^[A-Fa-f0-9]{64}$' }
+        value: { type: string, minLength: 64, maxLength: 8192, pattern: '^[A-Za-z0-9_-]+$', description: Unpadded base64url cryptographic signature when algorithm is not external. }
+        signature: { type: string, minLength: 88, maxLength: 88, pattern: '^[A-Za-z0-9+/]{86}==$', description: HexDNS-compatible canonical padded standard Base64 encoding of exactly 64 Ed25519 signature bytes. Consumers still verify with a pinned public key for keyId. }
+        publicKey: { type: string, minLength: 44, maxLength: 44, pattern: '^[A-Za-z0-9+/]{43}=$', description: Optional canonical Base64 encoding of the producer's raw 32-byte Ed25519 public-key metadata, retained for audit only; it does not replace pinned trust roots. }
+        issuedAt: { type: string, format: date-time }
+        signedAt: { type: string, format: date-time }
+    IntegrationEventV1:
+      type: object
+      additionalProperties: false
+      required: [eventId, source, type, schemaVersion, aggregateId, aggregateVersion, generation, correlationId, eventAt, validFrom, payloadDigestSha256, signature, data]
+      properties:
+        eventId: { type: string, format: uuid }
+        source: { type: string, pattern: '^[a-z][a-z0-9_-]{2,63}$' }
+        type: { type: string, pattern: '^[a-z][a-z0-9_.:-]{2,99}$' }
+        schemaVersion: { type: integer, minimum: 1, maximum: 100 }
+        aggregateId: { type: string, maxLength: 200 }
+        aggregateVersion: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        generation: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        correlationId: { type: string, maxLength: 128 }
+        changeId: { type: [string, 'null'] }
+        eventAt: { type: string, format: date-time }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+        payloadDigestSha256: { type: string, pattern: '^[A-Fa-f0-9]{64}$' }
+        signature: { $ref: '#/components/schemas/SignatureInfoV1' }
+        data: { type: object, additionalProperties: true, description: Metadata only. Raw seed/private key/token/password/entropy material is rejected. }
+    IntegrationSnapshotV1:
+      type: object
+      additionalProperties: false
+      required: [source, schemaVersion, sourceGeneration, observedAt, payloadDigestSha256, signature, data]
+      properties:
+        source: { type: string, pattern: '^[a-z][a-z0-9_-]{2,63}$' }
+        schemaVersion: { type: integer, minimum: 1, maximum: 100 }
+        sourceGeneration: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        observedAt: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+        payloadDigestSha256: { type: string, pattern: '^[A-Fa-f0-9]{64}$' }
+        signature: { $ref: '#/components/schemas/SignatureInfoV1' }
+        data: { type: object, additionalProperties: true }
+    IntegrationSourceStatusV1:
+      type: object
+      required: [source, status, highWaterGeneration, deadLetterCount]
+      properties:
+        source: { type: string }
+        status: { enum: [unknown, healthy, degraded, blocked_external] }
+        highWaterGeneration: { type: integer, minimum: 0 }
+        lastEventId: { type: [string, 'null'], format: uuid }
+        lastEventAt: { type: [string, 'null'], format: date-time }
+        lastSnapshotGeneration: { type: [integer, 'null'] }
+        lastSnapshotAt: { type: [string, 'null'], format: date-time }
+        deadLetterCount: { type: integer, minimum: 0 }
+        lastErrorCode: { type: [string, 'null'] }
+        updatedAt: { type: [string, 'null'], format: date-time }
+    ExternalApplicationProjectionV1:
+      type: object
+      additionalProperties: false
+      required: [applicationId, source, generation, fqdn, vip, listenerProtocol, listenerPort, state]
+      properties:
+        applicationId: { type: string }
+        source: { enum: [hexshield] }
+        generation: { type: integer, minimum: 0 }
+        name: { type: string }
+        fqdn: { type: string }
+        vip: { type: string }
+        listenerProtocol: { const: tcp }
+        listenerPort: { type: integer, minimum: 1, maximum: 65535 }
+        state: { enum: [pending, active, suspended, retired] }
+        certificateFingerprint: { type: [string, 'null'] }
+        proxyIdentity: { type: [string, 'null'] }
+        updatedAt: { type: string, format: date-time }
+    DnsObservationV1:
+      type: object
+      additionalProperties: false
+      required: [recordName, recordType, expectedValues, observedValues, state, observedAt]
+      properties:
+        recordName: { type: string }
+        recordType: { enum: [A, AAAA, CNAME, TXT] }
+        expectedValues: { type: array, items: { type: string } }
+        observedValues: { type: array, items: { type: string } }
+        state: { enum: [desired, intent_recorded, published, observed, drift, removed] }
+        observedAt: { type: string, format: date-time }
+    CertificateLifecycleMetadataV1:
+      type: object
+      additionalProperties: false
+      required: [owner, certificateClass, generation, fingerprint, state, notBefore, notAfter, updatedAt]
+      properties:
+        owner: { type: string }
+        certificateClass: { type: string }
+        generation: { type: integer, minimum: 0 }
+        fingerprint: { type: string }
+        state: { enum: [requested, issued, active, renewing, revoked, expired] }
+        notBefore: { type: string, format: date-time }
+        notAfter: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    KeyLifecycleMetadataV1:
+      type: object
+      additionalProperties: false
+      required: [owner, materialClass, generation, publicFingerprint, state, updatedAt]
+      properties:
+        owner: { type: string }
+        materialClass: { type: string }
+        generation: { type: integer, minimum: 0 }
+        publicFingerprint: { type: string }
+        state: { enum: [created, active, next, retiring, retired, revoked] }
+        updatedAt: { type: string, format: date-time }
+    IntegrationWebhookSubscriptionWrite:
+      type: object
+      additionalProperties: false
+      required: [source, url, eventTypes, signingKeyId, mtlsIdentity]
+      properties:
+        source: { type: string }
+        url: { type: string, format: uri, pattern: '^https://' }
+        eventTypes: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string } }
+        signingKeyId: { type: string }
+        mtlsIdentity: { type: string }
+    IntegrationWebhookSubscriptionUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+        status: { enum: [draft, active, disabled] }
+        url: { type: string, minLength: 12, maxLength: 2048, pattern: '^https://[^\u0000-\u001F\u007F]+$' }
+        eventTypes:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, minLength: 3, maxLength: 100, pattern: '^[a-z][a-z0-9_.:-]{2,99}$' }
+        signingKeyId: { type: string, minLength: 3, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$' }
+        mtlsIdentity: { type: string, minLength: 3, maxLength: 253, pattern: '^[A-Za-z0-9][A-Za-z0-9._:@/-]{2,252}$' }
+    IntegrationWebhookSubscriptionV1:
+      type: object
+      additionalProperties: false
+      required: [id, source, url, eventTypes, status, signingKeyId, mtlsIdentity, version, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        source: { type: string, minLength: 3, maxLength: 64, pattern: '^[a-z][a-z0-9_-]{2,63}$' }
+        url: { type: string, minLength: 12, maxLength: 2048, pattern: '^https://[^\u0000-\u001F\u007F]+$' }
+        eventTypes:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, minLength: 3, maxLength: 100, pattern: '^[a-z][a-z0-9_.:-]{2,99}$' }
+        status: { enum: [draft, active, disabled] }
+        signingKeyId: { type: string, minLength: 3, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$' }
+        mtlsIdentity: { type: string, minLength: 3, maxLength: 253, pattern: '^[A-Za-z0-9][A-Za-z0-9._:@/-]{2,252}$' }
+        version: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationAccessBindingV1:
+      type: object
+      additionalProperties: false
+      required: [id, applicationId, displayName, launchUri, fqdn, vip, protocol, port, policyGeneration, firewallGeneration, state, unavailableReason, supportCode]
+      properties:
+        id: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        displayName: { type: string }
+        launchUri: { type: string, format: uri, pattern: '^https://' }
+        fqdn: { type: string }
+        vip: { type: string, format: ipv4 }
+        protocol: { const: tcp }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        policyGeneration: { type: integer, minimum: 1 }
+        firewallGeneration: { type: integer, minimum: 1 }
+        state: { enum: [available, unavailable] }
+        unavailableReason: { type: [string, 'null'] }
+        supportCode: { type: string }
+    ClientApplicationCatalogV1:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, generatedAt, deviceContext, pqcCapability, items]
+      properties:
+        schemaVersion: { const: 1 }
+        generatedAt: { type: string, format: date-time }
+        deviceContext: { const: certificate }
+        pqcCapability: { $ref: '#/components/schemas/PqcCapabilitySummary' }
+        items: { type: array, items: { $ref: '#/components/schemas/ApplicationAccessBindingV1' } }
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties: { username: { type: string, maxLength: 128 }, password: { type: string, minLength: 1, maxLength: 256 }, mfa_code: { type: string, pattern: '^\d{6}$' } }
+    OidcSessionExchangeRequest:
+      type: object
+      additionalProperties: false
+      required: [access_token, id_token]
+      properties:
+        access_token: { type: string, minLength: 128, maxLength: 32768, pattern: '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$', writeOnly: true }
+        id_token: { type: string, minLength: 128, maxLength: 32768, pattern: '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$', writeOnly: true }
+    LoginResponse:
+      type: object
+      required: [identity, roles, mfa, authentication_methods, authenticated_at, csrf_token, expires_at]
+      properties: { identity: { type: object }, roles: { type: array, items: { type: string } }, mfa: { type: boolean }, authentication_methods: { type: array, items: { type: string } }, authenticated_at: { type: string, format: date-time }, admin_device_id: { type: string, nullable: true }, csrf_token: { type: string }, expires_at: { type: string, format: date-time } }
+    MfaCode: { type: object, additionalProperties: false, required: [mfa_code], properties: { mfa_code: { type: string, pattern: '^\d{6}$' } } }
+    MfaSetup: { type: object, required: [otpauth_uri, qr_code_data_uri, algorithm, digits, period_seconds], properties: { otpauth_uri: { type: string }, qr_code_data_uri: { type: string, pattern: '^data:image/svg\\+xml;base64,' }, algorithm: { const: SHA1 }, digits: { const: 6 }, period_seconds: { const: 30 } } }
+    PolicyDecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [identity_id, device_id, application_fqdn, source_zone, posture_state, certificate_serial, mfa]
+      properties:
+        identity_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        application_fqdn: { type: string }
+        source_zone: { type: string }
+        posture_state: { enum: [compliant, noncompliant, unknown] }
+        certificate_serial: { type: string }
+        mfa: { type: boolean }
+        tunnel_id: { type: string }
+    PolicyDecisionResponse:
+      type: object
+      required: [decision, reason, policy_id, session_ttl_seconds, application_fqdn, gateway_policy_epoch, backend_pool]
+      properties: { decision: { enum: [allow, deny] }, reason: { type: string }, policy_id: { type: [string, 'null'] }, session_ttl_seconds: { type: [integer, 'null'] }, application_fqdn: { type: string }, gateway_policy_epoch: { type: integer, minimum: 1, maximum: 9007199254740991 }, backend_pool: { type: array, items: { type: object } } }
+    DemoDeviceAccessRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { enum: [list, grant, revoke, check, set-user-scope] }
+        device_id: { type: string, format: uuid, description: Required for grant, revoke, and check. }
+        identity_id: { type: string, format: uuid, description: Required when action is set-user-scope and user_scope is selected_identity. }
+        user_scope: { enum: [any_authenticated_on_device, selected_identity] }
+        application_fqdn: { type: string, default: restricted-app.campus.internal }
+        policy_name: { type: string, default: Demo tunnel registered-device allowlist }
+        identity_username: { type: string, default: demo.admin, description: Used by check when evaluating a demo user. }
+    DemoDeviceAccessResponse:
+      type: object
+      additionalProperties: true
+      required: [action, application, policy, gateway_policy_epoch]
+      properties:
+        action: { enum: [list, grant, revoke, check, set-user-scope] }
+        changed: { type: boolean }
+        gateway_policy_epoch: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        application:
+          type: object
+          required: [id, fqdn]
+          properties: { id: { type: string, format: uuid }, fqdn: { type: string }, name: { type: string }, status: { type: string } }
+        policy:
+          type: object
+          required: [id, name, version]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            version: { type: integer, minimum: 1 }
+            allowed_device_ids: { type: array, items: { type: string, format: uuid } }
+        device: { type: [object, 'null'], additionalProperties: true }
+        identity: { type: [object, 'null'], additionalProperties: true }
+        selected_identity: { type: [object, 'null'], additionalProperties: true }
+        user_scope:
+          type: object
+          properties:
+            principal_mode: { enum: [ANY_AUTHENTICATED_ON_DEVICE, SELECTED_IDENTITIES] }
+            allowed_identity_ids: { type: array, items: { type: string, format: uuid } }
+            allowed_user_groups: { type: array, items: { type: string } }
+        decision: { $ref: '#/components/schemas/PolicyDecisionResponse' }
+        devices:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              id: { type: string, format: uuid }
+              external_id: { type: string }
+              hostname: { type: string }
+              status: { type: string }
+              posture_state: { type: string }
+              certificate_serial: { type: [string, 'null'] }
+              certificate_status: { type: string }
+              allowed: { type: boolean }
+    TunnelAssertionIssue:
+      type: object
+      additionalProperties: false
+      required: [application_id, tunnel_instance_id, client_nonce, gateway_id]
+      properties:
+        application_id: { type: string, format: uuid, description: Exact registered application this new tunnel session may reach. }
+        tunnel_instance_id: { type: string, format: uuid }
+        client_nonce: { type: string, minLength: 43, maxLength: 171, pattern: '^[A-Za-z0-9_-]+$' }
+        gateway_id: { type: string, minLength: 3, maxLength: 100 }
+    TunnelGatewayEndpointList:
+      type: object
+      additionalProperties: false
+      required: [generated_at, device_id, items]
+      properties:
+        generated_at: { type: string, format: date-time }
+        device_id: { type: string, format: uuid }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [gateway_id, protocol, host, port, active_sessions, maximum_sessions, policy_generation, lease_expires_at]
+            properties:
+              gateway_id: { type: string, minLength: 3, maxLength: 100 }
+              protocol: { enum: [udp, tcp] }
+              host: { type: string }
+              port: { type: integer, minimum: 1, maximum: 65535 }
+              active_sessions: { type: integer, minimum: 0 }
+              maximum_sessions: { type: integer, minimum: 1 }
+              policy_generation: { type: integer, minimum: 1 }
+              lease_expires_at: { type: string, format: date-time }
+    TunnelGatewayHeartbeat:
+      type: object
+      additionalProperties: false
+      required: [reported_state, accepting_new_sessions, active_sessions, maximum_sessions, policy_generation, firewall_generation]
+      properties:
+        reported_state: { enum: [ready, degraded, unavailable] }
+        accepting_new_sessions: { type: boolean }
+        active_sessions: { type: integer, minimum: 0, maximum: 1000000 }
+        maximum_sessions: { type: integer, minimum: 1, maximum: 1000000 }
+        policy_generation: { type: integer, minimum: 0 }
+        firewall_generation: { type: integer, minimum: 0 }
+    TunnelGatewayHeartbeatResult:
+      type: object
+      additionalProperties: false
+      required: [gateway_id, desired_state, effective_accepting_new_sessions, lease_expires_at, heartbeat_sequence, control_version]
+      properties:
+        gateway_id: { type: string }
+        desired_state:
+          enum: [active, draining, disabled]
+          description: Newly observed gateways start disabled. A non-active to active transition clears prior readiness until a later authenticated heartbeat.
+        effective_accepting_new_sessions: { type: boolean }
+        lease_expires_at: { type: string, format: date-time }
+        heartbeat_sequence: { type: integer, minimum: 1 }
+        control_version: { type: integer, minimum: 1 }
+    TunnelGatewayDesiredState:
+      type: object
+      additionalProperties: false
+      required: [desired_state, expected_control_version]
+      properties:
+        desired_state: { enum: [active, draining, disabled] }
+        expected_control_version: { type: integer, minimum: 0 }
+    TunnelAssertionIssued:
+      type: object
+      additionalProperties: false
+      required: [assertion, assertion_id, expires_at, gateway_id, device_id, application_id, policy_generation, protected_networks, protected_dns_servers]
+      properties:
+        assertion: { type: string, readOnly: true, description: Signed one-use assertion. Production GA uses an stv2. SignedEnvelopeV2 token with Ed25519 plus ML-DSA-65 signatures; migration may use an Ed25519 JWT. Do not log or persist outside the privileged client service. }
+        assertion_id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time }
+        gateway_id: { type: string }
+        device_id: { type: string, format: uuid }
+        application_id: { type: string, format: uuid }
+        policy_generation: { type: integer, minimum: 1 }
+        protected_networks:
+          type: array
+          minItems: 1
+          maxItems: 1
+          uniqueItems: true
+          description: Exact gateway protected IPv4 traffic selector signed into the one-use assertion; it must contain the application VIP and protected DNS relay.
+          items: { type: string, minLength: 9, maxLength: 18, pattern: '^(?:[0-9]{1,3}\.){3}[0-9]{1,3}/(?:1[6-9]|2[0-9]|30)$' }
+        protected_dns_servers:
+          type: array
+          minItems: 1
+          maxItems: 1
+          uniqueItems: true
+          description: Exact gateway-reachable protected DNS relay signed into the assertion. It is not the cross-VLAN HexDNS backend address.
+          items: { type: string, format: ipv4 }
+    Base64UrlDer:
+      type: string
+      minLength: 2
+      maxLength: 87382
+      pattern: '^[A-Za-z0-9_-]+$'
+      description: Unpadded base64url-encoded public DER bytes.
+    TpmAttestation:
+      type: object
+      additionalProperties: false
+      description: >-
+        Public device-attestation evidence. The accepted production control-plane
+        verifier is secure-transmission.ra-attestation-verdict.v1, whose
+        base64url statement is signed with metadata fields ra_signature_alg,
+        ra_signature_key_id, and ra_signature.
+      required: [format, statement, metadata]
+      properties:
+        format: { type: string, minLength: 1, maxLength: 64, pattern: '^[^\s\u0000-\u001F\u007F]+$' }
+        statement: { $ref: '#/components/schemas/Base64UrlDer' }
+        metadata:
+          type: object
+          maxProperties: 16
+          propertyNames: { type: string, minLength: 1, maxLength: 64, pattern: '^[^\u0000-\u001F\u007F]+$' }
+          additionalProperties: { type: string, minLength: 1, maxLength: 512, pattern: '^[^\u0000-\u001F\u007F]+$' }
+    DeviceCertificateEnrollmentRequest:
+      type: object
+      additionalProperties: false
+      required: [device_id, csr_der, attestation]
+      properties:
+        device_id: { type: string, format: uuid }
+        csr_der: { $ref: '#/components/schemas/Base64UrlDer' }
+        attestation:
+          anyOf:
+            - { $ref: '#/components/schemas/TpmAttestation' }
+            - { type: 'null' }
+    DeviceCertificateRenewalRequest:
+      type: object
+      additionalProperties: false
+      required: [device_id, current_certificate_thumbprint_sha256, csr_der, attestation]
+      properties:
+        device_id: { type: string, format: uuid }
+        current_certificate_thumbprint_sha256: { type: string, pattern: '^(?:[A-Fa-f0-9]{64}|(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2})$' }
+        csr_der: { $ref: '#/components/schemas/Base64UrlDer' }
+        attestation:
+          anyOf:
+            - { $ref: '#/components/schemas/TpmAttestation' }
+            - { type: 'null' }
+    DeviceCertificateRevocationRequest:
+      type: object
+      additionalProperties: false
+      required: [device_id, certificate_thumbprint_sha256, reason]
+      properties:
+        device_id: { type: string, format: uuid }
+        certificate_thumbprint_sha256: { type: string, pattern: '^(?:[A-Fa-f0-9]{64}|(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2})$' }
+        reason: { type: string, minLength: 3, maxLength: 64, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{2,63}$' }
+    DeviceCertificateIssueResponse:
+      type: object
+      additionalProperties: false
+      required: [leaf_certificate_der, issuer_certificates_der, ike_identity]
+      properties:
+        leaf_certificate_der: { $ref: '#/components/schemas/Base64UrlDer' }
+        ike_identity:
+          type: string
+          minLength: 62
+          maxLength: 62
+          pattern: '^st-[0-9a-f]{32}-[a-z2-7]{26}$'
+          description: Certificate-generation-unique IKE ID. It is the first dNSName SAN and binds the device UUID plus full random certificate serial; clients must use it as IDi and must not substitute the hostname.
+        issuer_certificates_der:
+          type: array
+          maxItems: 9
+          items: { $ref: '#/components/schemas/Base64UrlDer' }
+        attestation_verification:
+          $ref: '#/components/schemas/DeviceEnrollmentAttestationVerification'
+    DeviceEnrollmentAttestationVerification:
+      type: object
+      additionalProperties: false
+      required: [kind, verified, verifier, key_id, device_id, csr_sha256, public_key_spki_sha256]
+      properties:
+        kind: { type: string, const: secure-transmission.device-enrollment-attestation-verification.v1 }
+        verified: { type: boolean, const: true }
+        verifier: { type: string, const: ra-signed-verdict-v1 }
+        key_id: { type: string, minLength: 2, maxLength: 100, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{1,99}$' }
+        device_id: { type: string, format: uuid }
+        csr_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        public_key_spki_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+    TunnelAssertionRedeem:
+      type: object
+      additionalProperties: false
+      required: [assertion, gateway_id, device_id, application_id, certificate_thumbprint_sha256, tunnel_instance_id, client_nonce, tunnel_ip]
+      properties:
+        assertion: { type: string, minLength: 128, maxLength: 4096, writeOnly: true, description: One-use stv2. SignedEnvelopeV2 assertion in GA mode; legacy JWT values are migration-only. }
+        gateway_id: { type: string }
+        device_id: { type: string, format: uuid }
+        application_id: { type: string, format: uuid, description: Must exactly match the signed assertion application binding. }
+        certificate_thumbprint_sha256: { type: string }
+        tunnel_instance_id: { type: string, format: uuid }
+        client_nonce: { type: string, minLength: 43, maxLength: 171 }
+        tunnel_ip: { type: string, format: ipv4, description: Assigned by the gateway from its configured exclusive pool. }
+        transport: { $ref: '#/components/schemas/TunnelTransportMetadata' }
+    TunnelTransportMetadata:
+      type: object
+      additionalProperties: false
+      required: [protocol, ike_sa_id, child_sa_id, ike_spi_i, ike_spi_r, xfrm_interface_id, xfrm_interface_name, negotiated_proposal, security_profile_id, pqc]
+      properties:
+        protocol: { const: strongswan-ikev2 }
+        ike_sa_id: { type: [string, 'null'], minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        child_sa_id: { type: [string, 'null'], minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' }
+        ike_spi_i: { type: [string, 'null'], minLength: 16, maxLength: 16, pattern: '^[A-Fa-f0-9]{16}$' }
+        ike_spi_r: { type: [string, 'null'], minLength: 16, maxLength: 16, pattern: '^[A-Fa-f0-9]{16}$' }
+        xfrm_interface_id: { type: [integer, 'null'], minimum: 0, maximum: 4294967295 }
+        xfrm_interface_name: { type: [string, 'null'], minLength: 1, maxLength: 15, pattern: '^[A-Za-z0-9_.:-]+$' }
+        negotiated_proposal: { type: [string, 'null'], minLength: 3, maxLength: 256, pattern: '^[A-Za-z0-9+_,.-]+$' }
+        security_profile_id: { type: string, minLength: 3, maxLength: 100, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}$' }
+        pqc:
+          type: object
+          additionalProperties: false
+          required: [profile, additional_key_exchange, downgrade_rejected]
+          properties:
+            profile: { enum: [classical, hybrid-pqc] }
+            additional_key_exchange: { type: [string, 'null'], minLength: 3, maxLength: 64, pattern: '^[A-Za-z0-9._:-]+$' }
+            downgrade_rejected: { type: boolean }
+    TunnelAssertionRedemption:
+      type: object
+      additionalProperties: false
+      required: [session_id, assertion_id, identity_id, user_auth_epoch, device_id, application_id, certificate_thumbprint_sha256, tunnel_instance_id, tunnel_ip, gateway_id, authentication_methods, mfa_authenticated_at, policy_generation, source_zone, status, started_at, authorization_expires_at, lease_expires_at, version]
+      properties:
+        session_id: { type: string, format: uuid }
+        assertion_id: { type: string, format: uuid }
+        identity_id: { type: string, format: uuid }
+        user_auth_epoch: { type: integer, minimum: 1 }
+        device_id: { type: string, format: uuid }
+        application_id: { type: string, format: uuid }
+        certificate_thumbprint_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        tunnel_instance_id: { type: string, format: uuid }
+        tunnel_ip: { type: string, format: ipv4 }
+        gateway_id: { type: string }
+        authentication_methods: { type: array, items: { type: string } }
+        mfa_authenticated_at: { type: string, format: date-time }
+        policy_generation: { type: integer, minimum: 1 }
+        source_zone: { type: string }
+        status: { enum: [active, terminated, expired] }
+        started_at: { type: string, format: date-time }
+        authorization_expires_at: { type: string, format: date-time }
+        lease_expires_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 1 }
+    TunnelSessionGatewayView:
+      allOf:
+        - { $ref: '#/components/schemas/TunnelAssertionRedemption' }
+    TunnelGatewayTerminate:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { enum: [client_disconnect, gateway_shutdown, transport_failure, gateway_policy_rejected] }
+    TunnelAdminTerminate:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 64, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+    TunnelSession:
+      type: object
+      additionalProperties: true
+      required: [id, identity_id, device_id, application_id, tunnel_ip, gateway_id, status, started_at, authorization_expires_at, lease_expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        identity_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        application_id: { type: string, format: uuid }
+        tunnel_ip: { type: string, format: ipv4 }
+        gateway_id: { type: string }
+        status: { enum: [active, terminated, expired] }
+        started_at: { type: string, format: date-time }
+        authorization_expires_at: { type: string, format: date-time }
+        lease_expires_at: { type: string, format: date-time }
+        ended_at: { type: [string, 'null'], format: date-time }
+        termination_reason: { type: [string, 'null'] }
+    TunnelSessionPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, page_size]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TunnelSession' } }
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1 }
+    TunnelRevocationPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_sequence]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [sequence, session_id, gateway_id, tunnel_ip, reason, occurred_at]
+            properties:
+              sequence: { type: integer, minimum: 1, maximum: 9007199254740991 }
+              session_id: { type: string, format: uuid }
+              gateway_id: { type: string, minLength: 3, maxLength: 100, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]+$' }
+              tunnel_ip: { type: string, format: ipv4, maxLength: 15 }
+              reason: { type: string, minLength: 1, maxLength: 64, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              occurred_at: { type: string, format: date-time }
+        next_sequence: { type: integer, minimum: 0, maximum: 9007199254740991 }
+    GatewayPolicyEnvelope:
+      type: object
+      additionalProperties: false
+      required: [algorithm, format, keyId, payload, signature]
+      properties:
+        algorithm: { const: Ed25519 }
+        format: { const: secure-transmission.gateway-policy.v1 }
+        keyId: { type: string }
+        payload: { type: string, pattern: '^[A-Za-z0-9_-]+$', description: Unpadded base64url canonical full-snapshot payload. }
+        signature: { type: string, pattern: '^[A-Za-z0-9_-]+$', description: Ed25519 signature over the fixed firewall context followed by decoded payload bytes. }
+    DeviceTunnelCredentialWrite:
+      type: object
+      additionalProperties: false
+      required: [certificate_thumbprint_sha256, public_key_spki_sha256, status, not_before, not_after, revoked_at]
+      properties:
+        certificate_thumbprint_sha256: { type: string, description: SHA-256 certificate thumbprint only; no private key is accepted. }
+        public_key_spki_sha256: { type: [string, 'null'], pattern: '^[A-Fa-f0-9]{64}$' }
+        status: { enum: [active, revoked, replaced], description: Initial commissioning accepts active only; terminal changes use lifecycle endpoints. }
+        not_before: { type: string, format: date-time }
+        not_after: { type: string, format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+        expected_version: { type: integer, minimum: 1, description: Reserved for legacy callers; an existing credential is never overwritten by this endpoint. }
+    Artifact:
+      type: object
+      required: [id, application_id, generation, artifact_type, content, sha256, signature, signature_algorithm, signing_key_id, generated_by_type, generated_by, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        application_id: { type: string, format: uuid }
+        generation: { type: integer, minimum: 1, maximum: 9007199254740991, description: Globally monotonic generation; consumers persist a per-application high-water mark and reject generation less than or equal to it. }
+        artifact_type: { const: application_bundle }
+        content: { $ref: '#/components/schemas/ArtifactContent' }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        signature: { type: string, description: Base64url Ed25519 signature during migration, or canonical SignedEnvelopeV2 envelope JSON for GA dual-signature artifacts. }
+        signature_algorithm: { enum: [Ed25519, SignedEnvelopeV2] }
+        signing_key_id: { type: string }
+        generated_by_type: { enum: [identity, service] }
+        generated_by: { type: string }
+        created_at: { type: string, format: date-time }
+    ArtifactContent:
+      type: object
+      additionalProperties: true
+      required: [manifest_version, artifact, application, dns, certificate_request, virtual_service, backend_pool, firewall, policies]
+      properties:
+        manifest_version:
+          enum: [3, 4]
+          description: Version 4 carries an explicit application frontend listener; version 3 remains verifier-compatible as legacy tcp/443 material.
+        artifact:
+          type: object
+          additionalProperties: false
+          required: [id, generation, issued_at, valid_until, signing_key_id, application_id, application_version, deployment_state, policy_revision_set]
+          properties:
+            id: { type: string, format: uuid }
+            generation: { type: integer, minimum: 1, maximum: 9007199254740991 }
+            issued_at: { type: string, format: date-time }
+            valid_until: { type: string, format: date-time, description: No more than one hour after issued_at; verification and application must occur within this window. }
+            signing_key_id: { type: string }
+            application_id: { type: string, format: uuid }
+            application_version: { type: integer, minimum: 1 }
+            deployment_state: { enum: [review, active, disabled] }
+            policy_revision_set:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, version, enabled]
+                properties: { id: { type: string, format: uuid }, version: { type: integer, minimum: 1 }, enabled: { type: boolean } }
+        application: { type: object }
+        dns: { type: [object, 'null'] }
+        certificate_request: { type: [object, 'null'] }
+        virtual_service: { type: [object, 'null'] }
+        backend_pool: { type: object }
+        firewall: { type: object }
+        policies:
+          type: array
+          description: >-
+            Enabled policy revisions. Version 3 and later policies include principal_mode,
+            allowed_identity_ids, allowed_user_groups, allowed_device_ids, and
+            allowed_device_groups; consumers must enforce the declared mode and
+            exact-device-or-device-group targeting without weakening it.
+          items: { type: object }
+    ArtifactPage: { allOf: [{ $ref: '#/components/schemas/Page' }] }
+    AuditVerification: { type: object, required: [valid, complete, checked_events, total_events, first_invalid_sequence, head_hash], properties: { valid: { type: boolean }, complete: { const: true }, checked_events: { type: integer }, total_events: { type: integer }, first_invalid_sequence: { type: [integer, 'null'] }, head_hash: { type: string } } }
+    ChangeTransition: { type: object, additionalProperties: false, required: [status, expected_version], properties: { status: { enum: [submitted, approved, rejected] }, expected_version: { type: integer, minimum: 1 }, approval_comment: { type: string, minLength: 1, maxLength: 2000 } } }
+    BoundedJsonObject:
+      type: object
+      maxProperties: 100
+      propertyNames: { type: string, minLength: 1, maxLength: 100 }
+      additionalProperties: true
+    IdentityWrite: { type: object, additionalProperties: false, required: [username, display_name, kind, status, groups, roles, attributes], properties: { username: { type: string }, display_name: { type: string }, kind: { enum: [user, service] }, status: { enum: [active, disabled, locked] }, groups: { type: array, items: { type: string } }, roles: { type: array, items: { type: string } }, attributes: { type: object }, password: { type: string, minLength: 15, maxLength: 256 }, provision_totp: { type: boolean, default: false } } }
+    MfaEnrollment:
+      type: object
+      required: [otpauth_uri, qr_code_data_uri, algorithm, digits, period_seconds]
+      properties:
+        otpauth_uri: { type: string, pattern: '^otpauth://totp/' }
+        qr_code_data_uri: { type: string, pattern: '^data:image/svg\\+xml;base64,' }
+        algorithm: { const: SHA1 }
+        digits: { const: 6 }
+        period_seconds: { const: 30 }
+    MfaResetResponse:
+      type: object
+      additionalProperties: false
+      required: [identity_id, mfa_enrollment]
+      properties:
+        identity_id: { type: string, format: uuid }
+        mfa_enrollment: { $ref: '#/components/schemas/MfaEnrollment' }
+    IdentityCreateResponse:
+      type: object
+      additionalProperties: true
+      required: [id, username, display_name, kind, status, groups, roles, attributes, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        display_name: { type: string }
+        kind: { enum: [user, service] }
+        status: { enum: [active, disabled, locked] }
+        groups: { type: array, items: { type: string } }
+        roles: { type: array, items: { type: string } }
+        attributes: { type: object }
+        version: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        mfa_enrollment: { $ref: '#/components/schemas/MfaEnrollment' }
+    IdentityPatch:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        username: { type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9._@-]+$' }
+        display_name: { type: string, minLength: 1, maxLength: 200 }
+        kind: { enum: [user, service] }
+        status: { enum: [active, disabled, locked] }
+        groups: { type: array, maxItems: 100, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 100 } }
+        roles: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 50 } }
+        attributes: { $ref: '#/components/schemas/BoundedJsonObject' }
+        password: { type: string, minLength: 15, maxLength: 256 }
+    DeviceWrite:
+      type: object
+      additionalProperties: false
+      required:
+        - external_id
+        - hostname
+        - serial_number
+        - owner_identity_id
+        - device_group
+        - certificate_serial
+        - certificate_status
+        - certificate_not_before
+        - certificate_not_after
+        - certificate_revoked_at
+        - posture_state
+        - status
+        - attributes
+        - last_seen_at
+      properties:
+        external_id: { type: string, minLength: 1, maxLength: 128 }
+        hostname: { type: string, minLength: 1, maxLength: 253 }
+        serial_number: { type: [string, 'null'], minLength: 1, maxLength: 128 }
+        owner_identity_id:
+          type: [string, 'null']
+          format: uuid
+          pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+        device_group: { type: string, minLength: 1, maxLength: 100 }
+        certificate_serial: { type: string, minLength: 1, maxLength: 128, pattern: '^[A-Fa-f0-9:-]+$' }
+        certificate_status: { enum: [valid, revoked] }
+        certificate_not_before: { type: string, format: date-time }
+        certificate_not_after: { type: string, format: date-time }
+        certificate_revoked_at: { type: [string, 'null'], format: date-time }
+        posture_state: { enum: [compliant, noncompliant, unknown] }
+        status: { enum: [active, revoked, lost, quarantined, retired] }
+        attributes: { $ref: '#/components/schemas/BoundedJsonObject' }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+    DevicePatch:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        external_id: { type: string, minLength: 1, maxLength: 128 }
+        hostname: { type: string, minLength: 1, maxLength: 253 }
+        serial_number: { type: [string, 'null'], minLength: 1, maxLength: 128 }
+        owner_identity_id:
+          type: [string, 'null']
+          format: uuid
+          pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+        device_group: { type: string, minLength: 1, maxLength: 100 }
+        certificate_serial: { type: string, minLength: 1, maxLength: 128, pattern: '^[A-Fa-f0-9:-]+$' }
+        certificate_status: { enum: [valid, revoked] }
+        certificate_not_before: { type: string, format: date-time }
+        certificate_not_after: { type: string, format: date-time }
+        certificate_revoked_at: { type: [string, 'null'], format: date-time }
+        posture_state: { enum: [compliant, noncompliant, unknown] }
+        status: { enum: [active, revoked, lost, quarantined, retired] }
+        attributes: { $ref: '#/components/schemas/BoundedJsonObject' }
+        last_seen_at: { type: [string, 'null'], format: date-time }
+    DeviceSecurityRevocationRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, reason]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 3, maxLength: 64, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{2,63}$' }
+    DeviceSecurityRevocationResult:
+      type: object
+      additionalProperties: false
+      required: [device, tunnel_credential_revoked, crl_entry_created, re_enrollment_required]
+      properties:
+        device: { type: object, additionalProperties: true }
+        tunnel_credential_revoked: { type: boolean }
+        crl_entry_created: { type: boolean, const: true }
+        re_enrollment_required: { type: boolean, const: true }
+    DevicePostureMeasurements:
+      type: object
+      additionalProperties: false
+      required: [installation_binding_sha256, hardware_identity_hmac_sha256, tpm_present, tpm_ek_public_sha256, secure_boot_enabled, os, client, wfp, protected_dns, network_identity_hmac_sha256]
+      description: >-
+        Bounded hashes, keyed hashes, booleans, and versions only. Callers must
+        never upload raw firmware serials, MAC addresses, IP addresses, TPM
+        keys, recovery material, certificate private keys, or other secrets.
+      properties:
+        installation_binding_sha256: { type: string, pattern: '^[a-f0-9]{64}$', description: Digest copied from the server-issued device-bound installation, not a digest recomputed from the current IP or MAC address. }
+        hardware_identity_hmac_sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$', description: Keyed local digest of the bounded hardware inputs; raw inputs are never sent. }
+        tpm_present: { type: boolean }
+        tpm_ek_public_sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$', description: SHA-256 fingerprint only; this is not a TPM quote or raw EK. }
+        secure_boot_enabled: { type: boolean }
+        os:
+          type: object
+          additionalProperties: false
+          required: [family, version, build, architecture]
+          properties:
+            family: { const: windows }
+            version: { type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9._ -]+$' }
+            build: { type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9._-]+$' }
+            architecture: { enum: [x64, arm64] }
+        client:
+          type: object
+          additionalProperties: false
+          required: [version, executable_sha256]
+          properties:
+            version: { type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9.+_-]+$' }
+            executable_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        wfp:
+          type: object
+          additionalProperties: false
+          required: [enforced, policy_sha256]
+          properties:
+            enforced: { type: boolean }
+            policy_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        protected_dns:
+          type: object
+          additionalProperties: false
+          required: [enforced, policy_sha256]
+          properties:
+            enforced: { type: boolean }
+            policy_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        network_identity_hmac_sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$', description: Keyed digest of bounded adapter/address inputs. Drift is review-only. }
+    DevicePostureCheckIn:
+      type: object
+      additionalProperties: false
+      required: [device_id, generation, nonce, observed_at, certificate_thumbprint_sha256, measurements]
+      properties:
+        device_id: { type: string, format: uuid }
+        generation: { type: integer, minimum: 1, maximum: 9007199254740991, description: Must be exactly one greater than the last accepted generation. }
+        nonce: { type: string, minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]{43}$', writeOnly: true, description: One-time 32-byte base64url nonce; only its SHA-256 digest is stored. }
+        observed_at: { type: string, format: date-time }
+        certificate_thumbprint_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        measurements: { $ref: '#/components/schemas/DevicePostureMeasurements' }
+    DevicePostureCheckInState:
+      type: object
+      additionalProperties: false
+      required: [device_id, last_generation, next_generation, last_nonce_sha256, last_received_at, device, limitations]
+      properties:
+        device_id: { type: string, format: uuid }
+        last_generation: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        next_generation: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        last_nonce_sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$' }
+        last_received_at: { type: [string, 'null'], format: date-time }
+        device:
+          type: object
+          additionalProperties: false
+          required: [status, posture_state, version]
+          properties:
+            status: { enum: [active, quarantined] }
+            posture_state: { enum: [compliant, noncompliant, unknown] }
+            version: { type: integer, minimum: 1 }
+        limitations:
+          type: object
+          additionalProperties: false
+          required: [universal_hardware_identity, remote_attestation_of_live_report, raw_hardware_or_network_identifiers_stored]
+          properties:
+            universal_hardware_identity: { const: false }
+            remote_attestation_of_live_report: { const: false }
+            raw_hardware_or_network_identifiers_stored: { const: false }
+    DevicePostureReport:
+      type: object
+      additionalProperties: false
+      required: [id, device_id, generation, nonce_sha256, certificate_thumbprint_sha256, observed_at, received_at, compared_to_report_id, report_sha256, measurements, assessment, auto_quarantined, correlation_id, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        generation: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        nonce_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        certificate_thumbprint_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        observed_at: { type: string, format: date-time }
+        received_at: { type: string, format: date-time }
+        compared_to_report_id: { type: [string, 'null'], format: uuid }
+        report_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        measurements: { $ref: '#/components/schemas/DevicePostureMeasurements' }
+        assessment: { enum: [healthy, review, quarantine] }
+        auto_quarantined: { type: boolean }
+        correlation_id: { type: string, pattern: '^[a-f0-9]{32}$' }
+        created_at: { type: string, format: date-time }
+    DevicePostureFinding:
+      type: object
+      additionalProperties: false
+      required: [id, report_id, device_id, code, severity, disposition, field, previous_value, current_value, title, guidance, re_enrollment_required, status, acknowledged_at, acknowledged_by, acknowledgement_note, version, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        code: { type: string, pattern: '^[a-z0-9_]{3,80}$' }
+        severity: { enum: [info, warning, high, critical] }
+        disposition: { enum: [review, auto_quarantine] }
+        field: { type: string, pattern: '^[a-z0-9_.]{1,100}$' }
+        previous_value: { type: [string, boolean, 'null'] }
+        current_value: { type: [string, boolean, 'null'] }
+        title: { type: string, minLength: 3, maxLength: 200 }
+        guidance: { type: string, minLength: 3, maxLength: 1000 }
+        re_enrollment_required: { type: boolean }
+        status: { enum: [open, acknowledged] }
+        acknowledged_at: { type: [string, 'null'], format: date-time }
+        acknowledged_by: { type: [string, 'null'], format: uuid }
+        acknowledgement_note: { type: [string, 'null'], minLength: 3, maxLength: 500 }
+        version: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+    DevicePostureCheckInResult:
+      type: object
+      additionalProperties: false
+      required: [report, findings, action, device, limitations]
+      properties:
+        report: { $ref: '#/components/schemas/DevicePostureReport' }
+        findings: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/DevicePostureFinding' } }
+        action: { enum: [recorded_no_automatic_action, recorded_for_review, quarantined_and_active_tunnels_terminated, quarantine_retained] }
+        device:
+          type: object
+          additionalProperties: false
+          required: [id, status, posture_state, last_seen_at, version]
+          properties:
+            id: { type: string, format: uuid }
+            status: { enum: [active, quarantined] }
+            posture_state: { enum: [compliant, noncompliant, unknown] }
+            last_seen_at: { type: string, format: date-time }
+            version: { type: integer, minimum: 1 }
+        limitations:
+          type: object
+          additionalProperties: false
+          required: [universal_hardware_identity, remote_attestation_of_live_report, raw_hardware_or_network_identifiers_stored]
+          properties:
+            universal_hardware_identity: { const: false }
+            remote_attestation_of_live_report: { const: false }
+            raw_hardware_or_network_identifiers_stored: { const: false }
+    DevicePostureReportPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, page_size]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DevicePostureReport' } }
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1, maximum: 100 }
+    DevicePostureFindingPage:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, page_size]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/DevicePostureFinding' } }
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1, maximum: 100 }
+    DevicePostureFindingAcknowledgement:
+      type: object
+      additionalProperties: false
+      required: [expected_version, note]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        note: { type: string, minLength: 3, maxLength: 500, pattern: '^[^\u0000-\u001F\u007F]+$' }
+    BackendTarget:
+      type: object
+      additionalProperties: false
+      required: [name, host, port, protocol]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        host: { type: string, minLength: 1, maxLength: 253, pattern: '^[A-Za-z0-9._:-]+$' }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        protocol: { enum: [http, https] }
+        health_check_path: { type: string, minLength: 1, maxLength: 500, pattern: '^/[^\u0000-\u001F\u007F]*$' }
+    ApplicationWrite:
+      type: object
+      additionalProperties: false
+      required: [name, fqdn, business_owner, technical_owner, criticality, status, vip_address, backends, tls_mode, certificate_profile, logging_profile, metadata]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Optional pre-approved lowercase UUIDv4 shared immutably with HexShield and HexDNS. Omit for a locally generated ID.
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        name: { type: string, minLength: 1, maxLength: 200 }
+        fqdn: { type: string, minLength: 4, maxLength: 253, pattern: '^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$' }
+        business_owner: { type: string, minLength: 1, maxLength: 200 }
+        technical_owner: { type: string, minLength: 1, maxLength: 200 }
+        criticality: { enum: [low, medium, high, critical] }
+        status: { const: draft }
+        vip_address:
+          type: [string, 'null']
+          format: ipv4
+          maxLength: 15
+          description: Protected application frontend VIP. IPv6 is not supported by the current IPv4 tunnel pools.
+        listener_protocol:
+          const: tcp
+          default: tcp
+          description: Explicit frontend listener protocol used in signed gateway firewall tuples.
+        listener_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 443
+          description: Explicit frontend destination port used in signed gateway firewall tuples.
+        backends: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/BackendTarget' } }
+        tls_mode: { enum: [edge_tls, reencrypt, mtls] }
+        certificate_profile: { type: string, minLength: 1, maxLength: 100 }
+        logging_profile: { enum: [minimal, standard, full] }
+        metadata: { $ref: '#/components/schemas/BoundedJsonObject' }
+    ApplicationPatch:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        change_request_id:
+          type: string
+          format: uuid
+          pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+        name: { type: string, minLength: 1, maxLength: 200 }
+        fqdn: { type: string, minLength: 4, maxLength: 253, pattern: '^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$' }
+        business_owner: { type: string, minLength: 1, maxLength: 200 }
+        technical_owner: { type: string, minLength: 1, maxLength: 200 }
+        criticality: { enum: [low, medium, high, critical] }
+        status: { enum: [draft, security_review, network_review, approved, published, suspended, retired] }
+        vip_address: { type: [string, 'null'], format: ipv4, maxLength: 15 }
+        listener_protocol: { const: tcp }
+        listener_port: { type: integer, minimum: 1, maximum: 65535 }
+        backends: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/BackendTarget' } }
+        tls_mode: { enum: [edge_tls, reencrypt, mtls] }
+        certificate_profile: { type: string, minLength: 1, maxLength: 100 }
+        logging_profile: { enum: [minimal, standard, full] }
+        metadata: { $ref: '#/components/schemas/BoundedJsonObject' }
+    Application:
+      type: object
+      additionalProperties: true
+      required: [id, name, fqdn, status, vip_address, listener_protocol, listener_port, backends, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        fqdn: { type: string }
+        status: { enum: [draft, security_review, network_review, approved, published, suspended, retired] }
+        vip_address: { type: [string, 'null'], format: ipv4 }
+        listener_protocol: { const: tcp }
+        listener_port: { type: integer, minimum: 1, maximum: 65535 }
+        backends: { type: array, items: { type: object } }
+        version: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    PolicyPrincipalMode:
+      type: string
+      enum: [ANY_AUTHENTICATED_ON_DEVICE, SELECTED_IDENTITIES, SELECTED_GROUPS, SELECTED_IDENTITIES_OR_GROUPS]
+      description: >-
+        Explicit user selector semantics. Empty user selectors mean all active,
+         authenticated users only when this is ANY_AUTHENTICATED_ON_DEVICE.
+    PolicyConditions:
+      type: object
+      additionalProperties: false
+      properties:
+        not_before: { type: string, format: date-time }
+        not_after: { type: string, format: date-time }
+        days_of_week_utc:
+          type: array
+          maxItems: 7
+          uniqueItems: true
+          items: { type: integer, minimum: 0, maximum: 6 }
+    PolicyWrite:
+      type: object
+      additionalProperties: false
+      required:
+        - application_id
+        - name
+        - description
+        - effect
+        - priority
+        - enabled
+        - allowed_identity_ids
+        - allowed_user_groups
+        - allowed_device_groups
+        - allowed_source_zones
+        - required_posture
+        - require_mfa
+        - session_ttl_seconds
+        - conditions
+      properties:
+        change_request_id: { type: string, format: uuid, description: Required when application_id identifies a published or suspended application; excluded from exact create_policy comparison. }
+        application_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 150 }
+        description: { type: string, maxLength: 1000 }
+        effect: { enum: [allow, deny] }
+        priority: { type: integer, minimum: 0, maximum: 10000 }
+        enabled: { type: boolean }
+        principal_mode:
+          allOf: [{ $ref: '#/components/schemas/PolicyPrincipalMode' }]
+          description: >-
+            Required for new clients. It may be omitted only by legacy callers
+            whose selectors unambiguously identify one selector kind.
+        allowed_identity_ids: { type: array, maxItems: 500, uniqueItems: true, items: { type: string, format: uuid } }
+        allowed_user_groups: { type: array, maxItems: 200, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 100 } }
+        allowed_device_ids:
+          type: array
+          maxItems: 500
+          uniqueItems: true
+          items: { type: string, format: uuid }
+          default: []
+        allowed_device_groups: { type: array, maxItems: 200, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 100 } }
+        allowed_source_zones: { type: array, maxItems: 100, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 100 } }
+        required_posture: { type: [string, 'null'], enum: [compliant, noncompliant, unknown, null] }
+        require_mfa: { type: boolean }
+        session_ttl_seconds: { type: integer, minimum: 60, maximum: 86400 }
+        conditions: { $ref: '#/components/schemas/PolicyConditions' }
+    PolicyPatch:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version: { type: integer, minimum: 1, description: Included in exact proposed_change matching for a controlled live update. }
+        change_request_id: { type: string, format: uuid, description: Required for updates involving a published or suspended application; the only field excluded from exact proposed_change comparison. }
+        application_id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        effect: { enum: [allow, deny] }
+        priority: { type: integer }
+        enabled: { type: boolean }
+        principal_mode: { $ref: '#/components/schemas/PolicyPrincipalMode' }
+        allowed_identity_ids: { type: array, items: { type: string, format: uuid } }
+        allowed_user_groups: { type: array, items: { type: string } }
+        allowed_device_ids: { type: array, items: { type: string, format: uuid } }
+        allowed_device_groups: { type: array, items: { type: string } }
+        allowed_source_zones: { type: array, items: { type: string } }
+        required_posture: { type: [string, 'null'], enum: [compliant, noncompliant, unknown, null] }
+        require_mfa: { type: boolean }
+        session_ttl_seconds: { type: integer }
+        conditions: { $ref: '#/components/schemas/PolicyConditions' }
+    ChangeRequestWrite:
+      type: object
+      additionalProperties: false
+      required: [title, description, resource_type, resource_id, external_change_id, evidence_sha256, proposed_change, rollback_plan, implementation_start, implementation_end]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        resource_type: { enum: [application, device, identity, policy, configuration] }
+        resource_id: { type: [string, 'null'], format: uuid }
+        external_change_id: { type: string, minLength: 3, maxLength: 100, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/-]{2,99}$', description: Immutable identifier for the externally approved change record. }
+        evidence_sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$', description: SHA-256 digest of the immutable external approval evidence package. }
+        proposed_change: { type: object, description: 'For application and policy requests, must contain the exact resource patch including expected_version; change_request_id is not included.' }
+        rollback_plan: { type: [object, array] }
+        implementation_start: { type: string, format: date-time }
+        implementation_end: { type: string, format: date-time, description: Must be after implementation_start and no more than 24 hours later. }
+    ServiceTokenWrite: { type: object, additionalProperties: false, required: [name, roles, expires_at], properties: { name: { type: string }, roles: { type: array, items: { type: string } }, permissions: { type: array, items: { type: string } }, gateway_id: { type: string, description: Required for tunnel gateway permissions; binds the credential to exactly one approved gateway. }, mtls_certificate_thumbprint_sha256: { type: string, pattern: '^(?:[A-Fa-f0-9]{64}|(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2})$', description: Required with gateway_id and forbidden without it; binds every gateway service request to the commissioned mTLS leaf certificate. }, expires_at: { type: string, format: date-time, description: Future timestamp no more than 365 days from creation. } } }

@@ -1,0 +1,15 @@
+#!/bin/bash
+set -Eeuo pipefail
+prefix='/Library/Application Support/SecureTransmission'
+test "$EUID" -eq 0 || exit 77
+test -d "$prefix" && test ! -L "$prefix" || exit 65
+chown -R root:wheel "$prefix"
+chmod -R go-w "$prefix"
+install -d -o root -g wheel -m 0700 /private/var/db/secure-transmission/client
+install -d -o root -g wheel -m 0700 /private/etc/secure-transmission
+if test ! -e /private/etc/pf.anchors/secure-transmission; then
+  install -o root -g wheel -m 0600 "$prefix/client/macos/pf/secure-transmission" /private/etc/pf.anchors/secure-transmission
+fi
+chown root:wheel /Library/LaunchDaemons/com.hexmon.securetransmission.watch.plist
+chmod 0644 /Library/LaunchDaemons/com.hexmon.securetransmission.watch.plist
+echo 'Package staged. Commission the root PF anchor, signed VPN authorization and protected client.json before bootstrapping launchd.'

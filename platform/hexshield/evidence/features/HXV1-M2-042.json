@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-042",
+  "slice_id": "HXV1-M2",
+  "feature": "Bounded external OPA decision integration",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T21:24:18Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "44428eb4c5a2f5755c0faa794e73389802274918",
+  "implemented": [
+    "Added `HEXSHIELD_POLICY_MODE=opa` as an external OPA decision mode instead of rejecting it as unsupported.",
+    "External OPA mode requires an HTTPS decision URL with no URL credentials and explicit CA, client certificate, and client key files.",
+    "The API sends bounded OPA-compatible decision input containing session roles, MFA/device state, protected action, method, route, and resource metadata.",
+    "External OPA calls enforce a bounded deadline and maximum response size, keep TLS verification enabled, and require mTLS client material.",
+    "False, undefined, malformed, oversized, timed-out, and unavailable OPA decisions fail closed as policy denials.",
+    "Public policy runtime state exposes only safe endpoint, timeout, response-size, and mTLS-required metadata while avoiding production-live OPA claims."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/policy/opa-decision-client.js && node --check services/api/server.js && node --check test/cp4-external-opa.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-external-opa.test.js",
+      "result": "passed",
+      "pass": 3,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js test/cp4-policy.test.js",
+      "result": "passed",
+      "pass": 36,
+      "fail": 0
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check -- services/api/server.js test/cp4-auth.test.js internal/policy/opa-decision-client.js test/cp4-external-opa.test.js",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "External policy mode cannot start without HTTPS and mTLS file references.",
+    "OPA responses are schema-normalized and untrusted deny reasons are not echoed to clients.",
+    "Decision timeout, outage, malformed body, undefined result, false result, and oversized response all deny access.",
+    "Temporary test CA, server key, and client key material are generated under OS temp paths at runtime and removed by the test harness.",
+    "No private-key bytes, bearer token value, Authorization header, raw DNS-01 value, live HexDNS evidence, QA_FULL, UAT, production OPA HA evidence, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Production OPA endpoint and trust material approval",
+    "Production OPA HA and failover evidence",
+    "Production signing custody and policy-service owner approval",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "internal/policy/opa-decision-client.js",
+    "services/api/server.js",
+    "test/cp4-external-opa.test.js",
+    "test/cp4-auth.test.js",
+    "evidence/features/HXV1-M2-042.json",
+    "evidence/security/findings/HS-SEC-0021.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

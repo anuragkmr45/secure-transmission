@@ -1,0 +1,280 @@
+# VM 3: DNS data plane.
+# Runs PowerDNS Authoritative, Unbound, and dnsdist.
+# Expose dnsdist on port 53 to normal clients. Expose PowerDNS API only to the
+# Manager API VM using firewall rules.
+
+name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}-vm3-dns-data-plane
+
+services:
+  agent:
+    # Production Agent profile. It fails closed until node identity, Manager
+    # trust, signing trust and the node-local writer socket are provisioned.
+    # Enable with --profile agent after supplying those site-owned inputs.
+    profiles: ["agent"]
+    image: ${HEXDNS_AGENT_IMAGE:-registry.internal/hexdns/agent:REPLACE_ME}
+    environment:
+      HEXDNS_AGENT_MANAGER_URL: "https://${HEXDNS_MANAGER_FQDN:-hexdns-manager.ops.prod.internal}:${HEXDNS_MANAGER_PORT:-8443}"
+      HEXDNS_AGENT_LISTEN_ADDR: ${HEXDNS_AGENT_LISTEN_ADDR:-127.0.0.1:18080}
+      # The on-prem profile fails closed unless an explicit node identity is
+      # supplied. HTTP/auto remains available only to the lab compatibility
+      # smoke, which does not use this production topology.
+      HEXDNS_AGENT_RUNTIME_PROFILE: ${HEXDNS_AGENT_RUNTIME_PROFILE:-production}
+      HEXDNS_AGENT_EXPECTED_ENVIRONMENT: ${HEXDNS_AGENT_EXPECTED_ENVIRONMENT:-production}
+      HEXDNS_AGENT_AUTH_MODE: ${HEXDNS_AGENT_AUTH_MODE:-mtls}
+      HEXDNS_AGENT_REQUIRE_MTLS: "true"
+      HEXDNS_AGENT_VERIFY_DESIRED_STATE_SIGNATURE: "true"
+      HEXDNS_AGENT_DESIRED_STATE_EXPIRY_ENFORCED: "true"
+      HEXDNS_AGENT_REQUIRE_ZONE_DELIVERY_FENCES: "true"
+      HEXDNS_AGENT_DESIRED_STATE_SIGNING_PUBLIC_KEY_FILE: "/etc/hexdns-agent/keys/manager-signing.pub"
+      HEXDNS_AGENT_ZONE_WRITER_ENABLED: ${HEXDNS_AGENT_ZONE_WRITER_ENABLED:-true}
+      HEXDNS_AGENT_ZONE_WRITER_SOCKET_PATH: ${HEXDNS_AGENT_ZONE_WRITER_SOCKET_PATH:-/run/hexdns-zone-writer/writer.sock}
+      HEXDNS_AGENT_RESOLVER_CACHE_INVALIDATION_ENABLED: ${HEXDNS_AGENT_RESOLVER_CACHE_INVALIDATION_ENABLED:-false}
+      HEXDNS_AGENT_RESOLVER_CACHE_BROKER_SOCKET_PATH: ${HEXDNS_AGENT_RESOLVER_CACHE_BROKER_SOCKET_PATH:-/run/hexdns-unbound-broker/broker.sock}
+      # Bearer node credentials issued during enrollment rotate automatically
+      # while a Manager-issued credential expiry is present in Agent state.
+      HEXDNS_AGENT_NODE_CREDENTIAL_ROTATION_ENABLED: ${HEXDNS_AGENT_NODE_CREDENTIAL_ROTATION_ENABLED:-true}
+      HEXDNS_AGENT_NODE_CREDENTIAL_ROTATION_INTERVAL_SECONDS: ${HEXDNS_AGENT_NODE_CREDENTIAL_ROTATION_INTERVAL_SECONDS:-3600}
+      HEXDNS_AGENT_NODE_CREDENTIAL_ROTATION_WINDOW_SECONDS: ${HEXDNS_AGENT_NODE_CREDENTIAL_ROTATION_WINDOW_SECONDS:-604800}
+      # Optional protected file-custody bearer. Leave empty for state-owned
+      # enrollment custody; never combine with HEXDNS_AGENT_NODE_CREDENTIAL.
+      HEXDNS_AGENT_NODE_CREDENTIAL_FILE: ${HEXDNS_AGENT_NODE_CREDENTIAL_FILE:-}
+      # Node-identity certificate and key renewal are mandatory in the production Agent profile.
+      HEXDNS_AGENT_CERTIFICATE_RENEWAL_ENABLED: ${HEXDNS_AGENT_CERTIFICATE_RENEWAL_ENABLED:-true}
+      HEXDNS_AGENT_CERTIFICATE_KEY_ROTATION_ENABLED: ${HEXDNS_AGENT_CERTIFICATE_KEY_ROTATION_ENABLED:-true}
+      HEXDNS_AGENT_ALLOW_APPLY: ${HEXDNS_AGENT_ALLOW_APPLY:-true}
+      HEXDNS_AGENT_ALLOW_SERVICE_RELOAD: "false"
+      HEXDNS_AGENT_ALLOW_SERVICE_RESTART: "false"
+      HEXDNS_AGENT_HEALTH_GATE_ENABLED: "true"
+      HEXDNS_AGENT_ENABLE_CONFIG_VALIDATION: "true"
+      HEXDNS_AGENT_ENABLE_DNS_PROBES: "true"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 256m
+    cpus: 1
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=0700,uid=10001,gid=10001
+    volumes:
+      - agent-state:/var/lib/hexdns-agent
+      - zone-writer-socket:/run/hexdns-zone-writer:ro
+      - resolver-cache-broker-socket:/run/hexdns-unbound-broker:ro
+      - ${HEXDNS_AGENT_SIGNING_KEY_DIR:-/etc/hexdns-agent/keys}:/etc/hexdns-agent/keys:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://${HEXDNS_AGENT_HEALTHCHECK_ADDR:-127.0.0.1:18080}/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.40
+    restart: unless-stopped
+    depends_on:
+      resolver-cache-broker:
+        condition: service_healthy
+
+  zone-writer:
+    # Node-local gateway for fenced complete-RRset publication. The writer owns
+    # the PowerDNS credential; the Agent receives only this shared Unix socket.
+    profiles: ["agent", "zone-writer"]
+    image: ${HEXDNS_ZONE_WRITER_IMAGE:-registry.internal/hexdns/zone-writer:REPLACE_ME}
+    environment:
+      HEXDNS_ZONE_WRITER_SOCKET_PATH: ${HEXDNS_ZONE_WRITER_SOCKET_PATH:-/run/hexdns-zone-writer/writer.sock}
+      HEXDNS_ZONE_WRITER_FENCE_STATE_PATH: ${HEXDNS_ZONE_WRITER_FENCE_STATE_PATH:-/var/lib/hexdns-zone-writer/fence-state.json}
+      HEXDNS_ZONE_WRITER_TIMEOUT: ${HEXDNS_ZONE_WRITER_TIMEOUT:-5s}
+      HEXDNS_ZONE_WRITER_ALLOW_HTTP: ${HEXDNS_ZONE_WRITER_ALLOW_HTTP:-false}
+      HEXDNS_ZONE_WRITER_POWERDNS_AUTHORITY_MARKER: ${HEXDNS_ZONE_WRITER_POWERDNS_AUTHORITY_MARKER:-true}
+      HEXDNS_ZONE_WRITER_REQUIRE_POWERDNS_AUTHORITY_METADATA: ${HEXDNS_ZONE_WRITER_REQUIRE_POWERDNS_AUTHORITY_METADATA:-false}
+      HEXDNS_POWERDNS_API_URL: ${HEXDNS_ZONE_WRITER_POWERDNS_API_URL:-https://pdns-auth:8081}
+      HEXDNS_POWERDNS_API_KEY_FILE: ${HEXDNS_POWERDNS_API_KEY_FILE:-/run/secrets/hexdns-powerdns-api-key}
+      HEXDNS_POWERDNS_SERVER_ID: ${HEXDNS_POWERDNS_SERVER_ID:-localhost}
+      HEXDNS_POWERDNS_CA_FILE: ${HEXDNS_POWERDNS_WRITER_CA_FILE:-}
+      HEXDNS_POWERDNS_CLIENT_CERT_FILE: ${HEXDNS_POWERDNS_WRITER_CLIENT_CERT_FILE:-}
+      HEXDNS_POWERDNS_CLIENT_KEY_FILE: ${HEXDNS_POWERDNS_WRITER_CLIENT_KEY_FILE:-}
+      HEXDNS_POWERDNS_TLS_SERVER_NAME: ${HEXDNS_POWERDNS_WRITER_TLS_SERVER_NAME:-}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 128m
+    cpus: 0.5
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=0700,uid=10001,gid=10001
+    volumes:
+      - zone-writer-socket:/run/hexdns-zone-writer
+      - zone-writer-state:/var/lib/hexdns-zone-writer
+      - ${HEXDNS_POWERDNS_API_KEY_HOST_FILE:-/etc/hexdns/powerdns-secrets/api-key}:/run/secrets/hexdns-powerdns-api-key:ro
+      - ${HEXDNS_POWERDNS_TLS_DIR:-/etc/hexdns/powerdns-tls}:/etc/hexdns/powerdns-tls:ro
+    healthcheck:
+      test: ["CMD", "hexdns-zone-writer", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.41
+    restart: unless-stopped
+    depends_on:
+      - pdns-auth
+
+  pdns-auth:
+    image: ${HEXDNS_PDNS_AUTH_IMAGE:-registry.internal/powerdns/pdns-auth-49:REPLACE_ME}
+    environment:
+      PDNS_AUTH_LAUNCH: gpgsql
+      PDNS_AUTH_GPGSQL_HOST: ${HEXDNS_DATABASE_IP:-10.20.10.20}
+      PDNS_AUTH_GPGSQL_PORT: ${HEXDNS_PDNS_DB_PORT:-5433}
+      PDNS_AUTH_GPGSQL_DBNAME: ${HEXDNS_PDNS_DB_NAME:-pdns}
+      PDNS_AUTH_GPGSQL_USER: ${HEXDNS_PDNS_DB_USER:-pdns}
+      PDNS_AUTH_GPGSQL_PASSWORD: ${HEXDNS_PDNS_DB_PASSWORD:-placeholder-pdns-db-password}
+      PDNS_AUTH_API: "yes"
+      PDNS_AUTH_API_KEY: ${HEXDNS_POWERDNS_API_KEY:-placeholder-powerdns-api-key}
+      PDNS_AUTH_WEBSERVER: "yes"
+      PDNS_AUTH_WEBSERVER_ADDRESS: 0.0.0.0
+      # Keep the PowerDNS control API reachable only from the management VM and
+      # the node-local writer by default. HA or routed management networks must
+      # set the explicit HEXDNS_PDNS_WEBSERVER_ALLOW_FROM override to approved
+      # Manager and writer CIDRs.
+      PDNS_AUTH_WEBSERVER_ALLOW_FROM: ${HEXDNS_PDNS_WEBSERVER_ALLOW_FROM:-${HEXDNS_MANAGEMENT_IP:-10.20.10.10}/32,172.29.53.41/32}
+      PDNS_AUTH_LOCAL_ADDRESS: 0.0.0.0
+      PDNS_AUTH_LOCAL_PORT: "53"
+      TEMPLATE_FILES: pdns-onprem
+    expose:
+      - "53/udp"
+      - "53/tcp"
+    ports:
+      - "${HEXDNS_DNS_IP:-10.20.10.30}:${HEXDNS_POWERDNS_API_PORT:-8081}:8081/tcp"
+    volumes:
+      - ./powerdns/pdns.conf:/etc/powerdns/pdns.conf:ro
+      - ./powerdns/pdns-onprem.j2:/etc/powerdns/templates.d/pdns-onprem.j2:ro
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.10
+    restart: unless-stopped
+
+  unbound-control-socket-init:
+    image: ${HEXDNS_UNBOUND_IMAGE:-registry.internal/mvance/unbound:REPLACE_ME}
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-euc"]
+    command: ["mkdir -p /run/hexdns-unbound && chown ${HEXDNS_UNBOUND_RUNTIME_UID:-1000}:${HEXDNS_UNBOUND_RUNTIME_GID:-1000} /run/hexdns-unbound && chmod 0750 /run/hexdns-unbound"]
+    volumes:
+      - unbound-control-socket:/run/hexdns-unbound
+    restart: "no"
+
+  unbound:
+    image: ${HEXDNS_UNBOUND_IMAGE:-registry.internal/mvance/unbound:REPLACE_ME}
+    depends_on:
+      pdns-auth:
+        condition: service_started
+      unbound-control-socket-init:
+        condition: service_completed_successfully
+    expose:
+      - "53/udp"
+      - "53/tcp"
+    volumes:
+      - ./unbound/unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+      - unbound-control-socket:/run/hexdns-unbound
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.20
+    restart: unless-stopped
+
+  resolver-cache-broker:
+    profiles: ["agent"]
+    image: ${HEXDNS_UNBOUND_BROKER_IMAGE:-registry.internal/hexdns/unbound-broker:REPLACE_ME}
+    depends_on:
+      unbound:
+        condition: service_started
+      unbound-control-socket-init:
+        condition: service_completed_successfully
+    environment:
+      HEXDNS_UNBOUND_BROKER_SOCKET_PATH: /run/hexdns-unbound-broker/broker.sock
+      HEXDNS_UNBOUND_CONTROL_SOCKET_PATH: /run/hexdns-unbound/control.sock
+      HEXDNS_UNBOUND_RESOLVER_ADDRESS: 172.29.53.20
+      HEXDNS_UNBOUND_RESOLVER_PORT: "53"
+      HEXDNS_UNBOUND_RESOLVER_PROTOCOL: udp
+    user: "${HEXDNS_UNBOUND_RUNTIME_UID:-1000}:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 64m
+    cpus: 0.25
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=8m,mode=0700,uid=1000,gid=10001
+    volumes:
+      - unbound-control-socket:/run/hexdns-unbound:ro
+      - resolver-cache-broker-socket:/run/hexdns-unbound-broker
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.42
+    restart: unless-stopped
+
+  dnsdist:
+    image: ${HEXDNS_DNSDIST_IMAGE:-registry.internal/powerdns/dnsdist-20:2.0.7}
+    depends_on:
+      - unbound
+    ports:
+      - "${HEXDNS_DNS_IP:-10.20.10.30}:${HEXDNS_DNS_EXPOSE_PORT:-53}:53/udp"
+      - "${HEXDNS_DNS_IP:-10.20.10.30}:${HEXDNS_DNS_EXPOSE_PORT:-53}:53/tcp"
+      - "${HEXDNS_DNS_MANAGEMENT_IP:-10.20.10.30}:${HEXDNS_DNSDIST_METRICS_PORT:-8083}:8083/tcp"
+    volumes:
+      - ./dnsdist/dnsdist.conf:/etc/dnsdist/dnsdist.conf:ro
+      - ${HEXDNS_DNSDIST_WEB_PASSWORD_HASH_FILE:-/etc/hexdns/dnsdist-secrets/web-password.scrypt}:/run/secrets/dnsdist-web-password-hash:ro
+      - ${HEXDNS_DNSDIST_API_KEY_HASH_FILE:-/etc/hexdns/dnsdist-secrets/api-key.scrypt}:/run/secrets/dnsdist-api-key-hash:ro
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.30
+    restart: unless-stopped
+
+  unbound-exporter:
+    profiles: ["observability"]
+    image: ${HEXDNS_UNBOUND_EXPORTER_IMAGE:-registry.internal/hexdns/unbound-exporter:REPLACE_ME}
+    depends_on:
+      - unbound
+    environment:
+      HEXDNS_UNBOUND_CONTROL_SOCKET: /run/hexdns-unbound/control.sock
+    volumes:
+      - unbound-control-socket:/run/hexdns-unbound:ro
+      - ./unbound/unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+    ports:
+      - "${HEXDNS_DNS_MANAGEMENT_IP:-10.20.10.30}:${HEXDNS_UNBOUND_EXPORTER_PORT:-9167}:9167/tcp"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 64m
+    cpus: 0.25
+    networks:
+      dnsplane:
+        ipv4_address: 172.29.53.43
+    restart: unless-stopped
+
+networks:
+  dnsplane:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.29.53.0/24
+
+volumes:
+  agent-state:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_agent-state
+  zone-writer-socket:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_zone-writer-socket
+  zone-writer-state:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_zone-writer-state
+  unbound-control-socket:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_unbound-control-socket
+  resolver-cache-broker-socket:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_resolver-cache-broker-socket

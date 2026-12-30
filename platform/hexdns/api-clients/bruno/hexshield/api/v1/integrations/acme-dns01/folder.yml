@@ -1,0 +1,7 @@
+info:
+  name: acme-dns01
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

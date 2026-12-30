@@ -1,0 +1,41 @@
+FROM golang:1.22-alpine AS build
+
+ARG VERSION
+WORKDIR /src
+COPY services/agent/go.mod ./services/agent/
+RUN cd services/agent && go mod download
+
+COPY services/agent/ ./services/agent/
+COPY VERSION ./VERSION
+RUN printf '%s\n' "$VERSION" > /tmp/expected-version \
+    && cmp -s /tmp/expected-version ./VERSION \
+    && cd services/agent \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -o /out/hexdns-unbound-broker ./cmd/hexdns-unbound-broker
+
+FROM alpine:3.20
+
+ARG VERSION
+RUN apk add --no-cache unbound \
+    && addgroup -S -g 10001 hexdns-agent \
+    && addgroup -S -g 1000 hexdns-unbound \
+    && adduser -S -D -H -u 1000 -G hexdns-unbound hexdns-broker \
+    && addgroup hexdns-broker hexdns-agent \
+    && mkdir -p /run/hexdns-unbound /run/hexdns-unbound-broker \
+    && chown 1000:10001 /run/hexdns-unbound-broker \
+    && chmod 0750 /run/hexdns-unbound /run/hexdns-unbound-broker
+
+COPY --from=build /out/hexdns-unbound-broker /usr/local/bin/hexdns-unbound-broker
+COPY VERSION /app/VERSION
+
+ENV HEXDNS_UNBOUND_BROKER_SOCKET_PATH=/run/hexdns-unbound-broker/broker.sock
+ENV HEXDNS_UNBOUND_CONTROL_SOCKET_PATH=/run/hexdns-unbound/control.sock
+ENV HEXDNS_UNBOUND_CONTROL_BINARY=/usr/sbin/unbound-control
+ENV HEXDNS_UNBOUND_RESOLVER_ADDRESS=127.0.0.1
+ENV HEXDNS_UNBOUND_RESOLVER_PORT=53
+ENV HEXDNS_UNBOUND_RESOLVER_PROTOCOL=udp
+LABEL org.opencontainers.image.version=$VERSION
+
+USER 1000:10001
+WORKDIR /run/hexdns-unbound-broker
+HEALTHCHECK --interval=10s --timeout=2s --retries=5 CMD ["hexdns-unbound-broker", "healthcheck"]
+ENTRYPOINT ["hexdns-unbound-broker"]

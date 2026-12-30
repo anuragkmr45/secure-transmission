@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-003",
+  "slice_id": "HXV1-M2",
+  "feature": "Signed offline release bundle verification remediation",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-08-05T14:44:30+05:30",
+  "owner": "HexShield engineering",
+  "date": "2026-08-05",
+  "implemented": [
+    "Bound release attestations to an explicit artifact-set digest in addition to manifest and checksum hashes.",
+    "Made release attestation verification run complete offline bundle verification before signed release acceptance.",
+    "Added closed bundle membership verification that rejects unmanifested members.",
+    "Added lstat-based symlink rejection so artifact symlink targets are not followed during rejection.",
+    "Added package verify-signed for the public-key-only operator verification path.",
+    "Closed local dev finding HS-SEC-0008 with negative regression evidence."
+  ],
+  "tests": [
+    {
+      "command": "node --test test/cp6-release-integrity.test.js",
+      "result": "passed",
+      "pass": 6,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/packaging.test.js test/cli.test.js",
+      "result": "passed",
+      "pass": 15,
+      "fail": 0
+    },
+    {
+      "command": "npm run cp6:release-integrity-smoke",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp6:release-regression-smoke",
+      "result": "passed",
+      "npm_test_pass": 405,
+      "npm_test_fail": 0,
+      "npm_test_skipped": 2
+    },
+    {
+      "command": "node scripts/evidence/validate-security-findings.mjs",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Post-attestation unmanifested members are rejected by signed verification.",
+    "Symlink substitution is rejected before target reads.",
+    "Manifest tamper and rollback without explicit target remain rejected.",
+    "Package verify-signed failure leaves manifest and attestation bytes unchanged.",
+    "No private-key bytes, raw DNS-01 values, QA_FULL, production-ready, live HexDNS, or production release-signing authority claim is made."
+  ],
+  "external_gates": [
+    "production_release_signing_authority",
+    "production_provenance_approval",
+    "independent_qa",
+    "uat",
+    "production_key_custody_approval"
+  ],
+  "evidence_files": [
+    "internal/packaging/release-integrity.js",
+    "internal/packaging/offline.js",
+    "internal/app/package-cli.js",
+    "scripts/cp6/release-integrity-smoke.mjs",
+    "test/cp6-release-integrity.test.js",
+    "evidence/security/findings/HS-SEC-0008.json",
+    "docs/runbooks/OFFLINE_AIRGAP_PACKAGING.md"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "production_release_signing_claimed": false
+  }
+}

@@ -1,0 +1,21 @@
+info:
+  name: 03 Records Search
+  type: http
+  seq: 4
+  tags:
+    - manager-auth-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/records/search"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("record search returns envelope data", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.property("data");
+          expect(res.body.data).to.be.an("array");
+        });

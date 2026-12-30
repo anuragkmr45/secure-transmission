@@ -1,0 +1,57 @@
+{
+  "row_id": "SP-M2-001",
+  "slice_id": "SP-M2",
+  "feature": "Reliability concurrency and recovery remediation",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T15:53:32Z",
+  "owner": "HexShield engineering",
+  "starting_commit": "1e67ce8e01024015e97a089f6952a91bb52f4917",
+  "implementation_commit": "269ccd0",
+  "requirement_ids": ["REL-001", "REL-002", "REL-003", "REL-004", "REL-005", "REL-006", "REL-007"],
+  "implemented": [
+    "Outbox events use durable leases, ownership fencing, stable side-effect idempotency keys, retry state, and dead letters.",
+    "Unhandled event types dead-letter with bounded metadata and never become processed.",
+    "Known first-party application.registered events are explicitly handled by the service worker and do not create operator-facing dead letters.",
+    "Older restored PostgreSQL state fails closed until signed checkpoint reconciliation, quarantines superseded outbox work, rejects stale xDS/SDS generations, and requires forward recovery.",
+    "xDS and SDS persist desired, delivered, acknowledged, rejected, and last-known-good versions.",
+    "Protected filesystem key replacement uses same-filesystem temporary files, sync, atomic rename, and directory sync.",
+    "CP3 aggregate runtime verification isolates database state and controller credentials per run."
+  ],
+  "tests_run": ["npm run qa:sp:m2", "npm run qa:worker:runtime", "npm run qa:restore:runtime", "npm run cp3:qa-public-interface-smoke"],
+  "test_results": [
+    "PASS: disposable PostgreSQL worker concurrency, retry, known-event handling, dead-letter, lease recovery, and fencing tests.",
+    "PASS: disposable PostgreSQL restore reconciliation tests for signed checkpoint validation, fail-closed guard, outbox quarantine, stale xDS/SDS rejection, and forward generation recovery.",
+    "PASS: 63 focused lifecycle and durable xDS/SDS tests.",
+    "PASS: repeatable CP3 Docker runtime aggregate."
+  ],
+  "security_test_results": [
+    "Stale worker fencing cannot finalize work and control-plane durability fails closed when configured recovery is unavailable."
+  ],
+  "user_perspective_results": [
+    "Operations metrics expose dead-letter count and oldest pending age without event payloads."
+  ],
+  "qa_status": "QA_PENDING",
+  "known_limitations": ["Production database HA and independent failure QA remain external."],
+  "required_to_unblock": ["Run independent HA/failure QA in the approved production topology."],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": true,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "xds_response_called_active_without_ack": false,
+    "ack_called_active_without_probe": false,
+    "certificate_called_active_without_served_serial": false,
+    "backend_mtls_claimed_from_config_only": false
+  }
+}

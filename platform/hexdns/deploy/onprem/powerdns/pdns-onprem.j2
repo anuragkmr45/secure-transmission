@@ -1,0 +1,19 @@
+launch=gpgsql
+gpgsql-host={{ PDNS_AUTH_GPGSQL_HOST }}
+gpgsql-port={{ PDNS_AUTH_GPGSQL_PORT }}
+gpgsql-dbname={{ PDNS_AUTH_GPGSQL_DBNAME }}
+gpgsql-user={{ PDNS_AUTH_GPGSQL_USER }}
+gpgsql-password={{ PDNS_AUTH_GPGSQL_PASSWORD }}
+
+local-address={{ PDNS_AUTH_LOCAL_ADDRESS }}
+local-port={{ PDNS_AUTH_LOCAL_PORT }}
+
+api=yes
+api-key={{ PDNS_AUTH_API_KEY }}
+webserver=yes
+webserver-address={{ PDNS_AUTH_WEBSERVER_ADDRESS }}
+webserver-port=8081
+webserver-allow-from={{ PDNS_AUTH_WEBSERVER_ALLOW_FROM }}
+
+loglevel=4
+guardian=no

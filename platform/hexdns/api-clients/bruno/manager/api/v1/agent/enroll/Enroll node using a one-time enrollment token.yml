@@ -1,0 +1,147 @@
+info:
+  name: Enroll node using a one-time enrollment token
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/agent/enroll"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "",
+        "hostname": "",
+        "site": "",
+        "managementIp": "",
+        "roles": [
+          "manager"
+        ],
+        "agentVersion": "",
+        "csrPem": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Agent enrollment response envelope. Raw node credential is returned once.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/enroll"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "",
+            "hostname": "",
+            "site": "",
+            "managementIp": "",
+            "roles": [
+              "manager"
+            ],
+            "agentVersion": "",
+            "csrPem": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+  - name: 401 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/enroll"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "",
+            "hostname": "",
+            "site": "",
+            "managementIp": "",
+            "roles": [
+              "manager"
+            ],
+            "agentVersion": "",
+            "csrPem": ""
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 409 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/enroll"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "token": "",
+            "hostname": "",
+            "site": "",
+            "managementIp": "",
+            "roles": [
+              "manager"
+            ],
+            "agentVersion": "",
+            "csrPem": ""
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Uses only the one-time enrollment token; user sessions and API tokens are not accepted. The response returns the raw node bearer credential once, stores only its hash, and stamps `node.credentialExpiresAt` from `HEXDNS_NODE_CREDENTIAL_TTL_HOURS`. Production profiles should use mTLS node identity after enrollment.

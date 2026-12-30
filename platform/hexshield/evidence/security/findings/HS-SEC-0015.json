@@ -1,0 +1,169 @@
+{
+  "finding_id": "HS-SEC-0015",
+  "title": "PostgreSQL transport and runtime role separation do not enforce the production security contract",
+  "classification": "MISCONFIGURATION",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:A/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:H/SA:L",
+  "cvss_score": 8.1,
+  "business_impact": "A network-positioned attacker can observe or alter control-plane database traffic in a production-like topology, and compromise of one runtime role grants migration and broad data/audit privileges.",
+  "affected_assets": [
+    "control-plane database",
+    "audit records",
+    "session state",
+    "certificate metadata"
+  ],
+  "affected_components": [
+    "PostgreSQL",
+    "database client",
+    "Compose"
+  ],
+  "trust_boundary": "Service process -> PostgreSQL",
+  "cwe": [
+    "CWE-319",
+    "CWE-732"
+  ],
+  "capec": [
+    "CAPEC-94"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V12.3.1",
+    "OWASP ASVS 5.0.0 V12.3.2",
+    "OWASP ASVS 5.0.0 V13.2.1",
+    "OWASP ASVS 5.0.0 V13.2.2"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [
+    "WSTG-v42-CRYP-03"
+  ],
+  "stride": [
+    "Information Disclosure",
+    "Tampering",
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Production-like deployment reuses current connection defaults or one application role is compromised"
+  ],
+  "reproduction_environment": "Local DB policy validator and production role-contract static checks with synthetic root certificate fixture; disposable runtime DB tests remain environment-gated.",
+  "reproduction_commands": [
+    "node --test test/db-policy.test.js",
+    "node --test test/control-plane.test.js test/cp3-gateway.test.js test/worker-control-plane.test.js test/restore-reconciliation.test.js"
+  ],
+  "observed_result": "Prior createPool accepted arbitrary connection strings without TLS/profile enforcement, xDS/SDS had duplicate Pool constructors, and the reference Compose plaintext URL was not explicitly labeled as lab-only. The fixed implementation centralizes DB policy, requires production/stage sslmode=verify-full plus a trusted root certificate and declared purpose-specific role, routes API/worker/xDS/SDS through the policy, and keeps Compose plaintext behind an explicit lab opt-out.",
+  "expected_secure_result": "Production requires sslmode=verify-full-equivalent hostname validation and separate least-privilege migration/API/worker/read/audit roles; plaintext/wrong-host fail.",
+  "exploitability": "Network position or runtime credential compromise is required.",
+  "blast_radius": "Full control-plane state accessible to the affected role/connection.",
+  "detection_result": "Focused negative regressions now fail production plaintext/missing verify-full, shared-role production DSNs, and xDS/SDS production DSNs using the wrong role before a database connection is attempted.",
+  "recovery_complexity": "Local dev remediation is complete for startup policy enforcement, lab exception isolation, role-specific DSN validation, xDS/SDS duplicate Pool removal, and static production role contract checks. Production DBA application of grants, production DB HA/PITR, independent QA, and UAT remain separate gates.",
+  "root_cause": "Database connection and migration convenience defaults were not split into lab versus production security policy.",
+  "affected_paths": [
+    "internal/control-plane/db.js",
+    "services/api/server.js",
+    "services/worker/worker.js",
+    "services/xds/state-store.js",
+    "services/sds/state-store.js",
+    "deploy/compose/docker-compose.yml",
+    "deploy/postgres/production-roles.sql",
+    "test/db-policy.test.js"
+  ],
+  "proposed_fix": "Completed locally: add explicit profile-aware TLS enforcement and CA/hostname validation, require role-specific production DSNs, centralize DB pool construction, declare lab plaintext explicitly, and provide a production role contract that denies runtime DDL and audit mutation.",
+  "tests_required": [
+    "Verified TLS policy positive",
+    "Plaintext production refusal",
+    "Wrong-role refusal",
+    "xDS/SDS policy reuse",
+    "Lab-only explicit exception",
+    "Role contract DDL and audit-mutation checks"
+  ],
+  "status": "CLOSED",
+  "fix_commits": [
+    "7f300f2cc643b9d9802b354188a3dd4e9a90c714"
+  ],
+  "retest_commands": [
+    "node --test test/db-policy.test.js",
+    "node --test test/control-plane.test.js test/cp3-gateway.test.js test/worker-control-plane.test.js test/restore-reconciliation.test.js",
+    "npm test",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run docs:architecture",
+    "npm run qa:docker:hardening",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED executed local retest: DB policy focused tests passed production TLS/role enforcement, explicit lab plaintext exception, xDS/SDS policy reuse, and role-contract checks.",
+    "PASSED executed local retest: impacted control-plane, gateway, worker, and restore tests passed with the two disposable database runtime tests skipped because external database URLs were not supplied.",
+    "PASSED executed local retest: full npm test passed 411 tests, 0 failed, 2 expected environment-gated skips."
+  ],
+  "regression_results": [
+    "PASSED negative regression: production PostgreSQL without sslmode=verify-full is rejected before Pool connection.",
+    "PASSED negative regression: production API purpose using the shared hexshield role is rejected with database_role_mismatch.",
+    "PASSED negative regression: xDS and SDS durability stores reject production DSNs using the API role and accept their own purpose-specific roles.",
+    "PASSED negative regression: lab plaintext PostgreSQL is rejected unless allowPlaintextLab or HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB is explicitly true.",
+    "PASSED static contract check: runtime roles have search_path set, no CREATE grant, and audit_events UPDATE/DELETE/TRUNCATE is revoked."
+  ],
+  "residual_risk": "Closed for local dev startup policy enforcement and static production role-contract evidence. This does not claim production DBA execution, production database HA/PITR, production custody approval, independent QA, UAT, QA_FULL, or production readiness.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T09:28:30Z",
+  "verified_by_role": "independent local security retest reviewer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T09:20:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Focused review confirmed central DB pool creation and xDS/SDS state stores accepted plaintext/shared-role URLs without production profile enforcement."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T09:21:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected centralized DB policy validation, role-specific production DSN enforcement, explicit lab plaintext opt-out, xDS/SDS policy reuse, and a static production role contract."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T09:22:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented production/stage DB TLS and purpose-role checks, wired API/worker/xDS/SDS through the shared policy, marked Compose plaintext as lab-only, and added role-contract tests."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T09:25:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Commit 7f300f2cc643b9d9802b354188a3dd4e9a90c714 added the local code fix, production role contract, focused DB policy regressions, and operator runbook update."
+    },
+    {
+      "status": "INDEPENDENT_RETEST",
+      "changed_at": "2026-08-05T09:26:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Focused, impacted, full repository, lint, format, secret, docs, Docker hardening, and diff checks were rerun against the fixed tree."
+    },
+    {
+      "status": "RETEST_PASSED",
+      "changed_at": "2026-08-05T09:28:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Retest passed and negative regressions rejected missing verify-full, shared production roles, xDS/SDS wrong-role DSNs, and implicit lab plaintext."
+    },
+    {
+      "status": "CLOSED",
+      "changed_at": "2026-08-05T09:28:30Z",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "Local dev evidence satisfies the finding-specific fix and regression requirements without claiming production DBA rollout, production DB HA/PITR, QA_FULL, UAT, or production readiness."
+    }
+  ]
+}

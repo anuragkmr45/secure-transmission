@@ -1,0 +1,76 @@
+{
+  "kind": "secure-transmission.external-ha-services-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "commissioningBatch": "CHANGE_ME_BATCH_ID",
+  "postgresRequired": {
+    "threeFailureDomainHaTopologyOrApprovedException": true,
+    "tlsVerifyCaPinnedFromEveryApiReplica": true,
+    "writerFailoverDuringGatewayPolicyChangeTested": true,
+    "readinessWithdrawsDuringDatabaseLoss": true,
+    "isolatedRestoreFromEncryptedBackupTested": true,
+    "pitrOrEquivalentRecoveryWindowAccepted": true,
+    "poolCapacityAndConnectionStormMeasuredForThreeApiReplicas": true,
+    "rpoRtoSignedByPlatformAndCustomerOwners": true
+  },
+  "identityPkiRequired": {
+    "authoritativeIdpMfaNotDemoStore": true,
+    "oidcJwksIssuerAudienceAndClaimContractBehaviorallyAccepted": true,
+    "mfaFreshnessAndAdminReauthProved": true,
+    "idpOutageAndJwksRotationFailClosedTested": true,
+    "hsmOrApprovedOfflineCaKeyProtectionAccepted": true,
+    "deviceCaRaTpmAttestationPathAccepted": true,
+    "crlOcspPublicationRolloverAndExpiryAlertsTested": true,
+    "revokedDeviceCertificateDeniedAtEveryBrokerReplica": true
+  },
+  "dnsNtpRequired": {
+    "authoritativeDnsFailoverTested": true,
+    "resolverFailoverAndSplitHorizonAnswersTested": true,
+    "protectedApplicationNamesResolveOnlyToControlledVips": true,
+    "unauthorizedAxfrRecursionAndExternalResolutionDenied": true,
+    "ntpSourceFailoverAndClockSkewAlertTested": true,
+    "certificateAuditAndJwtClockSkewWithinPolicy": true
+  },
+  "kubernetesNetworkRequired": {
+    "kubernetesApiHaFailoverAndEtcdRestoreTested": true,
+    "cniNetworkPolicyDefaultDenyAndEgressAllowlistTested": true,
+    "portalBrokerLoadBalancerPreservesSniAndClientIp": true,
+    "brokerTlsPassthroughPreservesClientCertificateValidation": true,
+    "perGatewayUdpEndpointHealthWithdrawalTested": true,
+    "adminPortalSourceCidrsEnforcedByLoadBalancerAndIngress": true,
+    "protectedVipAndBackendDirectAccessDeniedFromAllNonTunnelClasses": true,
+    "physicalRouterSwitchOrFirewallAclEvidenceRetained": true
+  },
+  "offlineRegistryMonitoringBackupRequired": {
+    "offlineRegistryHaAndNoInternetPullsTested": true,
+    "offlineBundleImportChainOfCustodyAndDigestVerificationRetained": true,
+    "monitoringDashboardsCoverApiBrokerGatewayFirewallCaIdpDnsNtpDatabaseCniAndLoadBalancers": true,
+    "siemWormAuditExportAndAuditChainAnchorTested": true,
+    "supportBundleCollectionRedactionAndEncryptionTested": true,
+    "backupRestoreRollbackAndBreakGlassDrillsCompleted": true,
+    "alertRulesForBypassDroppedEventsExpiryCapacityAndDependencyHealthFired": true,
+    "signedExternalServicesAcceptanceRecordRetained": true
+  },
+  "targetMatrixRequired": {
+    "minimumThreeAvailabilityZonesOrFailureDomainsCovered": true,
+    "normalFailoverMaintenanceAndDisasterModesCovered": true,
+    "loadAndReconnectStormDuringDependencyFailoverCovered": true,
+    "negativeFailClosedBehaviorCoveredForEveryDependency": true,
+    "customerPlatformIdentityNetworkAndOperationsOwnersSigned": true
+  },
+  "retainedEvidence": {
+    "postgresHaFailoverRestoreEvidence": "postgres-ha-failover-restore-evidence.json",
+    "idpMfaJwksClaimEvidence": "idp-mfa-jwks-claim-evidence.json",
+    "caHsmRaCrlOcspEvidence": "ca-hsm-ra-crl-ocsp-evidence.json",
+    "dnsNtpBehaviorEvidence": "dns-ntp-behavior-evidence.json",
+    "kubernetesApiEtcdCniEvidence": "kubernetes-api-etcd-cni-evidence.json",
+    "loadBalancerSniClientIpEvidence": "load-balancer-sni-client-ip-evidence.json",
+    "perGatewayEndpointHealthEvidence": "per-gateway-endpoint-health-evidence.json",
+    "physicalNoBypassAclEvidence": "physical-no-bypass-acl-evidence.json",
+    "offlineRegistryInstallEvidence": "offline-registry-install-evidence.json",
+    "monitoringSiemWormEvidence": "monitoring-siem-worm-evidence.json",
+    "backupRestoreRollbackBreakGlassEvidence": "backup-restore-rollback-break-glass-evidence.json",
+    "supportBundleRedactionEvidence": "support-bundle-redaction-evidence.json",
+    "dependencyFailClosedNegativeMatrix": "dependency-fail-closed-negative-matrix.json",
+    "signedExternalHaServicesAcceptance": "signed-external-ha-services-acceptance.pdf"
+  }
+}

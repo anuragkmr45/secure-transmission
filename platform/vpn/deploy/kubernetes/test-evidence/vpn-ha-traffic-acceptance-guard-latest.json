@@ -1,0 +1,162 @@
+{
+  "kind": "secure-transmission.vpn-ha-traffic-acceptance-guard-result.v1",
+  "generated_at_utc": "2026-07-25T19:30:58.316Z",
+  "checked_files": {
+    "contract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\deploy\\kubernetes\\commissioning\\vpn-ha-traffic-acceptance.example.json",
+    "endToEndGuide": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\30-On-Prem-VPN-Firewall-End-to-End-Guide.md",
+    "status": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\29-VPN-Firewall-Implementation-Status.md",
+    "acceptance": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\14-Testing-Commissioning-Acceptance.md",
+    "kubernetesReadme": "C:\\Users\\labuser\\Desktop\\secureTransmission\\deploy\\kubernetes\\README.md",
+    "firewallOperations": "C:\\Users\\labuser\\Desktop\\secureTransmission\\firewall-reconciler\\docs\\OPERATIONS.md"
+  },
+  "contract_summary": {
+    "gateway_firewall_workers": 4,
+    "failure_domains": 3,
+    "sessions_per_gateway_worker_limit": 100,
+    "computed_capacity_before_failure": 400,
+    "computed_capacity_after_failure": 300,
+    "required_sessions_before_failure": 300,
+    "failed_gateway_workers": 1,
+    "required_sessions_after_failure": 300,
+    "minimum_protected_applications": 2,
+    "minimum_application_flows_per_session": 2,
+    "soak_duration_hours": 24,
+    "maximum_p95_added_latency_ms": null,
+    "maximum_packet_loss_percent": null,
+    "minimum_aggregate_throughput_mbps": null,
+    "maximum_gateway_cpu_percent": null,
+    "maximum_gateway_memory_percent": null,
+    "maximum_reconnect_objective_seconds": null,
+    "maximum_policy_queue_depth": null,
+    "acceptance_evidence_requirements": 13,
+    "retained_evidence_artifacts": 15,
+    "unique_retained_evidence_artifacts": 15,
+    "forbidden_secret_material_evidence_artifacts": 0
+  },
+  "checks": [
+    {
+      "name": "contract has expected kind",
+      "passed": true
+    },
+    {
+      "name": "completed site contract contains no CHANGE_ME sentinels when required",
+      "passed": true
+    },
+    {
+      "name": "topology requires four gateway/firewall workers across at least three failure domains",
+      "passed": true
+    },
+    {
+      "name": "topology requires 300 sessions before and after one gateway loss",
+      "passed": true
+    },
+    {
+      "name": "topology capacity math proves configured per-gateway session limits can carry the required pre-failure and post-failure loads",
+      "passed": true,
+      "details": {
+        "configuredGatewayFirewallWorkers": 4,
+        "configuredSessionsPerGatewayWorkerLimit": 100,
+        "configuredFailedGatewayWorkersDuringTest": 1,
+        "computedCapacityBeforeFailure": 400,
+        "computedCapacityAfterFailure": 300,
+        "requiredConcurrentSessionsBeforeFailure": 300,
+        "requiredConcurrentSessionsAfterFailure": 300
+      }
+    },
+    {
+      "name": "topology forbids shared UDP VIP and requires immutable per-gateway endpoint mapping",
+      "passed": true
+    },
+    {
+      "name": "topology keys exactly match the VPN HA traffic contract",
+      "passed": true
+    },
+    {
+      "name": "workload profile requires production-equivalent multi-application traffic",
+      "passed": true
+    },
+    {
+      "name": "workload profile requires rekey, reconnect storm, policy removal, and revocation under load",
+      "passed": true
+    },
+    {
+      "name": "workload profile keys exactly match the VPN HA traffic contract",
+      "passed": true
+    },
+    {
+      "name": "performance thresholds include numeric latency, loss, throughput, reconnect, queue, and resource ceilings in completed site contracts",
+      "passed": true
+    },
+    {
+      "name": "performance threshold keys exactly match the VPN HA traffic contract",
+      "passed": true
+    },
+    {
+      "name": "firewall apply and revocation targets remain bounded to five seconds",
+      "passed": true
+    },
+    {
+      "name": "all required acceptance evidence switches are retained",
+      "passed": true
+    },
+    {
+      "name": "acceptance evidence keys exactly match the VPN HA traffic contract",
+      "passed": true
+    },
+    {
+      "name": "retained evidence keys exactly match the VPN HA traffic contract",
+      "passed": true
+    },
+    {
+      "name": "retained evidence exactly names load, traffic-profile, failover, reconnect, rekey, policy, revocation, performance, no-bypass, audit, soak, and signed acceptance artifacts",
+      "passed": true
+    },
+    {
+      "name": "retained evidence artifact names are unique",
+      "passed": true
+    },
+    {
+      "name": "retained evidence artifact names do not imply retained secret material, client bundles, or raw tunnel keys",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide requires 300 concurrent production-equivalent tunnels after one gateway loss",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide requires reconnect storm, rekey, policy removal, revocation, throughput, latency, packet loss, and soak",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide separates software capacity from packet-path and N+1 acceptance",
+      "passed": true
+    },
+    {
+      "name": "status page does not promote local control-plane capacity into VPN throughput proof",
+      "passed": true
+    },
+    {
+      "name": "status page records four-node N+1 and soak as production blockers",
+      "passed": true
+    },
+    {
+      "name": "acceptance guide requires numeric latency and capacity thresholds",
+      "passed": true
+    },
+    {
+      "name": "Kubernetes runbook documents 300-session surviving capacity after one gateway loss",
+      "passed": true
+    },
+    {
+      "name": "Kubernetes runbook requires 300 sessions, loss of one gateway, and 24-72 hour soak before production",
+      "passed": true
+    },
+    {
+      "name": "firewall operations require 300-tunnel N-1 workload and soak thresholds",
+      "passed": true
+    }
+  ],
+  "result": "pass",
+  "proof_boundary": "Static local VPN HA traffic acceptance guard. It proves the shipped contract and runbooks retain the required production-equivalent 300-session/N+1/reconnect/rekey/revocation/performance/no-bypass/soak evidence requirements, checks configured per-gateway session-limit capacity math before and after the declared gateway loss, exact retained evidence artifact names, uniqueness, and rejection of secret-material/client-bundle/raw-tunnel-key artifact names. It does not replace commissioned multi-host load generation, real OpenVPN DCO packet path, live gateway failure, physical network, monitoring, or signed customer acceptance evidence.",
+  "evidence_file": "C:\\Users\\labuser\\Desktop\\secureTransmission\\deploy\\kubernetes\\test-evidence\\vpn-ha-traffic-acceptance-guard-latest.json"
+}

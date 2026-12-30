@@ -1,0 +1,91 @@
+{
+  "row_id": "CP6G-001",
+  "slice_id": "CP6G",
+  "feature": "Release integrity, provenance, and anti-rollback smoke",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T06:21:29.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "00d0c74",
+  "requirement_ids": [
+    "Prompt section 10 CP6 Air-gap bundle",
+    "Prompt section 10 CP6 SBOM",
+    "Prompt section 10 CP6 Signing",
+    "Prompt section 10 CP6 Provenance",
+    "Prompt section 10 CP6 Anti-rollback",
+    "Prompt section 10 CP6 Upgrade tests",
+    "Prompt section 10 CP6 Rollback/forward-recovery tests",
+    "CP6G-RELEASE-INTEGRITY-SMOKE"
+  ],
+  "implemented": [
+    "Added release attestation creation for offline bundles using Ed25519 signatures.",
+    "Added release attestation verification that binds manifest and checksum hashes, release version, source commit, and upgrade metadata.",
+    "Added anti-rollback enforcement with an explicit allowed rollback target.",
+    "Added npm run cp6:release-integrity-smoke for local release-integrity verification.",
+    "Smoke creates signed local offline bundle attestations, verifies an upgrade candidate, rejects unauthorized rollback, verifies an explicit rollback target, detects signed-manifest tampering, and removes temporary bundle directories.",
+    "Added focused release-integrity tests, secret-scan coverage, and runbook documentation."
+  ],
+  "tests_run": [
+    "node --test test/cp6-release-integrity.test.js",
+    "npm run cp6:release-integrity-smoke",
+    "node --test test/packaging.test.js test/cp6-release-integrity.test.js",
+    "npm test",
+    "npm run build",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "find ${TMPDIR:-/tmp} -maxdepth 1 -name 'hexshield-cp6-release-*' -print"
+  ],
+  "test_results": [
+    "PASS: node --test test/cp6-release-integrity.test.js returned 3 passing tests.",
+    "PASS: npm run cp6:release-integrity-smoke returned ok true with upgrade_verified true, blocked_rollback_issue release_rollback_not_allowed, explicit_rollback_verified true, tamper_issue release_manifest_hash_mismatch, and removed_temp_root true.",
+    "PASS: node --test test/packaging.test.js test/cp6-release-integrity.test.js returned 7 passing tests.",
+    "PASS: npm test returned 280 passing tests.",
+    "PASS: npm run build, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success.",
+    "PASS: Temporary release directory cleanup check found no hexshield-cp6-release directories."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp6:release-integrity-smoke to create local offline bundle attestations and verify upgrade integrity.",
+    "The smoke demonstrates unauthorized rollback rejection and explicit rollback target verification.",
+    "The smoke demonstrates signed-manifest tamper detection without retaining temporary release directories."
+  ],
+  "security_test_results": [
+    "The smoke generates a lab Ed25519 signing key in memory and does not print key material.",
+    "Attestation verification binds the offline bundle manifest and checksum hashes.",
+    "Rollback to an older release fails closed unless the exact rollback target is explicitly allowed.",
+    "Smoke output and evidence contain no private-key material, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, direct PowerDNS, HexDNS database, zone-file writes, broad DNS scopes, QA_FULL, or production-ready claim."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_release_signing_evidence": true,
+  "contains_provenance_evidence": true,
+  "contains_anti_rollback_evidence": true,
+  "contains_upgrade_rollback_test_evidence": true,
+  "contains_production_release_signing_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local release-integrity evidence using a generated lab signing key.",
+    "Production release signing approval, external provenance-service attestation, full automated QA, independent QA/UAT, and production readiness remain pending."
+  ],
+  "required_to_unblock": [
+    "Add broader release regression and QA gate evidence.",
+    "Obtain production release signing/provenance approval from the release owner.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

@@ -1,0 +1,19 @@
+# Lab-only network-readiness overlay.
+# This does not make lab HTTP production-safe. It adds internal Docker DNS aliases
+# so a separate container/network namespace can prove non-local Manager API access.
+services:
+  manager-api:
+    environment:
+      HEXDNS_CORS_ALLOWED_ORIGINS: "${HEXDNS_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:6173,http://127.0.0.1:6173,http://localhost:6174,http://127.0.0.1:6174,http://hexdns-manager.lab.internal:8080}"
+    networks:
+      lab:
+        ipv4_address: 172.28.53.40
+        aliases:
+          - hexdns-manager.lab.internal
+
+  dnsdist:
+    networks:
+      lab:
+        ipv4_address: 172.28.53.30
+        aliases:
+          - hexdns-dns.lab.internal

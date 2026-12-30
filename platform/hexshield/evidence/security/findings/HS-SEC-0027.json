@@ -1,0 +1,82 @@
+{
+  "finding_id": "HS-SEC-0027",
+  "title": "Pinned Grafana 11.3.1 and Alpine 3.20.3 are outside supported maintenance",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "An unsupported observability UI and operating-system base may no longer receive routine security fixes, increasing exposure if Grafana is reachable by an attacker or copied into a production deployment.",
+  "affected_assets": [
+    "Grafana dashboards",
+    "observability administration",
+    "monitoring data"
+  ],
+  "affected_components": [
+    "Grafana 11.3.1",
+    "Alpine Linux 3.20.3"
+  ],
+  "trust_boundary": "Operator browser or network peer -> Grafana observability service",
+  "cwe": [
+    "CWE-1104"
+  ],
+  "capec": [],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.2.1"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "The SEC-M1 runtime published Grafana only on loopback in a local/reference deployment; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "An attacker can reach the Grafana service",
+    "A vulnerability applicable to the unsupported Grafana or Alpine package set is reachable in the configured deployment"
+  ],
+  "reproduction_environment": "Sanitized SEC-M1 image-scan summary plus local immutable-image version inspection and manual comparison with the primary Grafana and Alpine support-life tables; no exploit was attempted.",
+  "reproduction_commands": [
+    "rg -n 'grafana/grafana:11\\.3\\.1' deploy/compose/docker-compose.yml",
+    "docker run --rm --network none --entrypoint /bin/sh grafana/grafana@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c -c 'grafana server --version; cat /etc/alpine-release'"
+  ],
+  "observed_result": "The retained scanner summary reports 301 Trivy matches, including 9 critical and 94 high, and 194 Grype matches, including 14 critical and 73 high; these counts are candidates, not confirmed vulnerabilities. The immutable image reports Grafana 11.3.1 and Alpine 3.20.3. Grafana's primary support table marks 11.3.x unsupported after 2025-07-22, and Alpine's primary release table marks the 3.20 branch past standard support after 2026-04-01.",
+  "expected_secure_result": "The reference deployment uses a digest-pinned Grafana patch line and operating-system base that are within their upstream support periods, with compatibility and security evidence recorded before promotion.",
+  "exploitability": "Unsupported status is established, but no scanner match has been promoted without package, configuration, and reachability validation.",
+  "blast_radius": "The local/reference observability UI and any deployment copied from the reference pin.",
+  "detection_result": "Current supply-chain gates verify immutable pins but do not fail when a product or base operating-system support window expires.",
+  "recovery_complexity": "Pending minimized reproduction and SEC-M2 classification.",
+  "root_cause": "The Grafana image pin was not refreshed as its Grafana and Alpine maintenance windows expired.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml"
+  ],
+  "proposed_fix": "Upgrade to a supported digest-pinned Grafana release on a supported base, then rerun dashboard, datasource, alert-rule, authentication, and persistence compatibility tests.",
+  "tests_required": [
+    "Grafana and base operating-system support-window assertion",
+    "Grafana dashboard and datasource regression",
+    "Grafana authentication and alert-rule regression"
+  ],
+  "status": "REPRODUCING",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Pending SEC-M2 confirmation and SEC-M3 remediation.",
+  "external_blockers": [],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T16:59:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 scanner and primary-support-policy review opened the supply-chain candidate for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T17:00:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local applicability check was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    }
+  ]
+}

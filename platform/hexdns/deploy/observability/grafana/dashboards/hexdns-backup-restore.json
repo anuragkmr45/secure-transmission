@@ -1,0 +1,11 @@
+{
+  "title": "HexDNS Backup Restore",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    { "type": "stat", "title": "Backups", "targets": [{ "expr": "sum by (status,kind) (hexdns_backups_total)" }] },
+    { "type": "stat", "title": "Last Backup Success", "targets": [{ "expr": "hexdns_backup_last_success_timestamp" }] },
+    { "type": "stat", "title": "Restore Jobs", "targets": [{ "expr": "sum by (status) (hexdns_restore_jobs_total)" }] },
+    { "type": "stat", "title": "Support Bundles", "targets": [{ "expr": "sum by (status) (hexdns_support_bundles_total)" }] }
+  ]
+}

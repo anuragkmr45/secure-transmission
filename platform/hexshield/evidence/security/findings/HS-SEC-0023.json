@@ -1,0 +1,86 @@
+{
+  "finding_id": "HS-SEC-0023",
+  "title": "HTTP gateway normalization, transition, and desynchronization edge cases lack black-box coverage",
+  "classification": "TEST_COVERAGE_GAP",
+  "severity": "P3_LOW",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "Parser disagreement or authority/path normalization mistakes could bypass exact routing or cause request smuggling without being detected by the present suite.",
+  "affected_assets": [
+    "gateway routing",
+    "backend request integrity"
+  ],
+  "affected_components": [
+    "Envoy",
+    "HTTP/1.1 and HTTP/2 smoke tests"
+  ],
+  "trust_boundary": "Untrusted HTTP/TLS client -> Envoy -> backend",
+  "cwe": [
+    "CWE-444"
+  ],
+  "capec": [
+    "CAPEC-33"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V4.2.1"
+  ],
+  "owasp_api_top10": [
+    "API8:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-INPV-15",
+    "WSTG-v42-INPV-17"
+  ],
+  "stride": [
+    "Tampering",
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "A front-end/back-end parser disagreement exists"
+  ],
+  "reproduction_environment": "Project-scoped Envoy and crafted bounded raw socket/client cases.",
+  "reproduction_commands": [
+    "npm run cp3:compose-smoke",
+    "npm run cp3:h2-authority-smoke"
+  ],
+  "observed_result": "Core exact Host/SNI negatives exist, but case/trailing-dot/default-port/duplicate/comma/absolute-form/CONNECT/Upgrade/escaped-path and framing/desync matrices are incomplete.",
+  "expected_secure_result": "Every canonicalization and transition ambiguity fails closed consistently without backend desynchronization.",
+  "exploitability": "Unproven until a reachable disagreement is reproduced.",
+  "blast_radius": "Gateway routes and backend connection reuse.",
+  "detection_result": "Existing smoke coverage would not identify all edge cases.",
+  "recovery_complexity": "Pending minimized reproduction and SEC-M2 classification.",
+  "root_cause": "The existing matrix focuses on common exact-host cases rather than RFC 9112/9113/9931 adversarial transitions.",
+  "affected_paths": [
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/h2-authority-smoke.mjs",
+    "services/xds/server.js"
+  ],
+  "proposed_fix": "Add bounded black-box normalization, transition, and differential framing tests; remediate only reproduced parser/config issues.",
+  "tests_required": [
+    "Authority canonicalization matrix",
+    "Absolute-form and CONNECT/Upgrade denial",
+    "TE/CL and duplicate-length differential cases"
+  ],
+  "status": "SUSPECTED",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Pending SEC-M2 confirmation and SEC-M3 remediation.",
+  "external_blockers": [],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    }
+  ]
+}

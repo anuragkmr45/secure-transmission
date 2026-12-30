@@ -1,0 +1,83 @@
+{
+  "row_id": "CP5D-001",
+  "slice_id": "CP5D",
+  "feature": "Renewed certificate SDS rotation bridge",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T05:32:41.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "6ac325a",
+  "requirement_ids": [
+    "Prompt section 10 CP5 SDS hot rotation",
+    "Prompt section 10 CP5 certificate overlap",
+    "Prompt section 9.4 SDS rotation without Envoy restart",
+    "CP5D-SDS-RENEWED-CERTIFICATE-BRIDGE"
+  ],
+  "implemented": [
+    "Added rotateSdsSecretFromCertificateVersion to accept persisted ISSUED certificate versions.",
+    "Derived deterministic SDS secret versions from renewed certificate IDs.",
+    "Required file-backed key references and rejected unissued certificate versions.",
+    "Pushed renewed gateway certificate secrets to connected SDS streams.",
+    "Recorded last renewed certificate ID and serial number in SDS state.",
+    "Returned normal control responses without key references, key paths, or private-key material."
+  ],
+  "tests_run": [
+    "npm run cp5:renewal-scheduler-smoke",
+    "node --test test/cp5-certificate-lifecycle.test.js test/cp3-gateway.test.js",
+    "npm test",
+    "npm run build",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan"
+  ],
+  "test_results": [
+    "PASS: npm run cp5:renewal-scheduler-smoke returned 11 passing tests.",
+    "PASS: focused CP5 plus CP3 SDS/gateway regression returned 49 passing tests.",
+    "PASS: npm test returned 265 passing tests.",
+    "PASS: npm run build, npm run lint, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success."
+  ],
+  "user_perspective_results": [
+    "Operator evidence can identify the renewed certificate ID, serial number, and SDS version.",
+    "SDS rejects pending or non-file-key certificate versions rather than rotating from unsafe material.",
+    "SDS state records renewed certificate metadata without exposing key references."
+  ],
+  "security_test_results": [
+    "SDS renewal rotation requires certificate status ISSUED.",
+    "SDS renewal rotation requires an absolute file-backed key reference.",
+    "Normal SDS rotation response sets raw_private_key_returned false and key_reference_returned false.",
+    "Response and state assertions did not expose private-key material, Authorization headers, bearer tokens, client secrets, raw DNS-01 values, QA_FULL, or production readiness claims."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_local_certificate_lifecycle_evidence": true,
+  "contains_sds_bridge_evidence": true,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is SDS bridge and subsystem evidence only; it does not prove an Envoy runtime served-serial change after a live renewal.",
+    "NACK recovery from renewed material, revocation, trust-bundle transitions, activation saga recovery, live HexDNS, production custody, and independent QA/UAT remain pending."
+  ],
+  "required_to_unblock": [
+    "Run Docker runtime proof that Envoy serves the renewed certificate serial without restart.",
+    "Prove renewed-material NACK recovery and last-known-good retention.",
+    "Implement revocation, trust-bundle transition, and activation recovery evidence.",
+    "Run live HexDNS and production custody evidence when external dependencies are ready.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

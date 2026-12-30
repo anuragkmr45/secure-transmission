@@ -1,0 +1,24 @@
+{
+  "name": "Test ERP",
+  "fqdn": "erp.st-lab.test",
+  "business_owner": "Test business owner",
+  "technical_owner": "Test application operator",
+  "criticality": "medium",
+  "status": "draft",
+  "vip_address": "10.242.40.100",
+  "listener_protocol": "tcp",
+  "listener_port": 443,
+  "backends": [
+    {
+      "name": "erp-backend-01",
+      "host": "10.242.40.200",
+      "port": 8443,
+      "protocol": "https",
+      "health_check_path": "/health"
+    }
+  ],
+  "tls_mode": "reencrypt",
+  "certificate_profile": "server_tls",
+  "logging_profile": "full",
+  "metadata": {}
+}

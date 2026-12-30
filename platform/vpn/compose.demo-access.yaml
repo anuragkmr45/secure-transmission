@@ -1,0 +1,500 @@
+services:
+  migrate:
+    environment:
+      # The local LAN composition deliberately enables demo-only onboarding
+      # and uses the legacy Ed25519 release envelope.  Keep the one-shot
+      # migration process in the same non-production configuration as the API
+      # replicas so it can load the shared validated configuration before
+      # applying migrations.
+      NODE_ENV: development
+
+  demo-client-package-register:
+    # One-shot operator helper for registering an already verified generic MSI.
+    # It intentionally receives no application/database/signing secrets; the
+    # launcher mounts only its short-lived login inputs and the read-only helper.
+    image: ${API_IMAGE:?API_IMAGE is required}
+    pull_policy: never
+    profiles: [operations]
+    user: ${DEPLOYMENT_UID:?DEPLOYMENT_UID is required}:${DEPLOYMENT_GID:?DEPLOYMENT_GID is required}
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    networks: [data]
+    restart: "no"
+
+  api-a:
+    environment:
+      NODE_ENV: development
+      COOKIE_SECURE: "true"
+      DEMO_BOOTSTRAP_ENABLED: "true"
+      # Docker Desktop presents host-published LAN traffic at the fixed edge
+      # gateway. Trust only the statically addressed NGINX hop, then allow only
+      # that exact gateway as the opt-in demo shared-NAT source.
+      TRUST_PROXY: 10.83.0.10/32
+      DEMO_SHARED_NAT_SOURCE_IP: 10.83.0.1
+      DEVICE_CERTIFICATE_CA_ENABLED: "true"
+      DEVICE_CERTIFICATE_CA_CERTIFICATE_FILE: /run/secrets/device_certificate_ca
+      DEVICE_CERTIFICATE_CA_PRIVATE_KEY_FILE: /run/secrets/device_certificate_ca_key
+      DEVICE_CERTIFICATE_CA_KEY_ID: local-tunnel-ca-2026
+      DEVICE_CERTIFICATE_CA_LEAF_VALIDITY_DAYS: "30"
+      DEVICE_CERTIFICATE_CA_CRL_VALIDITY_HOURS: "24"
+      DEVICE_CERTIFICATE_CA_ALLOW_UNATTESTED_DEMO_ISSUANCE: "true"
+      DEVICE_CERTIFICATE_ATTESTATION_VERIFIER: disabled
+      DEVICE_CERTIFICATE_BOOTSTRAP_HMAC_SECRET_FILE: /run/secrets/device_certificate_bootstrap_hmac
+      DEVICE_CERTIFICATE_BOOTSTRAP_MAX_LIFETIME_SECONDS: "86400"
+      DEMO_LAN_CIDR: ${DEMO_LAN_CIDR:?DEMO_LAN_CIDR is required}
+      DEMO_CLIENT_DOWNLOAD_ROOT: /client-releases
+      TUNNEL_BROKER_ENABLED: "true"
+      TUNNEL_BROKER_PUBLIC_ORIGIN: ${DEMO_TUNNEL_BROKER_ORIGIN:?DEMO_TUNNEL_BROKER_ORIGIN is required}
+      TUNNEL_ASSERTION_PRIVATE_KEY_FILE: /run/secrets/tunnel_assertion_private_key
+      TUNNEL_ASSERTION_PUBLIC_KEY_FILE: /run/secrets/tunnel_assertion_public_key
+      TUNNEL_ASSERTION_SIGNING_KEY_ID: demo-tunnel-assertion-2026-01
+      TUNNEL_ASSERTION_SIGNING_FORMAT: legacy
+      TUNNEL_ASSERTION_ACCEPTANCE_MODE: migration
+      FIREWALL_POLICY_SIGNING_PRIVATE_KEY_FILE: /run/secrets/firewall_policy_signing_private_key
+      FIREWALL_POLICY_SIGNING_PUBLIC_KEY_FILE: /run/secrets/firewall_policy_signing_public_key
+      FIREWALL_POLICY_SIGNING_KEY_ID: demo-firewall-policy-2026-01
+      TUNNEL_GATEWAY_IDS: demo-gateway-1
+      TUNNEL_GATEWAY_POOLS: demo-gateway-1=10.82.0.0/24
+      TUNNEL_GATEWAY_ENDPOINTS: demo-gateway-1=ikev2://${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}:500
+      TUNNEL_GATEWAY_PROTECTED_NETWORKS: demo-gateway-1=10.80.0.0/24
+      TUNNEL_GATEWAY_PROTECTED_DNS_SERVERS: demo-gateway-1=10.80.0.53
+      TUNNEL_GATEWAY_MAXIMUM_SESSIONS: "100"
+      TUNNEL_GATEWAY_RUNTIME_HEARTBEAT_TTL_SECONDS: "15"
+      TUNNEL_SOURCE_ZONE: demo-tunnel
+      TUNNEL_SESSION_TTL_SECONDS: "28800"
+      TUNNEL_HEARTBEAT_LEASE_SECONDS: "180"
+      FIREWALL_POLICY_SNAPSHOT_TTL_SECONDS: "300"
+      TUNNEL_TRUST_MTLS_PROXY_HEADERS: "true"
+      TUNNEL_MTLS_PROXY_CIDRS: 10.83.0.10/32
+    secrets:
+      - device_certificate_ca
+      - device_certificate_ca_key
+      - device_certificate_bootstrap_hmac
+      - tunnel_assertion_private_key
+      - tunnel_assertion_public_key
+      - firewall_policy_signing_private_key
+      - firewall_policy_signing_public_key
+    volumes:
+      - type: bind
+        source: ${DEMO_CLIENT_RELEASES_DIR:-./client/windows/artifacts/release}
+        target: /client-releases
+        read_only: true
+  api-b:
+    environment:
+      NODE_ENV: development
+      COOKIE_SECURE: "true"
+      DEMO_BOOTSTRAP_ENABLED: "true"
+      TRUST_PROXY: 10.83.0.10/32
+      DEMO_SHARED_NAT_SOURCE_IP: 10.83.0.1
+      DEVICE_CERTIFICATE_CA_ENABLED: "true"
+      DEVICE_CERTIFICATE_CA_CERTIFICATE_FILE: /run/secrets/device_certificate_ca
+      DEVICE_CERTIFICATE_CA_PRIVATE_KEY_FILE: /run/secrets/device_certificate_ca_key
+      DEVICE_CERTIFICATE_CA_KEY_ID: local-tunnel-ca-2026
+      DEVICE_CERTIFICATE_CA_LEAF_VALIDITY_DAYS: "30"
+      DEVICE_CERTIFICATE_CA_CRL_VALIDITY_HOURS: "24"
+      DEVICE_CERTIFICATE_CA_ALLOW_UNATTESTED_DEMO_ISSUANCE: "true"
+      DEVICE_CERTIFICATE_ATTESTATION_VERIFIER: disabled
+      DEVICE_CERTIFICATE_BOOTSTRAP_HMAC_SECRET_FILE: /run/secrets/device_certificate_bootstrap_hmac
+      DEVICE_CERTIFICATE_BOOTSTRAP_MAX_LIFETIME_SECONDS: "86400"
+      DEMO_LAN_CIDR: ${DEMO_LAN_CIDR:?DEMO_LAN_CIDR is required}
+      DEMO_CLIENT_DOWNLOAD_ROOT: /client-releases
+      TUNNEL_BROKER_ENABLED: "true"
+      TUNNEL_BROKER_PUBLIC_ORIGIN: ${DEMO_TUNNEL_BROKER_ORIGIN:?DEMO_TUNNEL_BROKER_ORIGIN is required}
+      TUNNEL_ASSERTION_PRIVATE_KEY_FILE: /run/secrets/tunnel_assertion_private_key
+      TUNNEL_ASSERTION_PUBLIC_KEY_FILE: /run/secrets/tunnel_assertion_public_key
+      TUNNEL_ASSERTION_SIGNING_KEY_ID: demo-tunnel-assertion-2026-01
+      TUNNEL_ASSERTION_SIGNING_FORMAT: legacy
+      TUNNEL_ASSERTION_ACCEPTANCE_MODE: migration
+      FIREWALL_POLICY_SIGNING_PRIVATE_KEY_FILE: /run/secrets/firewall_policy_signing_private_key
+      FIREWALL_POLICY_SIGNING_PUBLIC_KEY_FILE: /run/secrets/firewall_policy_signing_public_key
+      FIREWALL_POLICY_SIGNING_KEY_ID: demo-firewall-policy-2026-01
+      TUNNEL_GATEWAY_IDS: demo-gateway-1
+      TUNNEL_GATEWAY_POOLS: demo-gateway-1=10.82.0.0/24
+      TUNNEL_GATEWAY_ENDPOINTS: demo-gateway-1=ikev2://${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}:500
+      TUNNEL_GATEWAY_PROTECTED_NETWORKS: demo-gateway-1=10.80.0.0/24
+      TUNNEL_GATEWAY_PROTECTED_DNS_SERVERS: demo-gateway-1=10.80.0.53
+      TUNNEL_GATEWAY_MAXIMUM_SESSIONS: "100"
+      TUNNEL_GATEWAY_RUNTIME_HEARTBEAT_TTL_SECONDS: "15"
+      TUNNEL_SOURCE_ZONE: demo-tunnel
+      TUNNEL_SESSION_TTL_SECONDS: "28800"
+      TUNNEL_HEARTBEAT_LEASE_SECONDS: "180"
+      FIREWALL_POLICY_SNAPSHOT_TTL_SECONDS: "300"
+      TUNNEL_TRUST_MTLS_PROXY_HEADERS: "true"
+      TUNNEL_MTLS_PROXY_CIDRS: 10.83.0.10/32
+    secrets:
+      - device_certificate_ca
+      - device_certificate_ca_key
+      - device_certificate_bootstrap_hmac
+      - tunnel_assertion_private_key
+      - tunnel_assertion_public_key
+      - firewall_policy_signing_private_key
+      - firewall_policy_signing_public_key
+    volumes:
+      - type: bind
+        source: ${DEMO_CLIENT_RELEASES_DIR:-./client/windows/artifacts/release}
+        target: /client-releases
+        read_only: true
+
+  web:
+    environment:
+      TUNNEL_MTLS_PROXY_ENABLED: "true"
+      TUNNEL_BROKER_FQDN: ${DEMO_TUNNEL_BROKER_HOST:?DEMO_TUNNEL_BROKER_HOST is required}
+      TUNNEL_BROKER_LISTEN_PORT: "9444"
+      TUNNEL_BROKER_PUBLIC_PORT: "9444"
+    ports:
+      - target: 9444
+        published: 9444
+        host_ip: ${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}
+        protocol: tcp
+    secrets:
+      - tunnel_client_ca
+      - tunnel_client_crl
+    networks:
+      edge:
+        ipv4_address: 10.83.0.10
+
+  demo-app:
+    image: secure-transmission-demo-app:demo
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: demo-app
+    user: ${DEPLOYMENT_UID:?DEPLOYMENT_UID is required}:${DEPLOYMENT_GID:?DEPLOYMENT_GID is required}
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PORT: "8444"
+      HEALTH_PORT: "8081"
+      TLS_CERT_FILE: /run/secrets/app_tls_certificate
+      TLS_KEY_FILE: /run/secrets/app_tls_key
+    secrets:
+      - app_tls_certificate
+      - app_tls_key
+    expose: ["8444"]
+    networks:
+      demo-tunnel:
+        ipv4_address: 10.81.0.10
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8081').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+
+  demo-gateway:
+    image: secure-transmission-demo-gateway:demo
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: demo-gateway
+    user: ${DEPLOYMENT_UID:?DEPLOYMENT_UID is required}:${DEPLOYMENT_GID:?DEPLOYMENT_GID is required}
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PORT: "9443"
+      HEALTH_PORT: "9081"
+      POLICY_DECISION_URL: http://api-a:3000/api/v1/policy/decide
+      AUTH_LOGIN_URL: http://api-a:3000/api/v1/auth/login
+      APPLICATION_FQDN: restricted-app.campus.internal
+      SERVICE_TOKEN_FILE: /run/secrets/gateway_service_token
+      CLIENT_CA_FILE: /run/secrets/tunnel_ca
+      BACKEND_CA_FILE: /run/secrets/tunnel_ca
+      TLS_CERT_FILE: /run/secrets/gateway_tls_certificate
+      TLS_KEY_FILE: /run/secrets/gateway_tls_key
+    secrets:
+      - gateway_service_token
+      - tunnel_ca
+      - gateway_tls_certificate
+      - gateway_tls_key
+    ports:
+      - target: 9443
+        published: 9443
+        host_ip: ${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}
+        protocol: tcp
+    networks: [edge, demo-tunnel]
+    depends_on:
+      api-a: { condition: service_healthy }
+      demo-app: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:9081').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+
+  strongswan-gateway:
+    image: secure-transmission-strongswan:local
+    profiles: [integrated-ike]
+    build:
+      context: .
+      dockerfile: deploy/local-strongswan/Dockerfile
+      target: gateway
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /etc/swanctl:rw,nosuid,nodev,size=4m,mode=0755
+      - /run:rw,nosuid,nodev,size=8m,mode=0755
+      - /var/lib/misc:rw,nosuid,nodev,size=2m,mode=0755
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.accept_redirects: "0"
+      net.ipv4.conf.all.send_redirects: "0"
+    environment:
+      DEMO_IP: ${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}
+    secrets:
+      - tunnel_ca
+      - gateway_tls_certificate
+      - gateway_tls_key
+      - tunnel_client_crl
+    volumes:
+      - strongswan_vici:/run/charon
+    ports:
+      - target: 500
+        published: 500
+        host_ip: ${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}
+        protocol: udp
+      - target: 4500
+        published: 4500
+        host_ip: ${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}
+        protocol: udp
+      - target: 9445
+        published: 9445
+        host_ip: ${DEMO_TUNNEL_BIND_ADDRESS:?DEMO_TUNNEL_BIND_ADDRESS is required}
+        protocol: tcp
+    networks:
+      edge:
+        interface_name: stedge0
+      demo-protected:
+        interface_name: stapp0
+        ipv4_address: 10.80.0.53
+    depends_on:
+      demo-tunnel-proxy:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "test -f /run/secure-transmission/ready && swanctl --stats >/dev/null && swanctl --list-conns | grep -q windows-classical && ip -d link show stxfrm0 | grep -q 'xfrm' && ip -4 address show stapp0 | grep -q '10.80.0.53/24'"
+      interval: 10s
+      timeout: 4s
+      start_period: 20s
+      retries: 5
+
+  demo-tunnel-proxy:
+    image: secure-transmission-demo-tunnel-proxy:demo
+    profiles: [integrated-ike]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: demo-tunnel-proxy
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      LISTEN_HOST: 10.80.0.10
+      LISTEN_PORT: "9443"
+      BACKEND_HOST: 10.81.0.10
+      BACKEND_PORT: "8444"
+      HEALTH_PORT: "9082"
+      CONNECT_TIMEOUT_MS: "5000"
+      IDLE_TIMEOUT_MS: "120000"
+      MAX_CONNECTIONS: "128"
+    expose: ["9443"]
+    networks:
+      demo-protected:
+        interface_name: stvip0
+        ipv4_address: 10.80.0.10
+      demo-tunnel:
+        interface_name: stback0
+        ipv4_address: 10.81.0.20
+    depends_on:
+      demo-app:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:9082/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
+
+  firewall-reconciler:
+    image: secure-transmission-firewall-reconciler:demo
+    profiles: [integrated-ike]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: firewall-reconciler
+    user: "0:0"
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+      - /run/credentials:rw,noexec,nosuid,nodev,size=2m,mode=0700
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: [no-new-privileges:true]
+    network_mode: service:strongswan-gateway
+    volumes:
+      - type: bind
+        source: ./deploy/local-firewall-reconciler/config.json
+        target: /etc/secure-transmission/firewall.json
+        read_only: true
+      - gateway_policy:/run/secure-transmission-gateway-agent:ro
+      - firewall_ack:/run/secure-transmission-firewall
+      - firewall_state:/var/lib/secure-transmission-firewall
+    secrets:
+      - firewall_policy_keyring
+      - firewall_ack_private_key
+    depends_on:
+      strongswan-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, "nft list table inet st_demo_gateway >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 5
+
+  gateway-agent:
+    image: secure-transmission-gateway-agent:demo
+    profiles: [integrated-ike]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gateway-agent
+    user: "0:0"
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+      - /run/credentials:rw,noexec,nosuid,nodev,size=4m,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: service:strongswan-gateway
+    extra_hosts:
+      - secure-transmission.local:10.83.0.10
+    volumes:
+      - type: bind
+        source: ./deploy/local-gateway-agent/config.json
+        target: /etc/secure-transmission/gateway-agent.json
+        read_only: true
+      - strongswan_vici:/run/charon
+      - gateway_policy:/run/secure-transmission-gateway-agent
+      - firewall_ack:/run/secure-transmission-firewall:ro
+      - gateway_agent_state:/var/lib/secure-transmission-gateway-agent
+    secrets:
+      - demo_tls_ca
+      - gateway_agent_client_certificate
+      - gateway_agent_client_key
+      - gateway_agent_token
+      - gateway_tls_certificate
+      - gateway_tls_key
+      - tunnel_ca
+      - firewall_ack_keyring
+    depends_on:
+      strongswan-gateway:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const fs=require('fs');for(const p of ['/run/charon/charon.vici','/run/secure-transmission-gateway-agent/admissions.sock'])fs.statSync(p);const ack=fs.statSync('/run/secure-transmission-firewall/firewall-apply-ack.json');if(Date.now()-ack.mtimeMs>10000)process.exit(1)"
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 10.83.0.0/24
+          gateway: 10.83.0.1
+  demo-tunnel:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.81.0.0/24
+  demo-protected:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.80.0.0/24
+
+volumes:
+  strongswan_vici:
+  gateway_policy:
+  firewall_ack:
+  gateway_agent_state:
+  firewall_state:
+
+secrets:
+  gateway_service_token:
+    file: ./deploy/runtime/tunnel/demo-gateway-token.json
+  tunnel_ca:
+    file: ./deploy/runtime/tunnel/tunnel-ca.pem
+  gateway_tls_certificate:
+    file: ./deploy/runtime/tunnel/gateway.pem
+  gateway_tls_key:
+    file: ./deploy/runtime/tunnel/gateway-key.pem
+  app_tls_certificate:
+    file: ./deploy/runtime/tunnel/app.pem
+  app_tls_key:
+    file: ./deploy/runtime/tunnel/app-key.pem
+  device_certificate_ca:
+    file: ./deploy/runtime/tunnel/tunnel-ca.pem
+  device_certificate_ca_key:
+    file: ./deploy/runtime/tunnel/tunnel-ca-key.pem
+  device_certificate_bootstrap_hmac:
+    file: ./deploy/runtime/secrets/device-certificate-bootstrap-hmac
+  tunnel_assertion_private_key:
+    file: ./deploy/runtime/secrets/tunnel-assertion-private.pem
+  tunnel_assertion_public_key:
+    file: ./deploy/runtime/trust/tunnel-assertion-public.pem
+  firewall_policy_signing_private_key:
+    file: ./deploy/runtime/secrets/firewall-policy-signing-private.pem
+  firewall_policy_signing_public_key:
+    file: ./deploy/runtime/trust/firewall-policy-signing-public.pem
+  tunnel_client_ca:
+    file: ./deploy/runtime/tunnel/tunnel-ca.pem
+  tunnel_client_crl:
+    file: ./deploy/runtime/tunnel/tunnel-ca.crl.pem
+  demo_tls_ca:
+    file: ./deploy/runtime/tls/demo-ca.pem
+  gateway_agent_client_certificate:
+    file: ./deploy/runtime/tunnel/gateway-agent-client.pem
+  gateway_agent_client_key:
+    file: ./deploy/runtime/tunnel/gateway-agent-client-key.pem
+  gateway_agent_token:
+    file: ./deploy/runtime/secrets/demo-gateway-agent-token
+  firewall_policy_keyring:
+    file: ./deploy/runtime/trust/firewall-policy-keyring.json
+  firewall_ack_keyring:
+    file: ./deploy/runtime/trust/firewall-ack-keyring.json
+  firewall_ack_private_key:
+    file: ./deploy/runtime/secrets/firewall-ack-signing-private.pem

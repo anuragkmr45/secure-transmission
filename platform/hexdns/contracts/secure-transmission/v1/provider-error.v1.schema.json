@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexdns.local/contracts/secure-transmission/v1/provider-error.v1.schema.json",
+  "title": "HexDNS Secure Transmission provider error v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "message", "requestId", "retryable"],
+  "properties": {
+    "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$", "maxLength": 96 },
+    "message": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "requestId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$" },
+    "retryable": { "type": "boolean" }
+  }
+}

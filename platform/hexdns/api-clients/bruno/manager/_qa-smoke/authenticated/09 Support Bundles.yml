@@ -1,0 +1,21 @@
+info:
+  name: 09 Support Bundles
+  type: http
+  seq: 10
+  tags:
+    - manager-auth-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/support-bundles"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("support bundle list returns envelope data", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.property("data");
+          expect(res.body.data).to.be.an("array");
+        });

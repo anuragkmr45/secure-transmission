@@ -1,0 +1,87 @@
+{
+  "row_id": "CP4I-001",
+  "slice_id": "CP4I",
+  "feature": "Local OPA runtime smoke",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T04:55:51.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "d8cfc365bba4c844d16f856a1f844d010f740d3c",
+  "requirement_ids": [
+    "Prompt section 10 CP4 Local OPA",
+    "CP4I-LOCAL-OPA-RUNTIME",
+    "CP4I-OPA-FAIL-CLOSED-DECISIONS"
+  ],
+  "implemented": [
+    "Added policies/opa/hexshield.rego with operator role, MFA/step-up, managed device, and revoked-device decision rules.",
+    "Added npm run cp4:opa-runtime-smoke to start a project-scoped OPA Docker container, query OPA HTTP API decisions, and stop the container.",
+    "Added static test coverage that verifies the policy, npm script, and project-scoped container cleanup posture.",
+    "Documented local OPA runtime verification in the identity and policy runbook."
+  ],
+  "tests_run": [
+    "npm run cp4:opa-runtime-smoke",
+    "node --test test/cp4-policy.test.js test/cp4-runtime-policy.test.js test/cp4-opa.test.js",
+    "npm run cp4:runtime-policy-smoke",
+    "npm run cp4:identity-dashboard-smoke",
+    "npm run build",
+    "npm run lint",
+    "npm test",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=^/hexshield-cp4-opa-smoke$ --format {{.Names}}"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:opa-runtime-smoke returned ok true with allow_result true, role_denial ROLE_MISSING, mfa_denial MFA_REQUIRED, revoked_denial DEVICE_REVOKED, contains_local_opa_runtime_evidence true, contains_live_opa_evidence true, and qa_full_claimed false.",
+    "PASS: node --test test/cp4-policy.test.js test/cp4-runtime-policy.test.js test/cp4-opa.test.js returned 10 passing tests.",
+    "PASS: npm run cp4:runtime-policy-smoke returned 4 passing tests.",
+    "PASS: npm run cp4:identity-dashboard-smoke returned ok true.",
+    "PASS: npm run build and npm run lint returned success.",
+    "PASS: npm test returned 250 passing tests.",
+    "PASS: npm run fmt, npm run secret-scan, and git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches.",
+    "PASS: docker ps found no remaining hexshield-cp4-opa-smoke container."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp4:opa-runtime-smoke to prove the local OPA policy decision path.",
+    "OPA HTTP API allows compliant operator/MFA/managed-device input.",
+    "OPA HTTP API denies viewer, no-MFA, and revoked-device inputs with actionable reasons."
+  ],
+  "security_test_results": [
+    "OPA smoke uses only a project-scoped container name and does not run global Docker prune commands.",
+    "The OPA container is stopped and removed after the smoke.",
+    "Policy and smoke outputs contain no private keys, Authorization headers, bearer tokens, client secrets, raw DNS-01 values, QA_FULL, or production-ready claims.",
+    "Local OPA runtime evidence is explicitly not independent QA/UAT or production deployment evidence."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": false,
+  "contains_live_opa_evidence": true,
+  "contains_local_opa_runtime_evidence": true,
+  "contains_browser_automation": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local OPA Docker runtime evidence, not production OPA deployment evidence.",
+    "Signed bundle distribution into OPA and production rollout evidence remain pending.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Run OPA in the target deployment profile with signed bundle distribution.",
+    "Prove policy staleness and last-known-good behavior in the target runtime.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "local_opa_called_production": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "project_scoped_container_cleaned": true
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

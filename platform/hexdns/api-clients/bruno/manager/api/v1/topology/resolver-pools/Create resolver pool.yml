@@ -1,0 +1,47 @@
+info:
+  name: Create resolver pool
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/topology/resolver-pools"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+      description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+  body:
+    type: json
+    data: "{}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Resolver pool response envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/topology/resolver-pools"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: "{}"
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+
+docs: Requires `topology:write`.

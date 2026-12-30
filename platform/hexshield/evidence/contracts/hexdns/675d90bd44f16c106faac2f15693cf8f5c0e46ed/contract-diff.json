@@ -1,0 +1,37 @@
+{
+  "artifact_type": "hexdns_contract_candidate_pin_diff",
+  "classification": "CANDIDATE_PIN_ADVANCES_SIGNED_PROVIDER_LIFECYCLE",
+  "captured_at": "2026-08-09T12:00:00+05:30",
+  "previous_pinned_snapshot": {
+    "commit": "75d9b5998f0b2488f285f485edb8d070abe45401",
+    "classification": "STABLE_CONTRACT_PIN_VERIFIED_READ_ONLY"
+  },
+  "current_pinned_snapshot": {
+    "commit": "675d90bd44f16c106faac2f15693cf8f5c0e46ed",
+    "observed_head_after_pin": "b2647bdeaa9c417c9aeffa7c962044747b81e8d4",
+    "repository": "/Users/anuragkumar/Desktop/HexTool/hexdns",
+    "classification": "STABLE_CONTRACT_PIN_VERIFIED_READ_ONLY"
+  },
+  "changes": [
+    "HexDNS now implements coherent signed Secure Transmission provider state, durable source generation, persistent resolver views, explicit removal and retained tombstones.",
+    "The pinned HexDNS-HexShield v1 package hashes remain stable and its current owner validator passes.",
+    "The newer removal/tombstone operations are implemented in Manager OpenAPI/runtime but still require a released cross-team candidate package before production acceptance."
+  ],
+  "unchanged_external_gates": [
+    "production_hexdns_endpoint_credentials_and_trust",
+    "production_agent_authoritative_and_removal_proof",
+    "released_removal_enabled_candidate_package",
+    "independent_qa_signoff",
+    "human_uat_signoff",
+    "production_approval"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "production_readiness_claimed": false
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-006",
+  "slice_id": "HXV1-M2",
+  "feature": "Scoped runtime PKI mount isolation candidate",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_PARTIAL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_NOT_RUNTIME_TESTED",
+  "verified_at": "2026-08-05T15:58:39+05:30",
+  "owner": "HexShield engineering",
+  "date": "2026-08-05",
+  "implemented": [
+    "Replaced the broad hexshield-pki-artifacts runtime volume with scoped named volumes for requests, accounts, trust, application gateway, gateway client, backend, xDS, SDS, and control-plane client identities.",
+    "Kept local issuer workers and the one-shot PKI initializer as the only reference-profile components with all scoped PKI volumes mounted writable.",
+    "Limited each runtime service to the minimum read-only private material it needs: backend identity for the test backend, xDS identity for xDS, SDS identity plus gateway certificate material for SDS, application and gateway-client material for Envoy, and control-plane client material for the probe.",
+    "Moved backend, xDS, SDS, Envoy, and probe trust references to the shared public runtime trust bundle instead of mounting the protected step-ca state volume.",
+    "Expanded the non-root key custody smoke so it checks per-service required-key readability, foreign-key unreadability, owner-only key modes, scoped runtime mounts, and absence of the broad PKI artifact mount without printing key bytes or hashes.",
+    "Updated the CP3 QA handoff helper so control-plane client material is exported from the worker issuer boundary instead of the xDS runtime service.",
+    "Added focused static tests for the scoped Compose mounts and the updated smoke output contract."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/cp3/nonroot-key-custody-smoke.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp3-gateway.test.js",
+      "result": "passed",
+      "pass": 38,
+      "fail": 0
+    },
+    {
+      "command": "HEXSHIELD_DB_SECRET=<redacted-value> docker compose -f deploy/compose/docker-compose.yml --profile '*' config --format json",
+      "result": "passed",
+      "notes": "Rendered Compose config contained no hexshield-pki-artifacts reference and no shell-variable interpolation warning for the PKI initializer command."
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "passed"
+    },
+    {
+      "command": "fresh project-scoped Docker stack plus npm run cp3:nonroot-key-custody-smoke",
+      "result": "not_completed",
+      "notes": "The local Docker startup/pull did not reach a terminal healthy stack during this run, so no runtime cross-read pass or finding closure is claimed."
+    }
+  ],
+  "security_checks": [
+    "The rendered reference Compose profile no longer includes the broad hexshield-pki-artifacts volume.",
+    "Static assertions prove runtime services do not declare mounts for unrelated private-key identity volumes.",
+    "The runtime smoke contract now requires foreign_private_keys_blocked, broad_pki_artifact_mount_absent, runtime_mounts_scoped, owner-only private-key modes, and public trust-bundle readability.",
+    "Backend and xDS health checks no longer require unrelated client private keys.",
+    "No private key bytes, raw DNS-01 values, bearer tokens, Authorization headers, QA_FULL, live HexDNS, Docker runtime pass, or production-ready claim is added."
+  ],
+  "external_gates": [
+    "fresh_docker_runtime_cross_read_smoke",
+    "rotation_after_mount_isolation",
+    "production_key_custody_approval",
+    "production_provider_runtime",
+    "independent_qa",
+    "uat"
+  ],
+  "evidence_files": [
+    "deploy/compose/docker-compose.yml",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs",
+    "test/cp3-gateway.test.js",
+    "evidence/security/findings/HS-SEC-0012.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "docker_runtime_claimed": false,
+    "runtime_cross_read_claimed": false
+  }
+}

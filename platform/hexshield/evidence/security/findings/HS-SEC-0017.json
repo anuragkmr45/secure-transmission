@@ -1,0 +1,158 @@
+{
+  "finding_id": "HS-SEC-0017",
+  "title": "Worker lease fencing does not prevent duplicate external issuance/DNS side effects",
+  "classification": "CONFIRMED_RELIABILITY_DEFECT",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "cvss_not_applicable_reason": "The confirmed issue is a worker lease and side-effect reliability defect with security impact. Local evidence proves duplicate external-effect risk under crash/lease races, but no attacker-controlled confidentiality exploit path was proven for CVSS scoring.",
+  "business_impact": "Lease expiry or worker crash can duplicate CA issuance or DNS mutation even though database finalization is fenced.",
+  "affected_assets": [
+    "CA orders",
+    "DNS-01 records",
+    "certificate lifecycle",
+    "outbox"
+  ],
+  "affected_components": [
+    "primary worker",
+    "outbox worker",
+    "PKI issuer"
+  ],
+  "trust_boundary": "Durable event lease -> external CA/DNS side effect",
+  "cwe": [
+    "CWE-662",
+    "CWE-362"
+  ],
+  "capec": [
+    "CAPEC-29"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.4.2"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering",
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "First handler exceeds lease or crashes after external side effect",
+    "Second worker reclaims the event"
+  ],
+  "reproduction_environment": "Local worker side-effect regression harness plus environment-gated disposable PostgreSQL worker test. Docker-backed worker runtime gate was attempted, but Docker startup/pull stalled before a container was created, so runtime QA is not claimed.",
+  "reproduction_commands": [
+    "npm run qa:worker:runtime",
+    "node --test test/worker-control-plane.test.js test/cp2-pki.test.js"
+  ],
+  "observed_result": "Before the fix, real certificate handlers discarded fencing/idempotency context, worker completion fencing protected only database finalization, and issuance side effects occurred outside a durable event-scoped side-effect fence. The fixed implementation adds a durable worker_side_effects ledger, lease-active assertion before callback execution, already-succeeded side-effect replay skip, side-effect-in-progress retry scheduling, and certificate handler propagation of deterministic provider idempotency context.",
+  "expected_secure_result": "Exactly one external side effect occurs across lease expiry, crash, retry, and concurrent workers; stale workers cannot continue.",
+  "exploitability": "Failure/race-driven; an attacker who can delay dependencies may increase likelihood.",
+  "blast_radius": "Duplicate certificate/DNS effects for one event and possible rate-limit/cleanup impact.",
+  "detection_result": "The local regression now observes stale worker cancellation before the external callback, lease-expired recovery without duplicate external call count, and crash-after-side-effect retry without repeating the side effect.",
+  "recovery_complexity": "Local dev remediation is complete for worker side-effect fencing, certificate handler context propagation, replay skip, stale lease cancellation, and safe retry scheduling. Production CA/DNS provider behavior, live Docker worker runtime proof, independent QA, UAT, and production readiness remain separate gates.",
+  "root_cause": "Fencing protects database completion only and is not propagated into external-effect ownership/idempotency.",
+  "affected_paths": [
+    "internal/control-plane/worker.js",
+    "services/worker/worker.js",
+    "internal/control-plane/pki-issuer.js",
+    "internal/control-plane/certificate-lifecycle.js",
+    "migrations/013_worker_side_effects.sql",
+    "test/worker-control-plane.test.js"
+  ],
+  "proposed_fix": "Completed locally: propagate fence/idempotency to handlers, add a durable worker_side_effects intent/result ledger, cancel stale workers before the external callback, skip already-succeeded side effects on retry, schedule retry while another claim is in progress, and pass provider idempotency context to CP2 issuance/DNS-01 paths.",
+  "tests_required": [
+    "Negative regression: two-worker lease-expiry external-call count one",
+    "Negative regression: crash-after-side-effect recovery without repeating the side effect",
+    "Negative regression: stale worker cancellation before the external side effect",
+    "Backoff/jitter bounds"
+  ],
+  "status": "CLOSED",
+  "fix_commits": [
+    "f73cf244ba4f1741cf259abd1b6abe1c5ce88fd5"
+  ],
+  "retest_commands": [
+    "node --test test/worker-control-plane.test.js",
+    "node --test test/cp5-certificate-lifecycle.test.js test/cp2-pki.test.js",
+    "npm test",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED executed local retest: worker side-effect regression passed stale lease cancellation, lease-expired recovery, and crash-after-side-effect retry without duplicate external calls.",
+    "PASSED executed local retest: CP2/CP5 issuer and renewal tests passed after worker side-effect context propagation.",
+    "PASSED executed local retest: full npm test passed 412 tests, 0 failed, 2 expected environment-gated skips."
+  ],
+  "regression_results": [
+    "PASSED negative regression: stale worker lease cancellation prevented the external side-effect callback from running after the lease expired.",
+    "PASSED negative regression: a second worker that reclaimed an expired event did not repeat the in-progress external side effect, and a later retry skipped the already-succeeded effect.",
+    "PASSED negative regression: crash-after-side-effect retry processed the event without a second external side-effect call.",
+    "PASSED negative regression: side-effect failure metadata stores only safe error codes and retryable flags, not provider messages, private keys, raw DNS-01 values, or tokens."
+  ],
+  "residual_risk": "Closed for local dev worker side-effect fencing and certificate handler propagation. This does not claim Docker-backed PostgreSQL worker runtime proof, live CA or live HexDNS execution, production custody approval, independent QA, UAT, QA_FULL, or production readiness. Reopen if a new worker handler performs external CA/DNS side effects without context.runSideEffectOnce.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T09:56:00Z",
+  "verified_by_role": "independent local security retest reviewer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T09:44:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Source review confirmed certificate handlers ignored the worker side-effect context and external issuance was not protected by a durable event-scoped side-effect ledger."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T09:45:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected durable worker_side_effects intent/result fencing, stale-lease cancellation before callback execution, replay skip for succeeded side effects, and CP2/CP5 handler context propagation."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T09:46:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented the side-effect ledger migration, worker runSideEffectOnce context, side-effect-in-progress retry path, and certificate issuance handler wrapping."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T09:52:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Commit f73cf244ba4f1741cf259abd1b6abe1c5ce88fd5 added the local code fix, migration, CP2/CP5 propagation, and worker side-effect regressions."
+    },
+    {
+      "status": "INDEPENDENT_RETEST",
+      "changed_at": "2026-08-05T09:53:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Focused worker regression, CP2/CP5 tests, full repository tests, lint, format, secret scan, and whitespace checks were rerun against the fixed tree."
+    },
+    {
+      "status": "RETEST_PASSED",
+      "changed_at": "2026-08-05T09:55:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Retest passed and negative regressions prevented stale-worker side effects, duplicate lease-expiry side effects, and crash-after-side-effect duplicate calls."
+    },
+    {
+      "status": "CLOSED",
+      "changed_at": "2026-08-05T09:56:00Z",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "Local dev evidence satisfies the finding-specific fix and regression requirements without claiming Docker runtime QA, live CA/HexDNS execution, independent QA, UAT, or production readiness."
+    }
+  ]
+}

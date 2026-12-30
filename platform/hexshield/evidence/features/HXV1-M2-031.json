@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-031",
+  "slice_id": "HXV1-M2",
+  "feature": "Route-aware API authorization and actor-scoped mutation accountability",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-06T01:09:36+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "a9cf4379693c1ebc69e8a5aea2a6c53bd8b61bd7",
+  "implemented": [
+    "Added protected API route context with method, action, resource type, and resource id where available.",
+    "Denied viewer sessions from mutation routes before request persistence.",
+    "Extended signed policy evaluation so route actions can be allowlisted and missing action rules fail closed when an action is supplied.",
+    "Recorded route action and resource metadata in policy decision evidence.",
+    "Propagated the authenticated actor into application registration, certificate request, and manual DNS mutation audit events.",
+    "Scoped mutation idempotency storage by actor, action, and resource so one actor cannot replay another actor's stored mutation response."
+  ],
+  "tests": [
+    {
+      "command": "node --check services/api/server.js && node --check internal/policy/opa-bundle.js && node --check internal/policy/persistence.js && node --check internal/control-plane/application-registry.js && node --check internal/control-plane/certificates.js && node --check internal/control-plane/application-dns.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-policy.test.js test/cp4-auth.test.js test/control-plane.test.js test/api-contract-negative.test.js test/cp4-runtime-policy.test.js",
+      "result": "passed",
+      "pass": 50,
+      "fail": 0
+    },
+    {
+      "command": "npm test",
+      "result": "passed",
+      "pass": 505,
+      "fail": 0,
+      "skip": 2
+    },
+    {
+      "command": "npm run lint && npm run fmt && npm run docs:architecture && npm run build && npm run secret-scan && git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Viewer sessions can read application lists but cannot register applications.",
+    "Signed policy decisions now receive action and resource context for protected routes.",
+    "A policy bundle without action rules fails closed when an action-scoped decision is evaluated.",
+    "Application registration audit records the authenticated user instead of a hard-coded API actor.",
+    "Same actor/action/resource idempotency replays the stored response, while another actor using the same client key for a different application resource receives an independent mutation scope instead of the first actor's stored response.",
+    "No private keys, raw DNS-01 values, tokens, Authorization headers, live HexDNS credentials, QA_FULL, UAT, or production approval are claimed."
+  ],
+  "closure_remaining": [
+    "Full published-operation authorization inventory",
+    "Cross-application/site/environment ownership denial matrix",
+    "Maker/checker and approval expiry binding",
+    "Generation and content-digest authorization binding",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production policy and identity governance approval"
+  ],
+  "evidence_files": [
+    "services/api/server.js",
+    "internal/policy/opa-bundle.js",
+    "internal/policy/persistence.js",
+    "internal/control-plane/idempotency.js",
+    "internal/control-plane/application-registry.js",
+    "internal/control-plane/certificates.js",
+    "internal/control-plane/application-dns.js",
+    "test/cp4-auth.test.js",
+    "test/cp4-policy.test.js",
+    "test/control-plane.test.js",
+    "evidence/features/HXV1-M2-031.json",
+    "evidence/security/findings/HS-SEC-0003.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

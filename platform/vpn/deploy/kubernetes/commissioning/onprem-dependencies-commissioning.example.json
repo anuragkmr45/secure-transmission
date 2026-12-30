@@ -1,0 +1,88 @@
+{
+  "kind": "secure-transmission.onprem-dependencies-commissioning.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "commissioningBatch": "CHANGE_ME_BATCH_ID",
+  "sitePrerequisites": {
+    "externalApiLoadBalancerReady": true,
+    "cniNetworkPolicyEnforcementValidated": true,
+    "postgresHAReady": true,
+    "caHAReady": true,
+    "idpMfaHAReady": true,
+    "dnsNtpHAReady": true,
+    "offlineRegistryReady": true,
+    "noBypassRoutingValidated": true
+  },
+  "postgresHAEvidenceRequired": {
+    "threeOrMoreFailureDomainDesignOrApprovedTwoNodeException": true,
+    "tlsVerifyCaWithPinnedCaBundle": true,
+    "migration001Through015Applied": true,
+    "failoverRunbookRetained": true,
+    "backupRestoreTestWithinChangeWindow": true,
+    "poolCapacityForThreeApiReplicas": true,
+    "rpoRtoApproved": true
+  },
+  "caRevocationEvidenceRequired": {
+    "offlineRootCeremonyRecordRetained": true,
+    "issuingCaHAOrApprovedManualFailover": true,
+    "deviceCaMaterialCommissionedForLifecycleRoutes": true,
+    "crlPublicationAndRolloutTested": true,
+    "ocspOrCrlMonitoringConfigured": true,
+    "privateKeysInHsmOrApprovedOfflineProtection": true,
+    "keyCompromiseRunbookApproved": true
+  },
+  "idpMfaEvidenceRequired": {
+    "productionIdpNotDemoPasswordStore": true,
+    "oidcOrLdapIssuerAndAudienceContractApproved": true,
+    "mfaFreshnessPolicyConfigured": true,
+    "adminMfaRequiredForPrivilegedRoutes": true,
+    "userGroupMappingOwnerNamed": true,
+    "idpFailureModeFailsClosed": true,
+    "breakGlassProcedureApprovedAndAudited": true
+  },
+  "dnsNtpEvidenceRequired": {
+    "twoAuthoritativeDnsServers": true,
+    "twoResolverEndpoints": true,
+    "applicationNamesResolveOnlyToControlledVips": true,
+    "unauthorizedAxfrDenied": true,
+    "externalRecursionDenied": true,
+    "twoApprovedNtpSources": true,
+    "certificateAndAuditClockSkewWithinPolicy": true
+  },
+  "offlineRegistryEvidenceRequired": {
+    "allImagesPinnedByDigest": true,
+    "helmAndKubernetesToolVersionsPinned": true,
+    "offlineBundleChecksumVerified": true,
+    "importMediaChainOfCustodyRetained": true,
+    "productionNodesDoNotPullFromInternet": true,
+    "sbomAndVulnerabilityExceptionReviewRetained": true
+  },
+  "monitoringAuditEvidenceRequired": {
+    "siemOrWormExportConfigured": true,
+    "gatewayFirewallAuditEventsShipped": true,
+    "caDnsIdpDatabaseAndKubernetesHealthMonitored": true,
+    "timeSyncAndCertificateExpiryAlertsConfigured": true,
+    "retentionMeetsApprovedPolicy": true,
+    "supportBundleCollectionTested": true
+  },
+  "networkNoBypassEvidenceRequired": {
+    "externalApiLoadBalancerHasThreeControlPlaneBackends": true,
+    "portalBrokerTlsPassthroughPreservesClientCertificateValidation": true,
+    "fourPerGatewayUdpEndpointsAcrossThreeZones": true,
+    "protectedVipDirectAccessDeniedFromEveryNonTunnelClass": true,
+    "backendDirectAccessDeniedFromEveryNonGatewayPath": true,
+    "physicalOrUpstreamAclEvidenceRetained": true,
+    "cniNetworkPolicyDefaultDenyValidated": true
+  },
+  "retainedEvidence": {
+    "postgresFailoverReport": "postgres-ha-failover-report.json",
+    "postgresRestoreReport": "postgres-ha-restore-report.json",
+    "caCeremonyRecord": "ca-revocation-ceremony-record.pdf",
+    "crlRolloutReport": "crl-rollout-monitoring-report.json",
+    "idpMfaAcceptanceReport": "idp-mfa-acceptance-report.json",
+    "dnsNtpAcceptanceReport": "dns-ntp-acceptance-report.json",
+    "offlineBundleVerificationReport": "offline-bundle-verification-report.json",
+    "siemExportReport": "siem-worm-export-report.json",
+    "networkNoBypassReport": "network-no-bypass-report.json",
+    "signedApprovalRecord": "signed-onprem-dependencies-approval.pdf"
+  }
+}

@@ -1,0 +1,21 @@
+info:
+  name: 05 Nodes
+  type: http
+  seq: 6
+  tags:
+    - manager-auth-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/nodes"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("nodes list returns envelope data", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.property("data");
+          expect(res.body.data).to.be.an("array");
+        });

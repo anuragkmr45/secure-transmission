@@ -1,0 +1,190 @@
+info:
+  name: Create one-time node enrollment token
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/nodes/enrollment-tokens"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+      description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+  body:
+    type: json
+    data: |-
+      {
+        "allowedRoles": [
+          "manager"
+        ],
+        "allowedSite": "",
+        "expiresAt": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Enrollment token creation envelope. Raw token is returned once.
+    request:
+      url: "{{baseUrl}}/api/v1/nodes/enrollment-tokens"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "allowedRoles": [
+              "manager"
+            ],
+            "allowedSite": "",
+            "expiresAt": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+  - name: 400 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/nodes/enrollment-tokens"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "allowedRoles": [
+              "manager"
+            ],
+            "allowedSite": "",
+            "expiresAt": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/nodes/enrollment-tokens"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "allowedRoles": [
+              "manager"
+            ],
+            "allowedSite": "",
+            "expiresAt": ""
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 403 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/nodes/enrollment-tokens"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      body:
+        type: json
+        data: |-
+          {
+            "allowedRoles": [
+              "manager"
+            ],
+            "allowedSite": "",
+            "expiresAt": ""
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Requires `nodes:enroll`. The raw token is returned once and stored only as a hash.

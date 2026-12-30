@@ -1,0 +1,101 @@
+{
+  "row_id": "HS-M4-001",
+  "slice_id": "HS-M4",
+  "feature": "Stable HexDNS integration candidate gate",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED_WITH_EXTERNAL_GATES",
+  "verified_at": "2026-07-28T00:00:00+05:30",
+  "owner": "HexShield engineering",
+  "starting_commit": "0600c2b9233fbb360a25d806a98b2d3b3e6649cd",
+  "implementation_commit": "b7f05e522acb8b44d20d0d7bc645676331a58f99",
+  "requirement_ids": [
+    "Goal objective HS-M4",
+    "Goal objective section 2 pin a stable HexDNS snapshot",
+    "Goal objective section 7 live HexDNS integration gates",
+    "Local HexDNS candidate refresh 2026-07-28"
+  ],
+  "external_repository_checks": {
+    "repository": "/Users/anuragkumar/Desktop/hexdns",
+    "commands_run": [
+      "git -C /Users/anuragkumar/Desktop/hexdns rev-parse HEAD",
+      "git -C /Users/anuragkumar/Desktop/hexdns status --porcelain=v1 -uall",
+      "git -C /Users/anuragkumar/Desktop/hexdns branch --show-current",
+      "git -C /Users/anuragkumar/Desktop/hexdns ls-files | rg -i 'hexshield|contract|candidate|acme|dns01|application-record|app-record|openapi'",
+      "python3 /Users/anuragkumar/Desktop/hexdns/scripts/quality/check_hexshield_contract_candidate.py"
+    ],
+    "observed_head": "10ddd1e6bf29dfc6a1a815f660f106f707b742c9",
+    "observed_branch": "work/coding-dev",
+    "worktree_clean": true,
+    "integration_candidate_artifact_found": true,
+    "candidate_reported_hexdns_commit": "27024565fd8c17187640c231783f939c2ea1d236",
+    "candidate_validator_result": "PASS",
+    "dirty_paths": []
+  },
+  "implemented": [
+    "Confirmed HexDNS now publishes evidence/integration/HEXDNS_HEXSHIELD_INTEGRATION_CANDIDATE.json in the observed local repository.",
+    "Confirmed the observed HexDNS worktree is clean.",
+    "Confirmed the HexDNS-owned candidate validator passes read-only.",
+    "Recorded the dedicated HexDNS HexShield application-record candidate contract and DNS-01 candidate route set in HexShield evidence.",
+    "Preserved the existing tested HexDNS fixture pin for current HexShield DNS-01 fixture verification until a separate adapter implementation slice imports the new candidate package."
+  ],
+  "tests_run": [
+    "Read-only HexDNS git HEAD check",
+    "Read-only HexDNS git status check",
+    "Read-only HexDNS branch check",
+    "Read-only HexDNS contract file inventory",
+    "HexDNS-owned candidate validator"
+  ],
+  "test_results": [
+    "PASS: local HexDNS HEAD was 10ddd1e6bf29dfc6a1a815f660f106f707b742c9.",
+    "PASS: local HexDNS worktree had no uncommitted paths.",
+    "PASS: HexDNS contract package includes dedicated HexShield application-record routes and DNS-01 routes.",
+    "PASS: python3 /Users/anuragkumar/Desktop/hexdns/scripts/quality/check_hexshield_contract_candidate.py returned HexShield integration candidate contract OK.",
+    "PASS: HexShield tracker validation accepted the updated HS-M4 evidence row.",
+    "BLOCKED_EXTERNAL: no live HexDNS endpoint, scoped credentials, trust material, or safe test domains were supplied.",
+    "NOT_APPLICABLE: HexShield-side live application-record adapter implementation was not part of this candidate-observation slice."
+  ],
+  "security_test_results": [
+    "No HexDNS source mutation was performed.",
+    "No live HexDNS endpoint, credentials, Agent publication proof, raw DNS-01 TXT value, token, Authorization header, private key, or production-readiness claim is added.",
+    "Generic HexDNS record CRUD remains refused as a substitute for the dedicated HexDNS HexShield application-record contract.",
+    "The new candidate is labelled read-only external candidate evidence, not live HexDNS evidence."
+  ],
+  "user_perspective_results": [
+    "Operator can see that HexDNS has advanced from no candidate artifact to a validated local candidate package.",
+    "Operator can still see that live HexDNS execution waits for endpoint, scoped credentials, trust material, safe domains, HexShield-side adapter implementation, and independent QA/UAT."
+  ],
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is read-only candidate evidence only.",
+    "It is not live HexDNS evidence.",
+    "It is not HexShield-side adapter implementation evidence.",
+    "It is not independent QA/UAT or production readiness."
+  ],
+  "required_to_unblock": [
+    "Create a separate HexShield implementation slice to import the new dedicated HexDNS HexShield contract fixtures and implement the live application-record adapter.",
+    "Provide live HexDNS endpoint, scoped credentials, trust material, safe test domains, and Agent DNS-01 publication evidence.",
+    "Run prepared live HexDNS command suite and capture machine-readable evidence.",
+    "Obtain independent human QA and UAT signoff."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "application_record_crud_substitute_allowed": false,
+    "xds_response_called_active_without_ack": false,
+    "ack_called_active_without_probe": false,
+    "certificate_called_active_without_served_serial": false,
+    "backend_mtls_claimed_from_config_only": false
+  }
+}

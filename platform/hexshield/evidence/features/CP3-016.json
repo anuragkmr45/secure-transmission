@@ -1,0 +1,156 @@
+{
+  "row_id": "CP3-016",
+  "slice_id": "CP3",
+  "feature": "SDS-delivered backend trust bundle",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "Prompt Phase 3 Versioned trust bundles",
+    "Prompt Phase 3 SDS service",
+    "Prompt Phase 3 Node-scoped secrets",
+    "Prompt Phase 3 Backend SAN validation",
+    "Prompt Phase 3 Backend mTLS"
+  ],
+  "adr_ids": [
+    "ADR-CP-009",
+    "ADR-CP-022"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP2-001",
+    "CP3-002",
+    "CP3-005",
+    "CP3-006",
+    "CP3-008",
+    "CP3-012",
+    "CP3-015"
+  ],
+  "implementation_paths": [
+    "proto/envoy/extensions/transport_sockets/tls/v3/secret.proto",
+    "services/sds/server.js",
+    "services/xds/server.js",
+    "scripts/cp3/sds-smoke.mjs"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "envoy.service.secret.v3.SecretDiscoveryService/StreamSecrets",
+    "GET /state"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/sds-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "HEXSHIELD_DB_SECRET=<redacted> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway config",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "npm run dev:clean -- --project hexshield-cp3",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke",
+    "npm run tracker:sync",
+    "npm run tracker:validate",
+    "npm test",
+    "npm run build",
+    "npm run ga-readiness",
+    "legacy DNS product-name repository scan",
+    "npm run dev:clean -- --project hexshield-cp3",
+    "docker ps --format '{{.Names}}' | rg '^hexshield-'",
+    "test ! -e /private/tmp/hexshield-cp3-root-ca.crt && test ! -e /tmp/hexshield-cp3-root-ca.crt"
+  ],
+  "developer_test_results": [
+    "PASS: node --test test/cp3-gateway.test.js returned 21 pass, 0 fail after the trust-bundle SDS fix",
+    "PASS: lint, format, secret scan, Compose config validation, and git diff --check passed before Docker runtime verification",
+    "PASS: CP2 compose smoke passed and runtime certificate preparation issued backend-server, gateway-client, xDS-server, SDS-server, and gateway-server-v2 artifacts without printing key material",
+    "FIXED: first Docker attempt served the trust-bundle secret but Envoy NACKed it because SAN matching was configured before the dynamic trusted CA; xDS was changed to reference a validation-context SDS secret that carries both trusted CA and backend SAN match",
+    "PASS: npm run cp3:sds-smoke returned ok=true with gateway certificate secret ACK gateway-a-sds-v1 and trust-bundle secret ACK gateway-a-trust-v1",
+    "PASS: npm run cp3:compose-smoke returned ok=true with backend mTLS authorized through Envoy after SDS trust-bundle delivery",
+    "PASS: npm run cp3:qa-public-interface-smoke returned ok=true and preserved admin, non-root key custody, exact gateway identity, xDS, SDS, rotation/NACK, manual DNS, probe activation, and outage continuity checks",
+    "PASS: tracker sync completed and tracker validation passed with 110 rows",
+    "PASS: full npm test returned 214 pass, 0 fail",
+    "PASS: build, GA readiness, old DNS product name scan, project-scoped cleanup, Docker cleanup check, and temporary root CA absence check passed"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "black_box_qa_results": [
+    "PASS: developer-run SDS smoke observed trust_bundle_last_ack_version=gateway-a-trust-v1",
+    "PASS: developer-run gateway smoke reached backend through Envoy mTLS using the SDS-delivered backend trust bundle",
+    "PASS: developer-run aggregate CP3 handoff harness passed with SDS trust-bundle state included",
+    "QA_PENDING: this is developer-run runtime evidence, not independent QA/UAT signoff"
+  ],
+  "negative_test_results": [
+    "PASS: initial invalid split SAN/trust configuration was rejected by Envoy and fixed before completion",
+    "PASS: existing SDS invalid gateway certificate NACK and last-known-good retention smoke still passed",
+    "PASS: existing wrong Host, raw-IP Host, malicious suffix Host, wrong SNI, missing SNI, and direct backend blocking checks still passed"
+  ],
+  "security_test_results": [
+    "Backend trust bundle is delivered as a versioned SDS validation-context secret named hexshield.test/backend-trust-bundle",
+    "SDS trust-bundle secret carries a filename reference plus backend DNS SAN matcher, not inline CA bytes or private-key material",
+    "Backend mTLS remains TLS 1.3 with backend identity backend.hexshield.test and gateway client identity gateway-a.hexshield.test",
+    "SDS state records only safe versions, request counters, ACK/NACK metadata, and secret names",
+    "No raw DNS-01 TXT value, token, Authorization header, password, private key, direct PowerDNS, HexDNS PostgreSQL, or zone-file access was added"
+  ],
+  "failure_test_results": [
+    "PASS: Envoy rejected the unsafe no-trusted-CA validation-context composition during implementation and the final validated configuration passed",
+    "PASS: CP3 outage continuity still passed inside the aggregate harness after xDS and SDS were stopped"
+  ],
+  "regression_result": "Focused CP3 tests, lint, format, secret scan, Compose config validation, git diff whitespace check, Docker SDS trust-bundle smoke, gateway compose smoke, aggregate public-interface handoff harness, full npm test with 214 pass and 0 fail, build, GA readiness, tracker validation with 110 rows, old DNS product name scan, Docker cleanup check, temporary root CA absence check, and project-scoped cleanup passed.",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "docs/architecture/HEXSHIELD_PRODUCT_CONTEXT.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This is the single-gateway Docker reference trust-bundle SDS path, not a multi-gateway or HA trust-bundle rotation matrix",
+    "SDS trust-bundle rotation is not implemented in this slice",
+    "Independent QA/UAT remains required before QA_FULL can be claimed",
+    "Production certificate custody approval remains separate site policy work"
+  ],
+  "blockers": [
+    "Independent black-box QA signoff remains pending",
+    "Final production HSM/secret-store custody approval remains open where required by site policy"
+  ],
+  "skipped_tests": [
+    "Independent QA/UAT",
+    "Multi-gateway trust-bundle SDS matrix",
+    "Trust-bundle rotation and root/intermediate transition drill",
+    "Production HSM/TPM/PKCS#11/CSI/SPIRE custody integration"
+  ],
+  "commit_shas": [
+    "2424eea72db6452dc398a4ad4aac9853043df0de"
+  ],
+  "verified_at": "2026-07-23T17:49:37Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-018",
+  "slice_id": "HXV1-M2",
+  "feature": "step-ca scanner rescan and unused plugin removal",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-08-05T20:44:15+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "029e9ed707b4d06a4e995cbf0726e303eeaf9b65",
+  "implemented": [
+    "Added `npm run qa:step-ca-image:rescan` to build, save, and scan the local reference step-ca image with pinned Syft, Trivy, and Grype scanner images.",
+    "Removed the unused `/usr/local/bin/step-kms-plugin` binary from the final reference step-ca image after the first rescan proved it still carried the GO-2026-4870/CVE-2026-32283 match from Go 1.26.1.",
+    "Extended `npm run qa:step-ca-advisory` to fail if the affected unused KMS plugin removal disappears from the Dockerfile.",
+    "Kept raw scanner JSON and the image archive inside an owner-only temporary workspace and removed them before returning the sanitized summary."
+  ],
+  "tests": [
+    {
+      "command": "npm run qa:step-ca-image:rescan",
+      "result": "passed",
+      "evidence": "Returned STEP_CA_IMAGE_RESCAN_PASSED for `hexshield/step-ca:0.30.2-go1.26.2-s17c`; built image `sha256:af32106e0de14c024b79d57ce7b81a47597d234008988bf935fd476137ca2da1`; `step-ca` and `step` metadata reported Go 1.26.2 and expected upstream modules; Syft reported 840 components and 29 dependencies; Trivy reported 168 total findings with zero GO-2026-4870/CVE-2026-32283 matches and zero secret candidates; Grype reported 157 total findings with zero GO-2026-4870/CVE-2026-32283 matches."
+    },
+    {
+      "command": "npm run qa:step-ca-advisory:runtime",
+      "result": "passed",
+      "evidence": "Returned APPROVED_REBUILD_VERSION_ASSERTION_PASSED for image `sha256:af32106e0de14c024b79d57ce7b81a47597d234008988bf935fd476137ca2da1`; the static gate also confirmed `affected_step_kms_plugin_removed`."
+    },
+    {
+      "command": "node --test test/step-ca-advisory-gate.test.js test/step-ca-image-rescan.test.js",
+      "result": "passed",
+      "pass": 9,
+      "fail": 0
+    },
+    {
+      "command": "npm test -- --test-reporter=dot",
+      "result": "passed"
+    },
+    {
+      "command": "npm run qa:supply-chain",
+      "result": "passed",
+      "evidence": "The supply-chain gate accepted the local step-ca image only through its pinned Dockerfile inputs and reported zero npm audit vulnerabilities."
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "The final reference step-ca image no longer contains the unused Go 1.26.1-built `step-kms-plugin` binary that scanner tools matched to the KeyUpdate advisory.",
+    "The rescan gate fails if Trivy or Grype reports GO-2026-4870 or CVE-2026-32283 against the final image.",
+    "The rescan gate also fails if `step-ca` or `step` no longer report Go 1.26.2 and the expected upstream module versions.",
+    "The scanner summary is finding-scoped: unrelated base-image findings remain separate advisory debt and are not converted into an HS-SEC-0026 pass or failure.",
+    "No raw scanner JSON, image archive, raw secrets, private keys, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, QA_FULL claim, UAT claim, or production-ready claim was added."
+  ],
+  "closure_remaining": [
+    "bounded TLS 1.3 multiple-KeyUpdate negative regression",
+    "renewal regression on the rebuilt image",
+    "independent retest",
+    "QA/UAT and production approval"
+  ],
+  "evidence_files": [
+    "deploy/docker/step-ca.Dockerfile",
+    "scripts/qa/step-ca-advisory-gate.mjs",
+    "scripts/qa/step-ca-image-rescan.mjs",
+    "test/step-ca-advisory-gate.test.js",
+    "test/step-ca-image-rescan.test.js",
+    "package.json",
+    "evidence/security/findings/HS-SEC-0026.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

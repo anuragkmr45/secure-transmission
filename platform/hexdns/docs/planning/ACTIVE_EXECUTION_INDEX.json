@@ -1,0 +1,122 @@
+{
+  "active_blockers": [],
+  "counts": {
+    "active_rows": 0,
+    "blocked": 0,
+    "in_progress": 0,
+    "tracker_rows": 549
+  },
+  "execution_state": {
+    "active_blockers": [],
+    "current_capability": "HDNS-CODEX-M1 through HDNS-CODEX-M4 now close Codex-owned development with automated source, contract, tracker and evidence gates. Remaining work is external: production DNS/VIP/PostgreSQL/PowerDNS proof, production Agent delivery, independent authoritative observer proof, production identity-provider and upstream WebAuthn/passkey acceptance, clean-target frontend qualification, live browser UAT, external acceptance, release approval and GA. Product classification remains NO-GO / not PRODUCTION_READY.",
+    "current_commit": "working-tree-after-bbdf39ec",
+    "current_macro_phase": "Codex-owned macro-slice completion",
+    "external_evidence_pending": [
+      "clean-target ARM64 frontend quality offline qualification",
+      "independent human QA/UAT/security/release signoff",
+      "production infrastructure proof"
+    ],
+    "external_gates": [
+      {
+        "id": "HDNS-T0065",
+        "title": "Implement idempotency replay cache and retention policy.",
+        "type": "EXTERNAL_INFRASTRUCTURE"
+      },
+      {
+        "id": "HDNS-T0132",
+        "title": "Add full idempotency replay response retention.",
+        "type": "EXTERNAL_INFRASTRUCTURE"
+      },
+      {
+        "id": "HDNS-T0398",
+        "title": "Ops - Dockerized frontend build, lint, and test runner",
+        "type": "EXTERNAL_INFRASTRUCTURE"
+      },
+      {
+        "id": "HDNS-CODEX-M1",
+        "title": "Governed DNS control-plane completion",
+        "type": "HUMAN_SIGNOFF"
+      },
+      {
+        "id": "HDNS-CODEX-M2",
+        "title": "Runtime DNS publication and independent verification",
+        "type": "EXTERNAL_INFRASTRUCTURE"
+      },
+      {
+        "id": "HDNS-CODEX-M3",
+        "title": "Console, BFF, identity, and operator workflows",
+        "type": "HUMAN_SIGNOFF"
+      },
+      {
+        "id": "HDNS-CODEX-M4",
+        "title": "HexShield integration and release maturity",
+        "type": "EXTERNAL_INFRASTRUCTURE"
+      },
+      {
+        "id": "HUMAN-UAT",
+        "title": "Human UAT, manual QA, legal/customer signoff, release and GA",
+        "type": "HUMAN_SIGNOFF"
+      },
+      {
+        "id": "PROD-INFRA",
+        "title": "Production hardware, VIP and independent observer proof",
+        "type": "EXTERNAL_INFRASTRUCTURE"
+      }
+    ],
+    "last_focused_tests": [
+      "docker go test ./internal/identity ./internal/security ./internal/api -run 'TestOIDCAuthenticator|TestOIDCAccessToken|TestIdentityProvider|TestIdentityProvidersAndAuditAnchoring'",
+      "make test-manager",
+      "OpenAPI route parity, make fmt-check, git diff --check, active-index validation, make secret-scan and make contract-check-strict"
+    ],
+    "last_macro_gate_tests": [
+      "make contract-check-strict",
+      "make fmt-check",
+      "make secret-scan",
+      "python3 scripts/quality/validate_tracker.py",
+      "python3 scripts/quality/check_traceability.py",
+      "git diff --check"
+    ],
+    "next_executable_capability": "Execute HDNS-CODEX-M1 through HDNS-CODEX-M4 as feature macro-slices; keep clean-target Docker, human UAT, production infrastructure, legal/customer signoff, and manual QA as external gates.",
+    "runtime_components_implemented": [
+      "Manager API",
+      "PostgreSQL migrations",
+      "Agent desired-state delivery",
+      "Agent local writer",
+      "PowerDNS provider integration",
+      "Console BFF session custody"
+    ],
+    "runtime_components_verified": [
+      "Manager unit and store/API tests",
+      "Agent unit and writer tests",
+      "strict contract/static checks",
+      "tracker and traceability validators"
+    ]
+  },
+  "generated_at": "2026-08-01T09:15:43Z",
+  "generated_from": {
+    "git_head": "929e499e0bb589e5afaa20b2063ec1d28fb009bd",
+    "tracker_path": "docs/planning/HEXDNS_DELIVERY_TRACKER.csv",
+    "tracker_sha256": "658bcc44c8dd354bef4de9d4734311e844b038e0c17629cb4685b5e10d8acb66"
+  },
+  "product": "HexDNS",
+  "rows": [],
+  "schema_version": "1.0",
+  "selection": {
+    "excluded_statuses": [
+      "Backlog",
+      "Deferred",
+      "Done",
+      "Ready",
+      "Review"
+    ],
+    "included_row_ids": [],
+    "included_tracker_statuses": [
+      "Blocked",
+      "Failed",
+      "In Progress",
+      "QA Pending",
+      "Release Blocking",
+      "Unverified"
+    ]
+  }
+}

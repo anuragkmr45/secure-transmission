@@ -1,0 +1,11 @@
+{
+  "agentStatus": "observed",
+  "evidence": {
+    "rawTXTValueReturned": false,
+    "source": "manager-durable-intent"
+  },
+  "intentId": "dns01-intent-present-20260725-0002",
+  "providerStatus": "authoritative_observed",
+  "retryable": false,
+  "auditEvidenceReference": "acme_dns01_intent:dns01-intent-present-20260725-0002"
+}

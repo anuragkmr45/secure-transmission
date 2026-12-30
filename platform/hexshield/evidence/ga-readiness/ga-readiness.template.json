@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "kind": "hexshield-ga-readiness",
+  "slice": "S17C",
+  "qa_status": "QA_PENDING",
+  "qa_full_claimed": false,
+  "generated_for": "HexShield production GA readiness gates",
+  "security_invariants": [
+    "Production traffic must use HTTPS/TLS or mTLS.",
+    "HexDNS integration must use the Manager API only.",
+    "HexShield must not call PowerDNS directly.",
+    "HexShield must not write directly to HexDNS PostgreSQL.",
+    "HexShield must not write zone files directly.",
+    "Raw ACME DNS-01 TXT values, tokens, passwords, and private keys must be redacted from evidence.",
+    "HexDNS DNS-01 automation must use only dns01 scopes and zone allow-lists."
+  ],
+  "gates": [
+    {
+      "id": "GA-001",
+      "name": "Threat model review",
+      "status": "QA_PENDING",
+      "required_evidence": [
+        "approved threat model",
+        "accepted residual-risk register",
+        "P0/P1 security gap review"
+      ],
+      "evidence_files": [
+        "docs/ga/THREAT_MODEL.md",
+        "docs/ga/RESIDUAL_RISK_REGISTER.md",
+        "evidence/ga-readiness/ga-001-threat-model-review.json"
+      ],
+      "blockers": [
+        "security owner review not complete"
+      ],
+      "notes": "S17B dev review is complete; do not mark QA_FULL until security owner signoff exists."
+    },
+    {
+      "id": "GA-002",
+      "name": "Production readiness review",
+      "status": "QA_PENDING",
+      "required_evidence": [
+        "production readiness checklist",
+        "operational ownership and support model",
+        "go/no-go decision record"
+      ],
+      "evidence_files": [
+        "docs/ga/PRODUCTION_READINESS_REVIEW.md",
+        "docs/ga/GO_NO_GO_RECORD.md",
+        "evidence/ga-readiness/ga-002-production-readiness-review.json"
+      ],
+      "blockers": [
+        "PRR owner signoff not complete",
+        "release signing and isolated install drill not complete",
+        "live rollback drill not complete"
+      ],
+      "notes": "S17C dev review is complete; do not mark QA_FULL until PRR owner signoff and live evidence exist."
+    },
+    {
+      "id": "GA-003",
+      "name": "E2E HexDNS and step-ca DNS-01 proof",
+      "status": "BLOCKED",
+      "required_evidence": [
+        "HexDNS capabilities result with dns01 scopes only",
+        "step-ca DNS-01 issue/check/cleanup evidence",
+        "redacted HexShield audit evidence",
+        "proof cleanup preserved manual TXT values"
+      ],
+      "evidence_files": [
+        "evidence/ga-readiness/ga-003-e2e-lab-blocked.json"
+      ],
+      "network_readiness": {
+        "current_level": "L3",
+        "levels": {
+          "L0": "localhost developer smoke only",
+          "L1": "lab non-local proof only; host.docker.internal cannot prove production readiness",
+          "L2": "real non-loopback airgap network proof from a separate host, container, or network namespace",
+          "L3": "HTTPS or mTLS internal FQDN proof",
+          "L4": "full HexShield + HexDNS + step-ca DNS-01 certificate issuance proof"
+        },
+        "hexshield_l2_attempt": {
+          "status": "BLOCKED",
+          "endpoint": "http://hexdns-manager.lab.internal:8080",
+          "docker_network": "lab_lab",
+          "result": "capabilities and present passed once, check failed not propagated, later endpoint refused connections",
+          "l3_production_secure": "PENDING",
+          "l4_step_ca_e2e": "PENDING/BLOCKED"
+        },
+        "hexshield_l3_attempt": {
+          "status": "PASS_DNS01_FLOW_PENDING_STEP_CA",
+          "endpoint": "https://hexdns-manager.lab.internal:8443",
+          "docker_network": "lab_lab",
+          "transport": "https-mtls",
+          "trust_bundle_verified": true,
+          "server_san_verified": true,
+          "mtls_proof": "PASS",
+          "dns01_present": "PASS",
+          "dns01_check": "PASS",
+          "dns01_cleanup": "PASS",
+          "l4_step_ca_e2e": "PENDING/BLOCKED",
+          "direct_manager_api_flow": "PASS",
+          "hexshield_adapter_flow": "PASS",
+          "payload_comparison": "PASS",
+          "diagnostic_result": "/tmp/hexshield-s17d/hexshield-s17d-dns01-diagnostic-result.json",
+          "mixed_hexshield_present_hexdns_check_flow": "PASS",
+          "mixed_flow_result": "/tmp/hexshield-s17d/hexshield-s17d-mixed-flow-result.json"
+        },
+        "hexshield_l4_attempt": {
+          "status": "BLOCKED_STEPCA_ARTIFACT_MISSING",
+          "step_ca_available": false,
+          "artifact_source": "NONE_FOUND_LOCAL_ONLY",
+          "acme_client_available": false,
+          "acme_client_mode": "Docker fixture issuance implemented; live L4 remains blocked pending approved HexDNS and step-ca inputs",
+          "prerequisites_file": "/tmp/hexshield-s17d/STEP_CA_PREREQUISITES_REQUIRED.md"
+        }
+      },
+      "blockers": [
+        "L4 blocked: no local/offline step-ca binary, Docker image, or artifact was found",
+        "L4 full E2E requires actual step-ca DNS-01 certificate issuance",
+        "operator approval required before rerunning live DNS-01 present/check/cleanup/issue/audit flow with step-ca"
+      ],
+      "notes": "Fresh 2026-06-20 L4 preflight confirmed HexDNS L3 and HexShield DNS-01 remain PASS over HTTPS/mTLS. L4 remains blocked because no local/offline step-ca runtime artifact is available; no certificate issuance was attempted."
+    },
+    {
+      "id": "GA-004",
+      "name": "Documentation finalization",
+      "status": "QA_PENDING",
+      "required_evidence": [
+        "BRD/PRD/FRD/NFR/TRD traceability review",
+        "operator runbook QA",
+        "air-gap install walkthrough",
+        "human QA execution runbook"
+      ],
+      "evidence_files": [
+        "docs/ga/HUMAN_QA_EXECUTION_RUNBOOK.md",
+        "evidence/features/GA-004.json"
+      ],
+      "blockers": [
+        "human QA signoff not complete",
+        "production owner walkthrough not complete"
+      ],
+      "notes": "S17E documentation is developer-verified for QA readiness, but human QA signoff remains pending. Docs must preserve production HTTPS/mTLS and HexDNS Manager API-only rules."
+    },
+    {
+      "id": "GA-005",
+      "name": "Client and UI reflection",
+      "status": "QA_PENDING",
+      "required_evidence": [
+        "HexDNS UI impact report",
+        "HexShield dashboard needs review",
+        "redacted evidence-display requirements",
+        "current dashboard/browser QA scope"
+      ],
+      "evidence_files": [
+        "docs/ga/CLIENT_UI_QA_REFLECTION.md",
+        "docs/development/NODE_SDK_DEFERRED_SCOPE.md",
+        "evidence/features/GA-005.json"
+      ],
+      "blockers": [
+        "product owner review not complete",
+        "human browser QA signoff not complete"
+      ],
+      "notes": "S17F UI/client reflection is developer-verified for QA readiness. Any UI must avoid displaying raw DNS-01 TXT values, tokens, passwords, or private keys."
+    }
+  ]
+}

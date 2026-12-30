@@ -1,0 +1,134 @@
+{
+  "finding_id": "HS-SEC-0001",
+  "title": "OIDC transactions are not browser-bound and outbound identity fetches are not fail-closed",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:P/VC:H/VI:L/VA:L/SC:L/SI:L/SA:L",
+  "cvss_score": 6.3,
+  "business_impact": "An attacker who obtains another browser's authorization response state, or a compromised/misconfigured IdP endpoint, can cause session swapping or redirect confidential token fields; stalled or oversized identity responses can exhaust request capacity.",
+  "affected_assets": [
+    "BFF sessions",
+    "OIDC client credentials",
+    "operator identity"
+  ],
+  "affected_components": [
+    "API",
+    "OIDC flow"
+  ],
+  "trust_boundary": "Browser -> API -> identity provider",
+  "cwe": [
+    "CWE-352",
+    "CWE-601",
+    "CWE-400"
+  ],
+  "capec": [
+    "CAPEC-62"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V10.1.2",
+    "OWASP ASVS 5.0.0 V15.3.2"
+  ],
+  "owasp_api_top10": [
+    "API2:2023",
+    "API4:2023"
+  ],
+  "wstg": [],
+  "stride": [
+    "Spoofing",
+    "Information Disclosure",
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Victim and attacker can each initiate local OIDC flows",
+    "Authorization response state or token endpoint routing is exposed to the attacker"
+  ],
+  "reproduction_environment": "Local Node.js API and two localhost-only synthetic HTTP listeners; boolean-only canary observation.",
+  "reproduction_commands": [
+    "node --test test/oidc-flow.test.js test/cp4-auth.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-029, login state was process-global rather than browser-bound, token/JWKS fetches used redirect-following defaults, and identity fetches had no explicit deadline or response-size bound. HXV1-M2-029 now binds callback completion to the initiating browser transaction cookie and fails closed on redirects, timeout, and oversized identity responses.",
+  "expected_secure_result": "Each transaction is bound to the initiating browser; confidential requests reject redirects; all identity fetches have bounded time and body size.",
+  "exploitability": "User interaction or identity-endpoint misconfiguration/compromise is required.",
+  "blast_radius": "One login/session per successful attack; request-capacity impact for availability paths.",
+  "detection_result": "Current audit does not reliably distinguish a cross-browser callback or redirected token exchange.",
+  "recovery_complexity": "Local developer remediation implemented; independent retest and production Keycloak qualification remain pending.",
+  "root_cause": "OIDC transaction state is stored server-side without a browser binding and fetch uses redirect-following defaults without shared bounded transport controls.",
+  "affected_paths": [
+    "services/api/server.js",
+    "internal/identity/oidc-flow.js"
+  ],
+  "proposed_fix": "Implemented in HXV1-M2-029: bind state/nonce/PKCE to a short-lived Secure HttpOnly SameSite transaction cookie; reject redirects and bound outbound request time/body.",
+  "tests_required": [
+    "Negative regression: two-cookie-jar session-swap callback denial",
+    "Negative regression: missing OIDC transaction cookie callback denial",
+    "Negative regression: cross-origin token redirect non-forwarding",
+    "Negative regression: timeout and oversized-response identity fetch failures"
+  ],
+  "status": "FIXED_DEV",
+  "fix_commits": [
+    "8a4d668d0f4d1f60179bfa86279df30e33d762d8"
+  ],
+  "retest_commands": [
+    "node --check internal/identity/oidc-flow.js && node --check services/api/server.js",
+    "node --test test/oidc-flow.test.js test/cp4-auth.test.js"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for OIDC runtime and API server.",
+    "PASSED focused OIDC/BFF tests: 19 pass, 0 fail."
+  ],
+  "regression_results": [
+    "PASSED negative regression: callback with browser A state and browser B transaction cookie is rejected before token exchange.",
+    "PASSED negative regression: callback with no OIDC transaction cookie is rejected before token exchange.",
+    "PASSED positive regression: initiating browser transaction cookie plus one-use state creates the BFF session and clears the OIDC transaction cookie.",
+    "PASSED negative regression: token endpoint 307 redirect is rejected with manual redirect handling and no second-hop fetch.",
+    "PASSED negative regression: JWKS timeout fails closed.",
+    "PASSED negative regression: oversized JWKS response fails closed."
+  ],
+  "residual_risk": "Finding is locally fixed for developer evidence only. Independent retest, human QA/UAT, live or production Keycloak realm/TLS/HA/governance evidence, and production approval remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-06T00:50:53+05:30",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remained unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-06T00:47:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused review confirmed OIDC state was not bound to a browser transaction cookie and outbound identity fetches lacked explicit redirect, timeout, and response-size failure controls."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-06T00:48:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Root-cause fix planned at the OIDC runtime and API callback boundary: bind state to a Secure HttpOnly transaction cookie and centralize bounded no-redirect JSON fetch handling."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-06T00:49:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Implemented OIDC transaction cookie creation, callback enforcement, transaction cookie clearing, manual redirect handling, and bounded token/JWKS response handling with focused tests."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-06T00:50:53+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused OIDC/BFF regressions passed after commit 8a4d668d0f4d1f60179bfa86279df30e33d762d8. Independent retest, QA/UAT, live or production Keycloak evidence, and production approval remain pending."
+    }
+  ]
+}

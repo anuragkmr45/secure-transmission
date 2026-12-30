@@ -1,0 +1,125 @@
+{
+  "source": "hexshield",
+  "schemaVersion": 2,
+  "sourceGeneration": 7,
+  "observedAt": "2026-08-09T12:00:00.000Z",
+  "validUntil": "2026-08-09T12:05:00.000Z",
+  "payloadDigestSha256": "ce2df35e9c4a6a0ebf27187db13a0ae0160eb43f8ef925da252cfd7f5c4db2df",
+  "projectionScope": {
+    "sites": ["site-a"],
+    "environments": ["prod"],
+    "zones": ["campus.internal"],
+    "applicationIds": ["11111111-1111-4111-8111-111111111111"],
+    "tenants": ["finance"]
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "keyId": "hexshield-fixture-v2",
+    "digestSha256": "ce2df35e9c4a6a0ebf27187db13a0ae0160eb43f8ef925da252cfd7f5c4db2df",
+    "value": "qmzg3f4qWIZBrhT156-IxkmNtvqRrmRCrfWf4NB5mIcmR6nX5LmG4qvXdGfr_x0NVqdz8uIU6bl93iJ7UH8PCA",
+    "signedAt": "2026-08-09T12:00:00.000Z"
+  },
+  "data": {
+    "applications": [
+      {
+        "applicationId": "11111111-1111-4111-8111-111111111111",
+        "applicationGeneration": 4,
+        "generation": 4,
+        "displayName": "Finance Portal",
+        "site": "site-a",
+        "environment": "prod",
+        "tenant": "finance",
+        "fqdn": "finance.campus.internal",
+        "vip": "10.60.10.20",
+        "listenerProtocol": "tls",
+        "listenerPort": 443,
+        "state": "active",
+        "proxyIdentity": "spiffe://site-a/hexshield/proxy/11111111-1111-4111-8111-111111111111",
+        "certificate": {
+          "leafFingerprint": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "profile": "gateway-server",
+          "chainProfileId": "site-pki-v3",
+          "notBefore": "2026-08-01T00:00:00.000Z",
+          "notAfter": "2027-08-01T00:00:00.000Z",
+          "state": "deployed",
+          "revocation": "not_revoked",
+          "currentGeneration": 4,
+          "nextGeneration": null
+        },
+        "route": {
+          "hostSni": ["finance.campus.internal"],
+          "desiredGeneration": 4,
+          "deployedGeneration": 4,
+          "configuredGeneration": 4,
+          "ack": true,
+          "nack": false,
+          "lastKnownGood": "xds-v4",
+          "failureReason": null,
+          "xds": {
+            "desiredGeneration": 4,
+            "desiredVersion": "xds-v4",
+            "deliveredVersion": "xds-v4",
+            "ackVersion": "xds-v4",
+            "nackVersion": null,
+            "nackCode": null,
+            "lastKnownGoodVersion": "xds-v4",
+            "acknowledged": true
+          },
+          "sds": {
+            "desiredGeneration": 4,
+            "desiredVersion": "sds-v4",
+            "deliveredVersion": "sds-v4",
+            "ackVersion": "sds-v4",
+            "nackVersion": null,
+            "nackCode": null,
+            "lastKnownGoodVersion": "sds-v4",
+            "acknowledged": true
+          }
+        },
+        "backends": [
+          {
+            "backendId": "33333333-3333-4333-8333-333333333333",
+            "host": "10.70.20.11",
+            "port": 8443,
+            "protocol": "https",
+            "expectedIdentity": "backend.example.test",
+            "mtlsProfile": "gateway-client",
+            "trustProfile": "site-pki",
+            "health": {
+              "status": "healthy",
+              "observedAt": "2026-08-09T12:00:00.000Z",
+              "evidenceReference": "backend-health:4"
+            },
+            "weight": 100,
+            "priority": 0
+          }
+        ],
+        "activationEvidence": {
+          "dnsObserved": true,
+          "certificateHealthy": true,
+          "routeAcked": true,
+          "sdsAcked": true,
+          "backendHealthy": true,
+          "probePassed": true,
+          "observedAt": "2026-08-09T12:00:00.000Z",
+          "evidenceReference": "activation:4"
+        },
+        "change": {
+          "status": "active",
+          "generation": 4,
+          "observedAt": "2026-08-09T12:00:00.000Z",
+          "correlationId": "corr-4"
+        },
+        "retirement": {
+          "status": "none",
+          "requestedAt": null,
+          "retiredAt": null,
+          "hexdnsChangeId": null,
+          "hexdnsSourceGeneration": null,
+          "evidenceReference": null
+        }
+      }
+    ],
+    "tombstones": []
+  }
+}

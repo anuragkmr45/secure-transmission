@@ -1,0 +1,162 @@
+{
+  "finding_id": "HS-SEC-0003",
+  "title": "Authorization and mutation accountability omit route, resource, and authenticated actor binding",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N",
+  "cvss_score": 5.1,
+  "business_impact": "A low-privilege or cross-tenant subject may reach mutations, reuse another subject's idempotency response, or leave audit records attributed to a hard-coded actor.",
+  "affected_assets": [
+    "Applications",
+    "certificates",
+    "DNS state",
+    "audit trail"
+  ],
+  "affected_components": [
+    "API",
+    "OPA bundle",
+    "control-plane services",
+    "database"
+  ],
+  "trust_boundary": "Authenticated subject -> policy -> resource mutation",
+  "cwe": [
+    "CWE-862",
+    "CWE-639",
+    "CWE-778"
+  ],
+  "capec": [
+    "CAPEC-122",
+    "CAPEC-233"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V8.2.1",
+    "OWASP ASVS 5.0.0 V8.2.2",
+    "OWASP ASVS 5.0.0 V8.3.3",
+    "OWASP ASVS 5.0.0 V16.2.1"
+  ],
+  "owasp_api_top10": [
+    "API1:2023",
+    "API5:2023",
+    "API6:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-ATHZ-02",
+    "WSTG-v42-ATHZ-04"
+  ],
+  "stride": [
+    "Elevation of Privilege",
+    "Repudiation"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Caller has any mapped session",
+    "Policy is disabled or posture-only policy permits the session"
+  ],
+  "reproduction_environment": "Local unit/API fixture with two subjects and two resource identifiers.",
+  "reproduction_commands": [
+    "node --test test/cp4-policy.test.js test/cp4-runtime-policy.test.js test/api-contract-negative.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-031, policy input lacked method/action/resource fields, mutation services used hard-coded audit actors, and idempotency keys were reusable across actors for the same stored response. HXV1-M2-031 adds route/action/resource policy context, built-in mutation role checks, authenticated mutation audit actors, and actor/action/resource-scoped idempotency storage. HXV1-M2-032 adds the executable published-operation authorization inventory, application/domain/environment/site scope filtering, and scoped maker/checker approval with generation and content-digest binding for production-like mutations.",
+  "expected_secure_result": "Every protected route binds authenticated subject, action, resource, site/environment, generation/digest and actor-scoped idempotency before mutation.",
+  "exploitability": "Requires an authenticated low-privilege or cross-resource subject, or unsafe policy configuration.",
+  "blast_radius": "Cross-resource mutation and unreliable attribution within one control plane.",
+  "detection_result": "HXV1-M2-031 records route action and resource metadata in policy decision evidence, and mutation audit records now use the authenticated subject for application registration, certificate requests, and manual DNS mutations. HXV1-M2-032 reconciles every public OpenAPI operation against the authorization manifest and runtime route context, verifies application-scope denial, and verifies scoped approval/generation/content-digest rejection before persistence.",
+  "recovery_complexity": "Partial local remediation implemented; independent retest, QA/UAT, production identity/policy governance, and production Keycloak/OPA rollout evidence remain pending.",
+  "root_cause": "Authorization is global posture gating rather than route/resource enforcement, and request identity is not propagated into mutation/audit/idempotency context.",
+  "affected_paths": [
+    "services/api/server.js",
+    "internal/policy/opa-bundle.js",
+    "policies/opa/hexshield.rego",
+    "internal/control-plane/application-registry.js",
+    "internal/control-plane/certificates.js",
+    "internal/control-plane/application-dns.js",
+    "migrations/001_core_control_plane.sql"
+  ],
+  "proposed_fix": "Partially implemented in HXV1-M2-031 and HXV1-M2-032: define route/action/resource policy input and default-deny action rules, deny viewer mutation routes before persistence, propagate authenticated actors into mutation audit records, scope mutation idempotency storage by actor/action/resource, reconcile every published OpenAPI operation with runtime route metadata, apply application/domain/environment/site scope checks, and require scoped maker/checker approval with generation and content-digest binding for production-like mutations. Remaining work is independent retest, human QA/UAT, production identity/policy governance, and production Keycloak/OPA rollout evidence.",
+  "tests_required": [
+    "Role/action/resource authorization matrix",
+    "Cross-resource denial",
+    "Cross-subject idempotency isolation",
+    "Authenticated audit attribution",
+    "Published operation inventory reconciliation",
+    "Application/domain/environment/site scope denial",
+    "Maker/checker approval, expiry, generation, and content-digest binding"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "a9cf4379693c1ebc69e8a5aea2a6c53bd8b61bd7",
+    "49a7f636da4fc1dffa0435cbea3e328f5fe137a0",
+    "fbcc294ef0c9fc71b64b71b94a3fe25d11f217d6"
+  ],
+  "retest_commands": [
+    "node --check internal/control-plane/application-registry.js && node --check internal/control-plane/certificates.js && node --check internal/control-plane/application-dns.js && node --check internal/control-plane/idempotency.js && node --check internal/policy/opa-bundle.js && node --check internal/policy/persistence.js && node --check services/api/server.js",
+    "node --test test/cp4-policy.test.js test/cp4-auth.test.js test/control-plane.test.js test/api-contract-negative.test.js test/cp4-runtime-policy.test.js",
+    "node --check internal/control-plane/application-registry.js && node --check internal/control-plane/certificates.js && node --check internal/control-plane/application-dns.js && node --check internal/control-plane/mutation-authorization.js && node --check internal/identity/bff-session.js && node --check internal/identity/oidc-flow.js && node --check services/api/server.js && node --check scripts/qa/api-authorization-surface.mjs",
+    "npm run qa:api-authz-surface",
+    "node --test test/api-authorization-surface.test.js test/cp4-auth.test.js test/control-plane.test.js test/api-contract-negative.test.js test/cp4-policy.test.js test/cp4-runtime-policy.test.js",
+    "npm run api:contract:check",
+    "npm test",
+    "npm run lint && npm run fmt && npm run docs:architecture && npm run build && npm run secret-scan && git diff --check"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for API, policy, persistence, and mutation helpers.",
+    "PASSED focused route/action/actor regressions: 50 pass, 0 fail.",
+    "PASSED HXV1-M2-032 syntax checks for API, mutation helpers, BFF/OIDC authorization context, and authorization-surface validator.",
+    "PASSED API authorization surface gate: 25 public operations, 25 manifest operations, 15 policy-enforced operations, 4 control-plane mutations requiring idempotency, 2 BFF self-service exceptions, and 2 probe-signature operations.",
+    "PASSED focused authorization/API regressions: 57 pass, 0 fail.",
+    "PASSED public API contract check: 24 public path templates, 25 public operations, 25 documented operations, 0 failures.",
+    "PASSED full repository tests: 512 pass, 0 fail, 2 expected environment-gated skips.",
+    "PASSED lint, format, current-architecture docs validation, build, secret scan, and whitespace validation."
+  ],
+  "regression_results": [
+    "PASSED negative regression: viewer session can read applications but application registration is rejected with route_authorization_denied before persistence.",
+    "PASSED negative regression: policy bundle without action allowlist denies an action-scoped decision with ACTION_RULE_REQUIRED.",
+    "PASSED negative regression: action-scoped policy denies applications.register when only applications.read is allowlisted.",
+    "PASSED negative regression: resource-scoped policy denies missing resource rules and application resources outside the allowlist.",
+    "PASSED accountability regression: application registration audit actor is the authenticated subject.",
+    "PASSED idempotency regression: same actor/action/resource replays the stored response, cross-actor duplicate domain returns the domain conflict, and cross-actor different application resource receives an independent idempotency scope instead of the first actor's stored response.",
+    "PASSED operation inventory regression: all 25 public OpenAPI operations reconcile with the authorization manifest and runtime route matrix.",
+    "PASSED application-scope regression: sessions outside application scope cannot see the application in list output and receive 403 on application detail.",
+    "PASSED approval binding regression: production application registration rejects missing approval, self approval, wrong site, wrong generation, and wrong content digest before persistence."
+  ],
+  "residual_risk": "Finding remains FIXING. HXV1-M2-031 covers route/action context, mutation role denial, actor audit, and actor/action/resource-scoped idempotency locally. HXV1-M2-032 covers the published-operation inventory, application/domain/environment/site scope checks where route data is available, and scoped maker/checker approval with generation/content-digest binding for production-like mutations. Closure still requires independent retest, QA/UAT, production identity/policy governance approval, and production Keycloak/OPA rollout evidence.",
+  "external_blockers": [],
+  "verified_at": "2026-08-06T01:25:27+05:30",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-06T01:05:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Source and focused regression review confirmed the API policy gate had global posture input, selected mutations wrote hard-coded audit actors, and mutation idempotency replay was not actor/action/resource-scoped."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-06T01:06:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "First remediation slice planned to add route/action/resource context, mutation role denial, authenticated actor propagation, and actor/action/resource idempotency scoping while leaving full cross-resource and approval closure as follow-up work."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-06T01:25:27+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-031 commit a9cf4379693c1ebc69e8a5aea2a6c53bd8b61bd7 implements the first local remediation slice. HXV1-M2-032 commits 49a7f636da4fc1dffa0435cbea3e328f5fe137a0 and fbcc294ef0c9fc71b64b71b94a3fe25d11f217d6 add the local published-operation inventory, application scope denial, and scoped approval/generation/content-digest binding. The finding remains open for independent retest, QA/UAT, production identity/policy governance, and production Keycloak/OPA rollout evidence."
+    }
+  ]
+}

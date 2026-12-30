@@ -1,0 +1,21 @@
+info:
+  name: Auth Me Without Token
+  type: http
+  seq: 1
+  tags:
+    - negative-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/auth/me"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("unauthenticated actor request fails with error envelope", function () {
+          expect(res.status).to.equal(401);
+          expect(res.body).to.have.property("errors").that.is.an("array").and.is.not.empty;
+          expect(res.body.errors[0]).to.have.property("code").that.is.a("string").and.is.not.empty;
+          expect(res.body.errors[0]).to.have.property("message").that.is.a("string").and.is.not.empty;
+        });

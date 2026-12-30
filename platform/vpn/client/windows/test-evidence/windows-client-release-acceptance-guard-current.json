@@ -1,0 +1,122 @@
+{
+  "kind": "secure-transmission.windows-client-release-acceptance-guard-result.v1",
+  "generated_at_utc": "2026-07-25T09:32:54.962Z",
+  "checked_files": {
+    "contract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-release-acceptance.example.json",
+    "clientReadme": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\README.md",
+    "endToEndGuide": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\30-On-Prem-VPN-Firewall-End-to-End-Guide.md",
+    "status": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\29-VPN-Firewall-Implementation-Status.md",
+    "productCharter": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\28-VPN-Firewall-Client-Product-Charter.md",
+    "installerManifest": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\WindowsInstallerEvidenceManifest.cs"
+  },
+  "contract_summary": {
+    "package_acceptance_requirements": 10,
+    "identity_certificate_acceptance_requirements": 8,
+    "network_bypass_acceptance_requirements": 8,
+    "tunnel_acceptance_requirements": 8,
+    "retained_evidence_artifacts": 12,
+    "unique_retained_evidence_artifacts": 12,
+    "forbidden_secret_bundle_retained_artifacts": 0
+  },
+  "checks": [
+    {
+      "name": "contract has expected kind",
+      "passed": true
+    },
+    {
+      "name": "completed site contract contains no CHANGE_ME sentinels when required",
+      "passed": true
+    },
+    {
+      "name": "target baseline requires TPM, Microsoft Platform Crypto Provider, BFE boot coverage, LocalSystem service, and signed drivers",
+      "passed": true
+    },
+    {
+      "name": "package acceptance requires signed install/update/rollback/repair/uninstall and SBOM evidence",
+      "passed": true
+    },
+    {
+      "name": "package acceptance keys exactly match the Windows client release contract",
+      "passed": true
+    },
+    {
+      "name": "identity acceptance forbids PFX/password prompts and requires TPM/RA, lifecycle, CRL/OCSP, OIDC/MFA, and broker bridge evidence",
+      "passed": true
+    },
+    {
+      "name": "identity/certificate acceptance keys exactly match the Windows client release contract",
+      "passed": true
+    },
+    {
+      "name": "network bypass acceptance requires WFP pre-readiness, early boot, ACL, leak, churn, local-admin, protected DNS, and disconnect evidence",
+      "passed": true
+    },
+    {
+      "name": "network bypass acceptance keys exactly match the Windows client release contract",
+      "passed": true
+    },
+    {
+      "name": "tunnel acceptance requires reviewed OpenVPN/DCO, exact gateway binding, failover assertion, packet path, DCO/rekey/reconnect/revocation evidence",
+      "passed": true
+    },
+    {
+      "name": "tunnel acceptance keys exactly match the Windows client release contract",
+      "passed": true
+    },
+    {
+      "name": "retained evidence names signed package, WFP, TPM, certificate, IdP, tunnel, reconnect, and release approval reports",
+      "passed": true
+    },
+    {
+      "name": "retained Windows release evidence artifact names are unique",
+      "passed": true
+    },
+    {
+      "name": "retained Windows release evidence artifact names do not imply PFX, PKCS#12, private keys, client bundles, passwords, secrets, raw keys, or seeds",
+      "passed": true
+    },
+    {
+      "name": "client README states MSI signing and install remain blocked",
+      "passed": true
+    },
+    {
+      "name": "client README states no PFX importer or bundle password exists",
+      "passed": true
+    },
+    {
+      "name": "client README keeps OpenVPN/DCO and TPM attestation as release blockers",
+      "passed": true
+    },
+    {
+      "name": "client README keeps early-boot BFE and independent WFP bypass testing as release blockers",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide forbids signing or installing MSI before production stop conditions pass",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide requires TPM attestation, production IdP, WFP bypass, signed installer, and DCO evidence",
+      "passed": true
+    },
+    {
+      "name": "status page records no Windows MSI is approved for deployment",
+      "passed": true
+    },
+    {
+      "name": "status page keeps Windows client production boundaries explicit",
+      "passed": true
+    },
+    {
+      "name": "product charter keeps Windows client production architecture in scope",
+      "passed": true
+    },
+    {
+      "name": "installer manifest source enforces signed update, rollback fail-closed, and signed elevated uninstall evidence",
+      "passed": true
+    }
+  ],
+  "result": "pass",
+  "proof_boundary": "Static local Windows client release acceptance guard. It proves the shipped contract and runbooks retain the signed MSI/update/uninstall, TPM/RA, OIDC/MFA, WFP no-bypass, OpenVPN/DCO, failover, and leak-test evidence required before distributing the VPN client. It does not replace signed package execution, target Windows/TPM hardware, production IdP, target packet path, or independent bypass testing.",
+  "evidence_file": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\test-evidence\\windows-client-release-acceptance-guard-current.json"
+}

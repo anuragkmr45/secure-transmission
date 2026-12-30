@@ -1,0 +1,137 @@
+{
+  "finding_id": "HS-SEC-0021",
+  "title": "External OPA decision integration and bounded fail-closed behavior require production qualification",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+  "cvss_score": 5.7,
+  "business_impact": "A deployment that assumes an external OPA authorization boundary needs bounded authenticated decisions and proof that unavailable, timed-out, malformed, undefined, or stale responses deny access.",
+  "affected_assets": [
+    "authorization decisions",
+    "policy bundles"
+  ],
+  "affected_components": [
+    "API",
+    "OPA"
+  ],
+  "trust_boundary": "API -> production policy service",
+  "cwe": [
+    "CWE-862"
+  ],
+  "capec": [
+    "CAPEC-233"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V8.3.1",
+    "OWASP ASVS 5.0.0 V16.5.2"
+  ],
+  "owasp_api_top10": [
+    "API5:2023"
+  ],
+  "wstg": [],
+  "stride": [
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed.",
+    "A project-scoped synthetic OPA endpoint is sufficient to implement and attack-test the client, deadline, parsing, and fail-closed contract locally."
+  ],
+  "attack_preconditions": [
+    "A deployment selects a production-capable external OPA decision mode or otherwise relies on an external policy service."
+  ],
+  "reproduction_environment": "Repository source, CP4 signed-policy tests, and project-scoped synthetic HTTPS/mTLS OPA-compatible decision-service tests.",
+  "reproduction_commands": [
+    "node --test test/cp4-policy.test.js test/cp4-runtime-policy.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-042, source review showed only disabled and fixture modes and every external mode was rejected as unsupported. HXV1-M2-042 adds a bounded HTTPS/mTLS external OPA decision mode and proves local fail-closed behavior for false, undefined, malformed, oversized, timed-out, and unavailable decisions.",
+  "expected_secure_result": "Authenticated TLS external OPA with bounded calls, signed rollback-resistant bundles/LKG, default deny, and observable fail-closed HA behavior.",
+  "exploitability": "The missing client and failure contract are locally reproducible and technically remediable, but no authorization bypass has yet been demonstrated in the fixture.",
+  "blast_radius": "Production authorization boundary.",
+  "detection_result": "Current readiness gates identify production external policy qualification as incomplete. Local HXV1-M2-042 tests prove the synthetic external decision client and failure contract through the public API.",
+  "recovery_complexity": "A local client/failure-contract fix requires configuration, authenticated TLS transport, bounded request/response handling, decision-input validation, readiness/audit integration, and regression tests; production HA/custody qualification remains external.",
+  "root_cause": "The API originally implemented only disabled and in-process fixture policy modes; HXV1-M2-042 adds the external decision client and local runtime failure contract, while production topology and HA qualification remain external.",
+  "affected_paths": [
+    "services/api/server.js",
+    "internal/policy/opa-bundle.js",
+    "policies/opa/hexshield.rego"
+  ],
+  "proposed_fix": "Partially implemented in HXV1-M2-042: a locally testable HTTPS/mTLS external OPA decision client with strict configuration, deadlines, response bounds/schema checks, complete input, default deny, and audit/runtime evidence. Qualify production topology, trust material, signing custody, HA/failover, owner approval, and independent QA separately.",
+  "tests_required": [
+    "TLS/authenticated OPA positive",
+    "Timeout/outage/undefined deny",
+    "Signed bundle rollback and LKG",
+    "HA failover"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "44428eb4c5a2f5755c0faa794e73389802274918"
+  ],
+  "retest_commands": [
+    "node --check internal/policy/opa-decision-client.js && node --check services/api/server.js && node --check test/cp4-external-opa.test.js",
+    "node --test test/cp4-external-opa.test.js",
+    "node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js test/cp4-policy.test.js"
+  ],
+  "retest_results": [
+    "PASSED HXV1-M2-042 syntax checks for external OPA decision client, API server, and CP4 external OPA test.",
+    "PASSED HXV1-M2-042 synthetic external OPA HTTPS/mTLS allow plus deny/undefined/malformed/oversize/timeout/outage regressions: 3 pass, 0 fail.",
+    "PASSED HXV1-M2-042 adjacent CP4 auth, runtime signed-policy, and OPA bundle regressions: 36 pass, 0 fail."
+  ],
+  "regression_results": [
+    "External OPA mode now rejects missing URL, HTTP URL, URL credentials, and missing mTLS files at startup.",
+    "Authenticated fixture-user API reads are authorized by a synthetic external OPA-compatible HTTPS/mTLS decision service through the public API.",
+    "False, undefined, malformed, oversized, timed-out, and unavailable external OPA decisions fail closed as HTTP 403 access policy denials."
+  ],
+  "residual_risk": "Finding remains FIXING, not closed. The local external OPA client and fail-closed contract are implemented and tested. Approved production endpoint/trust material, signing custody, HA/failover, SRE/security ownership, independent QA, UAT, and production approval remain external qualification gates and cannot be fabricated locally.",
+  "external_blockers": [
+    "Approved production OPA topology and trust material",
+    "Production SRE/security policy-service contract"
+  ],
+  "verified_at": "2026-08-05T21:24:20Z",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "BLOCKED_EXTERNAL",
+      "changed_at": "2026-08-03T14:58:56Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "Repository-local review exhausted the available evidence; the listed external input or approved tooling is required."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T15:43:47Z",
+      "changed_by_role": "independent SEC-M1 evidence reviewer",
+      "rationale": "Review corrected the scope: a synthetic project-local OPA service is sufficient for client implementation and failure testing; only production topology, custody, and HA qualification remain externally blocked."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T21:24:16Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Source and runtime tests confirmed that production-capable external OPA decisions require an authenticated bounded client and fail-closed contract; prior API behavior rejected external mode as unsupported."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T21:24:17Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Scoped local remediation to an HTTPS/mTLS OPA-compatible decision client with strict startup configuration, bounded response handling, complete safe input, and deny-by-default failure behavior."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T21:24:18Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-042 commit 44428eb4c5a2f5755c0faa794e73389802274918 adds a bounded HTTPS/mTLS external OPA decision client and proves local fail-closed behavior for allow, deny, undefined, malformed, oversized, timed-out, and unavailable decisions. Production OPA topology, trust, HA, owner approval, independent QA/UAT, and production approval remain open."
+    }
+  ]
+}

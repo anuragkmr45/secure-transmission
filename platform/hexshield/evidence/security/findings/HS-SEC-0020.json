@@ -1,0 +1,126 @@
+{
+  "finding_id": "HS-SEC-0020",
+  "title": "Reference Compose hard-codes host ports and collides with adjacent local platform stacks",
+  "classification": "CONFIRMED_AVAILABILITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "cvss_not_applicable_reason": "Local Compose host-port portability defect; no adversarial confidentiality, integrity, or availability impact is meaningfully represented by CVSS v4.0.",
+  "business_impact": "HexShield cannot start alongside the adjacent documented local DNS platform and therefore cannot execute or demonstrate its security runtime.",
+  "affected_assets": [
+    "local qualification environment",
+    "control-plane availability"
+  ],
+  "affected_components": [
+    "Docker Compose",
+    "CP3 scripts"
+  ],
+  "trust_boundary": "Host loopback ports -> project-scoped services",
+  "cwe": [
+    "CWE-400"
+  ],
+  "capec": [],
+  "owasp_asvs": [],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Another authorized local project uses the fixed loopback port"
+  ],
+  "reproduction_environment": "Local Docker Engine; unrelated project ownership was inspected read-only and not changed.",
+  "reproduction_commands": [
+    "task_project=hexshield-sec-0020-repro; case \"$task_project\" in hexshield-sec-*) ;; *) exit 2 ;; esac; test -z \"$(docker ps -aq --filter \"label=com.docker.compose.project=$task_project\")\" && test -z \"$(docker network ls -q --filter \"label=com.docker.compose.project=$task_project\")\" && test -z \"$(docker volume ls -q --filter \"label=com.docker.compose.project=$task_project\")\"",
+    "task_project=hexshield-sec-0020-repro; task_db_secret=\"$(openssl rand -hex 32)\"; HEXSHIELD_DB_SECRET=\"$task_db_secret\" docker compose --profile pki --profile gateway --profile observability --profile ha -p \"$task_project\" -f deploy/compose/docker-compose.yml up -d; task_status=$?; unset task_db_secret; test \"$task_status\" != 0",
+    "task_project=hexshield-sec-0020-repro; task_repo=\"$(git rev-parse --show-toplevel)\"; task_ids=\"$(docker ps -aq --filter \"label=com.docker.compose.project=$task_project\")\"; test -n \"$task_ids\"; for task_id in $task_ids; do test \"$(docker inspect --format '{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}' \"$task_id\")\" = \"$task_repo/deploy/compose\" || exit 2; done",
+    "task_project=hexshield-sec-0020-repro; task_db_secret=\"$(openssl rand -hex 32)\"; HEXSHIELD_DB_SECRET=\"$task_db_secret\" docker compose --profile pki --profile gateway --profile observability --profile ha -p \"$task_project\" -f deploy/compose/docker-compose.yml down --volumes --remove-orphans; task_status=$?; unset task_db_secret; exit \"$task_status\"",
+    "task_project=hexshield-sec-0020-repro; test -z \"$(docker ps -aq --filter \"label=com.docker.compose.project=$task_project\")\" && test -z \"$(docker network ls -q --filter \"label=com.docker.compose.project=$task_project\")\" && test -z \"$(docker volume ls -q --filter \"label=com.docker.compose.project=$task_project\")\""
+  ],
+  "observed_result": "The initially absent, campaign-unique project failed to start because fixed 127.0.0.1:15432 was already allocated by an unrelated local project. Compose working-directory labels proved ownership before teardown; zero campaign containers, networks, or volumes remained and the port owner was untouched.",
+  "expected_secure_result": "Project-scoped published ports are configurable and every smoke discovers the selected values.",
+  "exploitability": "Ordinary co-residency, not adversarial access, is sufficient.",
+  "blast_radius": "Entire local HexShield runtime qualification.",
+  "detection_result": "Docker reports bind failure immediately.",
+  "recovery_complexity": "Moderate local configuration repair: parameterize every published port, propagate the resolved values through aggregate and focused smokes, start on alternate ports, and clean only the named project.",
+  "root_cause": "Published database/API ports and some smoke URLs are hard-coded rather than project-configurable.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml",
+    "scripts/cp3"
+  ],
+  "proposed_fix": "Parameterize all host-published ports with safe loopback defaults and make aggregate/focused smoke scripts consume the same environment variables.",
+  "tests_required": [
+    "Compose config with alternate ports",
+    "Full project-scoped runtime on alternate ports",
+    "Default compatibility test"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "09d3552800c908b846d7f622bffb55102b968bdc",
+    "e97cb768f83110626fffe78daf695f9d1a270553"
+  ],
+  "retest_commands": [
+    "node --check scripts/qa/compose-port-contract.mjs",
+    "npm run qa:compose-ports",
+    "node --test test/compose-port-contract.test.js test/cp3-gateway.test.js test/cp6-observability.test.js test/cp6-operations.test.js",
+    "npm run qa:docker:hardening",
+    "node --check scripts/qa/alternate-port-runtime-preflight.mjs",
+    "npm run qa:compose-ports:runtime-preflight"
+  ],
+  "retest_results": [
+    "PASSED local render-level retest: `npm run qa:compose-ports` returned COMPOSE_PORT_CONTRACT_PASSED for default and alternate all-profile Compose renderings across 11 services, with every published port loopback-bound.",
+    "PASSED focused regression: `node --test test/compose-port-contract.test.js test/cp3-gateway.test.js test/cp6-observability.test.js test/cp6-operations.test.js` passed 51/51.",
+    "PASSED hardening regression: `npm run qa:docker:hardening` passed after Compose port interpolation.",
+    "BLOCKED runtime preflight: `npm run qa:compose-ports:runtime-preflight` returned M2_ALTERNATE_PORT_RUNTIME_PREFLIGHT_BLOCKED_LOCAL_IMAGES_MISSING without starting Docker services or pulling images; missing exact local images were Grafana, OpenTelemetry Collector, Alertmanager, and Prometheus."
+  ],
+  "regression_results": [
+    "PASSED negative/config regression: the alternate render uses `HEXSHIELD_COMPOSE_DB_PORT`, `HEXSHIELD_COMPOSE_API_PORT`, `HEXSHIELD_HEXDNS_FIXTURE_PORT`, `HEXSHIELD_XDS_PORT`, `HEXSHIELD_SDS_STATE_PORT`, `HEXSHIELD_GATEWAY_PORT`, `HEXSHIELD_PROBE_PORT`, and the CP6 observability port variables instead of the default host ports.",
+    "BLOCKED runtime regression: HXV1-M2-025 proves the alternate-port all-profile render remains loopback-only but the full runtime retest is still blocked because exact pinned Grafana, OpenTelemetry Collector, Alertmanager, and Prometheus images are not available locally and implicit pulls are not allowed."
+  ],
+  "residual_risk": "The fixed-port contract is implemented and alternate-port preflight proves loopback-only rendering plus exact local image checks, but the finding remains open until the missing pinned images are imported or built, a full project-scoped runtime retest on alternate ports passes, and independent retest passes.",
+  "external_blockers": [
+    "Missing exact local image grafana/grafana:11.3.1@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c",
+    "Missing exact local image otel/opentelemetry-collector-contrib:0.115.1@sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8",
+    "Missing exact local image prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5",
+    "Missing exact local image prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3"
+  ],
+  "verified_at": "2026-08-06T00:18:00+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-03T14:58:56Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "Project-scoped Docker startup reproduced the fixed-port availability defect and scoped cleanup was verified."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T16:20:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Selected remediation is environment-variable controlled loopback publications with default compatibility, smoke-script port propagation, and a repeatable Compose render contract gate."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-06T00:18:00+05:30",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Host-published Compose ports are parameterized, render-level alternate-port verification passes, and HXV1-M2-025 adds a runtime preflight that blocks before service startup because exact pinned observability images are absent locally; full alternate-port runtime and independent retest remain pending."
+    }
+  ]
+}

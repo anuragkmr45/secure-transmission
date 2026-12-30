@@ -1,0 +1,15 @@
+{
+  "cleaned": 0,
+  "evidence": {
+    "source": "manager-store"
+  },
+  "preserved": 0,
+  "providerStatus": "no_stale_intents",
+  "retryable": false,
+  "auditEvidenceReference": "acme_dns01_audit:acme_dns01.cleanup_stale.noop:zone-hexshield-lab:_acme-challenge",
+  "truthModel": {
+    "doesNotMean": ["provider_cleanup_observed", "authoritative_absence_observed"],
+    "freshManualAndSiblingTXTValuesPreserved": true,
+    "means": "No stale automation-owned cleanup intents were present"
+  }
+}

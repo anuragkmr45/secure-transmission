@@ -1,0 +1,161 @@
+{
+  "row_id": "CP3-018",
+  "slice_id": "CP3",
+  "feature": "SDS node identity authentication",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "Prompt Phase 3 Node authentication",
+    "Prompt Phase 3 Node-scoped secrets",
+    "Prompt Phase 3 SDS service",
+    "Prompt Phase 3 SDS ACK/NACK",
+    "Prompt Phase 3 Backend mTLS",
+    "Prompt Phase 3 Last-known-good secret"
+  ],
+  "adr_ids": [
+    "ADR-CP-009",
+    "ADR-CP-022"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP2-001",
+    "CP3-005",
+    "CP3-006",
+    "CP3-011",
+    "CP3-012",
+    "CP3-015",
+    "CP3-016",
+    "CP3-017"
+  ],
+  "implementation_paths": [
+    "services/sds/server.js",
+    "deploy/compose/docker-compose.yml",
+    "scripts/cp3/sds-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "envoy.service.secret.v3.SecretDiscoveryService/StreamSecrets",
+    "GET /state"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/sds-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/h2-authority-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway config",
+    "npm run dev:clean -- --project hexshield-cp3",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:h2-authority-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke",
+    "npm run tracker:sync",
+    "npm run tracker:validate",
+    "npm test",
+    "npm run build",
+    "npm run ga-readiness",
+    "old DNS product-name scan",
+    "git diff --check",
+    "npm run dev:clean -- --project hexshield-cp3",
+    "docker ps --format '{{.Names}}' | rg '^hexshield-' || true",
+    "test ! -e /private/tmp/hexshield-cp3-root-ca.crt && test ! -e /tmp/hexshield-cp3-root-ca.crt"
+  ],
+  "developer_test_results": [
+    "PASS: node --test test/cp3-gateway.test.js returned 23 pass, 0 fail",
+    "PASS: lint, format, secret scan, and Compose pki/gateway config validation passed before Docker runtime verification",
+    "PASS: CP2 compose smoke passed and runtime certificate preparation issued backend-server, gateway-client, xDS-server, SDS-server, and gateway-server-v2 artifacts without printing key material",
+    "PASS: npm run cp3:sds-smoke returned ok=true with expected_client_identity gateway-a.hexshield.test, authenticated_requests 2, last_authenticated_identity gateway-a.hexshield.test, trust_bundle_authenticated_requests 2, trust_bundle_last_authenticated_identity gateway-a.hexshield.test, gateway certificate ACK gateway-a-sds-v1, and trust-bundle ACK gateway-a-trust-v1",
+    "PASS: npm run cp3:compose-smoke returned ok=true and preserved exact HTTP/1 Host, SNI, xDS authenticated state, backend mTLS, identity-header sanitization, and direct-backend blocking",
+    "PASS: npm run cp3:h2-authority-smoke returned ok=true and preserved exact HTTP/2 authority behavior",
+    "PASS: npm run cp3:qa-public-interface-smoke returned ok=true and included authenticated SDS state while preserving admin, non-root key custody, exact gateway identity, HTTP/2 authority, xDS, SDS rotation/NACK, manual DNS, probe activation, and outage continuity checks",
+    "PASS: tracker sync and tracker validation passed with 112 rows",
+    "PASS: full npm test returned 216 pass, 0 fail",
+    "PASS: npm run build, npm run ga-readiness, old DNS product-name scan, git diff whitespace check, project-scoped cleanup, Docker cleanup check, and temporary root CA absence check passed"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "black_box_qa_results": [
+    "PASS: developer-run SDS smoke observed authenticated SDS requests from gateway-a.hexshield.test for both the gateway certificate and backend trust-bundle secrets",
+    "PASS: developer-run aggregate CP3 handoff harness included authenticated SDS state and still reported qa_full_claimed false",
+    "QA_PENDING: this is developer-run runtime evidence, not independent QA/UAT signoff"
+  ],
+  "negative_test_results": [
+    "PASS: focused unit test rejects missing SDS authenticated identity with sds_node_authentication_required",
+    "PASS: focused unit test rejects wrong SDS authenticated identity",
+    "PASS: existing wrong Host, HTTP/2 wrong authority, raw-IP Host/authority, malicious suffix Host/authority, wrong SNI, missing SNI, invalid SDS NACK, and direct backend blocking checks still passed"
+  ],
+  "security_test_results": [
+    "SDS now requires both node ID gateway-a and mTLS peer DNS identity gateway-a.hexshield.test before serving configured node-scoped secrets",
+    "SDS state exposes only safe expected identity, request counters, authenticated request counters, last authenticated identity, versions, and ACK/NACK metadata",
+    "SDS still uses mTLS with SDS server identity sds.hexshield.test and does not expose certificate bytes, private keys, or DNS-01 values",
+    "Backend mTLS, SDS trust-bundle delivery, HTTP/2 authority enforcement, non-root key custody, and outage continuity remain passing",
+    "No raw DNS-01 TXT value, token, Authorization header, password, private key, direct PowerDNS, HexDNS PostgreSQL, or zone-file access was added"
+  ],
+  "failure_test_results": [
+    "PASS: missing and wrong SDS authenticated identities are denied before secret serving in focused tests",
+    "PASS: aggregate CP3 outage continuity still passed after SDS node authentication was added"
+  ],
+  "regression_result": "Focused CP3 tests, lint, format, secret scan, Compose config validation, Docker SDS authenticated identity smoke, gateway compose smoke, HTTP/2 authority smoke, aggregate public-interface handoff harness, tracker sync/validation, full npm test with 216 pass and 0 fail, build, GA readiness, old DNS product-name scan, git diff whitespace check, project-scoped cleanup, Docker cleanup check, and temporary root CA absence check passed.",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "docs/architecture/HEXSHIELD_PRODUCT_CONTEXT.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This verifies SDS client identity authentication for the single Docker reference gateway and SDS server only",
+    "Backend SPIFFE URI SAN runtime validation is not claimed because current ACME DNS-01 runtime issuance creates DNS-only certificates; SPIFFE/SPIRE or a reviewed URI-SAN issuance path is required before claiming SPIFFE validation",
+    "Independent QA/UAT remains required before QA_FULL can be claimed",
+    "Production multi-gateway, HA, SPIFFE/SPIRE, and broader secret-scope matrices remain later work"
+  ],
+  "blockers": [
+    "Independent black-box QA signoff remains pending",
+    "Live HexDNS proof remains pending",
+    "Automated HexDNS application-record contract remains pending",
+    "Backend SPIFFE URI SAN runtime validation remains pending a safe SPIFFE/SPIRE or URI-SAN issuance path",
+    "Final production HSM/secret-store custody approval remains open where required by site policy"
+  ],
+  "skipped_tests": [
+    "Independent QA/UAT",
+    "Multi-gateway SDS identity matrix",
+    "SPIFFE/SPIRE SDS identity integration",
+    "Backend URI SAN/SPIFFE runtime certificate issuance and validation"
+  ],
+  "commit_shas": [
+    "ddc59d8c46961ef97b84f61edbb5aed0e2a8d48e"
+  ],
+  "verified_at": "2026-07-23T18:14:46Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

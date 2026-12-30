@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-034",
+  "slice_id": "HXV1-M2",
+  "feature": "Audit event tamper-evident checkpoint verification",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T20:16:57Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "9c274ebf92b176a373284b4bf4177f807830ea46",
+  "implemented": [
+    "Added a redacted audit event checkpoint module that normalizes audit_events and bff_session_events exports into an order-sensitive chain digest.",
+    "Added bounded export-size enforcement with a default maximum of 5000 audit export events.",
+    "Extended hexshield audit with --audit-events-file, --audit-checkpoint-file, and --audit-max-events inputs.",
+    "Added audit evidence findings for missing checkpoint reference, verified checkpoint match, checkpoint mismatch, invalid export order, and oversized exports.",
+    "Kept checkpoint output limited to counts, timestamps, source counts, previous digest, chain digest, and export digest without raw event details.",
+    "Added focused regressions for unchanged export verification, mutation detection, truncation detection, reorder detection, bound enforcement, CLI success, and CLI mismatch failure."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/audit/checkpoint.js && node --check internal/audit/audit.js && node --check internal/app/audit-cli.js && node --check scripts/secret-scan.js && node --check test/audit.test.js && node --check test/cli.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/audit.test.js test/cli.test.js",
+      "result": "passed",
+      "pass": 23,
+      "fail": 0
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Mutating an exported audit row changes the chain digest and fails checkpoint verification.",
+    "Truncating exported audit rows changes the event count and fails checkpoint verification.",
+    "Reordering exported audit rows fails before checkpoint verification with audit_export_order_invalid.",
+    "Oversized audit exports fail closed with audit_export_event_limit_exceeded.",
+    "Audit checkpoint output does not include raw event details from audit_events or bff_session_events.",
+    "The CLI mismatch path exits non-zero while emitting only sanitized checkpoint findings.",
+    "No private key, token, Authorization header, raw DNS-01 value, live HexDNS, QA_FULL, UAT, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Independent retest of original HS-SEC-0006 loss and mutation paths",
+    "Human QA/UAT",
+    "Production DBA rollout evidence for role contracts and triggers",
+    "Runtime database audit export workflow and authorized export controls",
+    "Bounded retention/export/alert behavior",
+    "Comprehensive login-failure and security-event coverage beyond session persistence failure",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "internal/audit/checkpoint.js",
+    "internal/audit/audit.js",
+    "internal/app/audit-cli.js",
+    "scripts/secret-scan.js",
+    "test/audit.test.js",
+    "evidence/features/HXV1-M2-034.json",
+    "evidence/security/findings/HS-SEC-0006.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

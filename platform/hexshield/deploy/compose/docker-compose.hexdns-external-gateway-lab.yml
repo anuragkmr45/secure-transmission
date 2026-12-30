@@ -1,0 +1,54 @@
+# Optional lab overlay for an external HexDNS Manager/API and authoritative DNS
+# endpoint reachable from Docker by LAN IP or host route. Unlike
+# docker-compose.hexdns-live-lab.yml, this overlay does not require an external
+# Docker material volume or network; pair it with a host-secret overlay for the
+# scoped HexDNS tokens.
+
+services:
+  # External-application labs route to LAN backends such as HexDNS. Keep the
+  # built-in reference backend out of this operator path so gateway startup does
+  # not depend on a demo backend that is not part of the registered app set.
+  hexshield-test-backend:
+    profiles: !override ["reference-backend"]
+
+  hexshield-xds:
+    depends_on: !override
+      hexshield-db:
+        condition: service_healthy
+      hexshield-pki-init:
+        condition: service_completed_successfully
+
+  hexshield-sds:
+    depends_on: !override
+      hexshield-db:
+        condition: service_healthy
+      hexshield-pki-init:
+        condition: service_completed_successfully
+
+  envoy-gateway-a:
+    depends_on: !override
+      hexshield-sds:
+        condition: service_healthy
+      hexshield-xds:
+        condition: service_healthy
+
+  hexshield-worker:
+    environment:
+      HEXSHIELD_CP2_ISSUANCE_ENABLED: ${HEXSHIELD_CP2_ISSUANCE_ENABLED:-true}
+      HEXSHIELD_CP5_RENEWALS_ENABLED: ${HEXSHIELD_CP5_RENEWALS_ENABLED:-true}
+      HEXSHIELD_CP5_RENEWAL_SDS_DEPLOYMENT_ENABLED: ${HEXSHIELD_CP5_RENEWAL_SDS_DEPLOYMENT_ENABLED:-true}
+      HEXSHIELD_GATEWAY_RUNTIME_DELIVERY_ENABLED: "true"
+      HEXSHIELD_GATEWAY_RUNTIME_CA: /var/lib/hexshield/pki/trust/root_ca.crt
+      HEXSHIELD_GATEWAY_RUNTIME_CLIENT_CERT: /var/lib/hexshield/pki/live/control-plane.hexshield.test/control-plane-client.crt
+      HEXSHIELD_GATEWAY_RUNTIME_CLIENT_KEY: /var/lib/hexshield/pki/live/control-plane.hexshield.test/control-plane-client.key
+      HEXSHIELD_XDS_GATEWAY_DEPLOYMENT_URL: https://hexshield-xds:8083/gateway-deployment
+      HEXSHIELD_XDS_GATEWAY_SERVERNAME: xds.hexshield.test
+      HEXSHIELD_SDS_GATEWAY_DEPLOYMENT_URL: https://hexshield-sds:8087/gateway-deployment
+      HEXSHIELD_SDS_GATEWAY_SERVERNAME: sds.hexshield.test
+      HEXSHIELD_PROBE_RUN_ENABLED: ${HEXSHIELD_PROBE_RUN_ENABLED:-true}
+      HEXSHIELD_PROBE_RUN_ALLOW_HTTP: "true"
+      HEXSHIELD_PROBE_RUN_URL: http://hexshield-probe:8084/run-once
+
+  hexshield-step-ca:
+    dns: !override
+      - ${HEXSHIELD_HEXDNS_AUTHORITATIVE_DNS:?set HEXSHIELD_HEXDNS_AUTHORITATIVE_DNS}

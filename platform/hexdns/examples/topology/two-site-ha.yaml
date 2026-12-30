@@ -1,0 +1,48 @@
+product: HexDNS Airgap
+topology: two-site-ha
+production: true
+secretsEncryption: file-key
+sites:
+  - code: DC1
+    production: true
+  - code: DC2
+    production: true
+nodes:
+  - hostname: manager-dc1
+    site: DC1
+    roles: [manager]
+  - hostname: pdns-primary-dc1
+    site: DC1
+    roles: [auth-primary, hidden-primary]
+    clientFacing: false
+  - hostname: pdns-secondary-dc2
+    site: DC2
+    roles: [auth-secondary]
+  - hostname: unbound-dc1-a
+    site: DC1
+    roles: [resolver]
+  - hostname: unbound-dc2-a
+    site: DC2
+    roles: [resolver]
+  - hostname: dnsdist-dc1-a
+    site: DC1
+    roles: [edge, dnsdist]
+  - hostname: dnsdist-dc2-a
+    site: DC2
+    roles: [edge, dnsdist]
+transfer:
+  zone: corp.internal.
+  mode: axfr
+  ixfrStatus: not-proven-documented
+  tsig:
+    name: corp-transfer
+    algorithm: hmac-sha256
+    custody: file-key
+replicationSLO:
+  warningSeconds: 300
+  criticalSeconds: 900
+ports:
+  siteAEdge: 1153
+  siteBEdge: 1253
+  siteAResolver: 1154
+  siteBResolver: 1254

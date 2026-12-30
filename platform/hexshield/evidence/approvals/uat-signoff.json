@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_uat_signoff",
+  "status": "PENDING_HUMAN_APPROVAL",
+  "uat_approved": false,
+  "production_ready_claimed": false,
+  "release_commit": "PENDING_HUMAN_APPROVAL",
+  "package_version": "0.17.2-s17c",
+  "tested_environment": "PENDING_HUMAN_APPROVAL",
+  "tested_image_digests": [],
+  "evidence_bundle_reference": "PENDING_HUMAN_APPROVAL",
+  "reviewers": {
+    "product_owner": "PENDING_HUMAN_APPROVAL",
+    "operations_owner": "PENDING_HUMAN_APPROVAL",
+    "security_owner": "PENDING_HUMAN_APPROVAL",
+    "accessibility_reviewer": "PENDING_HUMAN_APPROVAL",
+    "release_owner": "PENDING_HUMAN_APPROVAL"
+  },
+  "decisions": {
+    "product_owner": "PENDING_HUMAN_APPROVAL",
+    "operations_owner": "PENDING_HUMAN_APPROVAL",
+    "security_owner": "PENDING_HUMAN_APPROVAL",
+    "accessibility_reviewer": "PENDING_HUMAN_APPROVAL",
+    "release_owner": "PENDING_HUMAN_APPROVAL"
+  },
+  "approval_date": "PENDING_HUMAN_APPROVAL",
+  "expiry_or_review_date": "PENDING_HUMAN_APPROVAL",
+  "signature_or_approval_reference": "PENDING_HUMAN_APPROVAL",
+  "defects": [],
+  "retests": [],
+  "limitations": [
+    "No authorized human UAT reviewer has approved this release.",
+    "No live HexDNS evidence is supplied by this approval placeholder.",
+    "No production key custody approval is supplied by this approval placeholder.",
+    "No production release-signing approval is supplied by this approval placeholder."
+  ],
+  "required_commands_before_signoff": [
+    "npm run qa:uat:readiness",
+    "npm run qa:human:readiness",
+    "npm run tracker:validate",
+    "npm run cp7:evidence-readiness-smoke"
+  ],
+  "contains_private_key": false,
+  "contains_hsm_pin": false,
+  "contains_token": false,
+  "contains_authorization_header": false,
+  "contains_session_cookie": false,
+  "contains_raw_dns01_value": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false
+}

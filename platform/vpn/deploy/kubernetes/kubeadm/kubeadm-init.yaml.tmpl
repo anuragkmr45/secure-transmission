@@ -1,0 +1,105 @@
+# Replace every site placeholder below, then validate with:
+# kubeadm config validate --config kubeadm-init.yaml
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: CHANGE_ME_CONTROL_PLANE_1_IP
+  bindPort: 6443
+nodeRegistration:
+  name: CHANGE_ME_CONTROL_PLANE_1_NAME
+  criSocket: unix:///run/containerd/containerd.sock
+  imagePullPolicy: Never
+  imagePullSerial: true
+  taints:
+    - key: node-role.kubernetes.io/control-plane
+      effect: NoSchedule
+timeouts:
+  controlPlaneComponentHealthCheck: 4m
+  discovery: 5m
+  kubeletHealthCheck: 4m
+  kubernetesAPICall: 2m
+  tlsBootstrap: 5m
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: secure-transmission
+kubernetesVersion: v1.36.3
+controlPlaneEndpoint: CHANGE_ME_API_LB_FQDN:6443
+imageRepository: CHANGE_ME_OFFLINE_REGISTRY/kubernetes
+encryptionAlgorithm: ECDSA-P256
+certificateValidityPeriod: 8760h
+caCertificateValidityPeriod: 87600h
+networking:
+  dnsDomain: cluster.local
+  podSubnet: CHANGE_ME_POD_CIDR
+  serviceSubnet: CHANGE_ME_SERVICE_CIDR
+apiServer:
+  certSANs:
+    - CHANGE_ME_API_LB_FQDN
+    - CHANGE_ME_API_LB_IP
+  extraArgs:
+    - name: anonymous-auth
+      value: "false"
+    - name: authorization-mode
+      value: Node,RBAC
+    - name: enable-admission-plugins
+      value: NodeRestriction
+    - name: audit-policy-file
+      value: /etc/kubernetes/audit-policy.yaml
+    - name: audit-log-path
+      value: /var/log/kubernetes/audit/audit.log
+    - name: audit-log-maxage
+      value: "30"
+    - name: audit-log-maxbackup
+      value: "10"
+    - name: audit-log-maxsize
+      value: "100"
+  extraVolumes:
+    - name: audit-policy
+      hostPath: /etc/kubernetes/audit-policy.yaml
+      mountPath: /etc/kubernetes/audit-policy.yaml
+      readOnly: true
+      pathType: File
+    - name: audit-log
+      hostPath: /var/log/kubernetes/audit
+      mountPath: /var/log/kubernetes/audit
+      readOnly: false
+      pathType: DirectoryOrCreate
+controllerManager:
+  extraArgs:
+    - name: bind-address
+      value: 127.0.0.1
+scheduler:
+  extraArgs:
+    - name: bind-address
+      value: 127.0.0.1
+etcd:
+  local:
+    dataDir: /var/lib/etcd
+    extraArgs:
+      - name: listen-metrics-urls
+        value: http://127.0.0.1:2381
+dns:
+  disabled: false
+proxy:
+  disabled: false
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+authentication:
+  anonymous:
+    enabled: false
+  webhook:
+    enabled: true
+authorization:
+  mode: Webhook
+cgroupDriver: systemd
+failSwapOn: true
+protectKernelDefaults: true
+readOnlyPort: 0
+rotateCertificates: true
+seccompDefault: true
+serverTLSBootstrap: true
+shutdownGracePeriod: 30s
+shutdownGracePeriodCriticalPods: 10s
+streamingConnectionIdleTimeout: 5m

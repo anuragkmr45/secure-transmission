@@ -1,0 +1,7 @@
+info:
+  name: api-token-report
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

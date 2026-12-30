@@ -1,0 +1,85 @@
+{
+  "row_id": "CP3-004",
+  "phase": "CP3",
+  "feature": "Independent probe and activation timeline",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-23T20:12:45+05:30",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "commit_shas": [
+    "2b06e3dddec5bf760bde5c0ef774192a3e888cf0",
+    "2de69c70d0d9d6fb2b3b468718f54469ea0ead69"
+  ],
+  "implemented_paths": [
+    "migrations/003_application_activation.sql",
+    "internal/control-plane/activation.js",
+    "internal/control-plane/application-registry.js",
+    "services/api/server.js",
+    "services/probe/server.js",
+    "scripts/cp3/probe-smoke.mjs",
+    "deploy/compose/docker-compose.yml",
+    "test/control-plane.test.js"
+  ],
+  "runtime_commands": [
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway config",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "npm run cp3:xds-smoke",
+    "npm run cp3:probe-smoke"
+  ],
+  "runtime_results": {
+    "compose_config": "passed",
+    "cp2_compose_smoke": "passed with one issued gateway certificate, no pending outbox, and zero fixture TXT records after cleanup",
+    "backend_mtls_preparation": "passed with backend-server and gateway-client certificate artifacts created through Docker step-ca",
+    "gateway_smoke": "passed with exact SNI/Host, backend mTLS authorization, dynamic xDS version gateway-a-v1, identity-header sanitization, hostname negative checks, and direct backend block",
+    "xds_smoke": "passed",
+    "probe_smoke": {
+      "ok": true,
+      "probe_status": 202,
+      "probe_result": "PASS",
+      "activation_status": "ACTIVE",
+      "application_status": "ACTIVE",
+      "timeline_events": 2,
+      "dashboard_status": 200,
+      "dashboard_activation_visible": true
+    },
+    "regression_result": "PASS on 2026-07-23; npm test reported 185 pass, 1 expected sandbox skip, 0 fail; npm run lint, npm run fmt, npm run build, npm run secret-scan, npm run ga-readiness, npm run tracker:validate, and git diff --check passed"
+  },
+  "activation_gate": {
+    "required_probe_result": "PASS",
+    "required_status_code": 200,
+    "required_application_domain": "app.hexshield.test",
+    "required_backend_service": "hexshield-test-backend",
+    "required_backend_client_subject": "gateway-a.hexshield.test",
+    "required_checks": [
+      "tls_ok",
+      "exact_sni_authority_ok",
+      "backend_mtls_authorized",
+      "identity_headers_sanitized"
+    ]
+  },
+  "security_notes": [
+    "Probe evidence stores only safe booleans, status labels, domains, generation numbers, and non-secret backend identity metadata.",
+    "No raw DNS-01 TXT values, tokens, Authorization headers, passwords, private keys, or ACME proof values are logged or written to evidence.",
+    "The application is not marked ACTIVE unless the independent probe reaches Envoy over TLS, verifies exact Host/SNI behavior, observes backend mTLS authorization, and confirms identity-header sanitization.",
+    "The probe uses the Docker step-ca trust bundle and does not disable TLS verification."
+  ],
+  "limitations": [
+    "CP3 overall is still DEV_PARTIAL because remote gRPC SDS, SDS ACK/NACK retention, last-known-good secret behavior, zero-downtime rotation, and control-plane outage continuity are not implemented.",
+    "The probe is a Docker development verification service for the reference application path, not a production HA monitoring system.",
+    "Live HexDNS DNS-01 black-box proof remains BLOCKED_EXTERNAL; this evidence used the Docker HexDNS DNS-01 fixture."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

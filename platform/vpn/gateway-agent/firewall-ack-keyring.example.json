@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "keys": [
+    {
+      "keyId": "vpn-gw-01-firewall-ack-2026-a",
+      "algorithm": "Ed25519",
+      "notBefore": "2026-07-01T00:00:00.000Z",
+      "notAfter": "2027-07-01T00:00:00.000Z",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nREPLACE_WITH_THE_GATEWAY_LOCAL_FIREWALL_ACK_ED25519_PUBLIC_KEY\n-----END PUBLIC KEY-----\n"
+    }
+  ]
+}

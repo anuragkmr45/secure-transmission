@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-048",
+  "slice_id": "HXV1-M2",
+  "feature": "Secure Transmission signed application provider integration",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "TECHNICALLY_COMPLETE_WITH_EXTERNAL_GATES",
+  "verified_at": "2026-08-09T12:00:00+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "eb17ba74ac0428bc857f2df1ff91e2fbe54fc522",
+  "implemented": [
+    "Added a dedicated Secure Transmission HTTPS/mTLS provider service with exact scoped bearer and client-certificate reader binding.",
+    "Added migration 021 for durable positive source generation, coherent application/route/certificate/backend projection, signer metadata, reader bindings, and retained tombstones.",
+    "Added closed V1 and V2 snapshot schemas, purpose-separated Ed25519 signing, deterministic canonical ordering, current/next keys, strict no-secret projection, and typed errors.",
+    "Projected protected VIP, listener, exact Host/SNI route, backend TLS/mTLS identity and health, certificate state, xDS/SDS ACK/NACK/LKG state, activation probe state, suspension, retirement, and tombstones.",
+    "Integrated explicit HexDNS application-record removal/tombstone observation and runtime removal ACK before HexShield retirement without broad DNS CRUD fallback.",
+    "Added generation-floor backup/restore and forward-reconciliation checks.",
+    "Added three-replica Kubernetes deployment, PDB minimum two, anti-affinity/topology spread, restricted security contexts, scoped service account/network policy, dedicated service, and purpose DB role.",
+    "Kept V2 disabled pending security approval and recorded the V1 1 MiB capacity blocker at 1,000 or more representative applications."
+  ],
+  "tests": [
+    {
+      "command": "npm test",
+      "result": "passed",
+      "pass": 907,
+      "fail": 0,
+      "skipped": 2
+    },
+    {
+      "command": "node --test test/secure-transmission-snapshot.test.js test/secure-transmission-deployment.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "HEXSHIELD_RESTORE_TEST_DATABASE_URL=<disposable-postgres> node --test test/restore-reconciliation.test.js",
+      "result": "passed",
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "HEXSHIELD_WORKER_TEST_DATABASE_URL=<disposable-postgres> node --test test/worker-control-plane.test.js",
+      "result": "passed",
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npm run build && npm run fmt && npm run secret-scan && git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "kubectl kustomize deploy/kubernetes/secure-transmission-provider",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Provider authentication requires mTLS and a purpose-scoped bearer reader; wrong bearer, wrong certificate binding, redirects, unsupported media, stale generation, malformed JSON, and oversized output fail closed.",
+    "Snapshot signing uses purpose-separated Ed25519 current/next public-key trust and exposes no private signing material.",
+    "Projection and evidence contain no raw private key, token, Authorization header, password, seed, entropy, PFX/PKCS12, or DNS-01 TXT value.",
+    "Retirement requires explicit DNS absence/tombstone plus runtime removal ACK; accepted intent, omission, or lower generation cannot retire or resurrect an application.",
+    "No direct HexDNS database, PowerDNS, zone-file, generic DNS CRUD, proxy-admin, or Secure Transmission push-ingress bypass is introduced.",
+    "The evidence does not claim live HexDNS, QA_FULL, human approval, target-site no-bypass, production HA, production custody, or production readiness."
+  ],
+  "external_gates": [
+    "non_empty_normative_acceptance_matrix",
+    "versioned_snapshot_capacity_decision",
+    "live_hexdns_and_secure_transmission_compatibility",
+    "production_pki_hsm_and_reader_custody",
+    "production_ha_pitr_and_no_bypass",
+    "independent_qa",
+    "human_uat",
+    "product_security_sre_operations_and_release_approval"
+  ],
+  "evidence_files": [
+    "docs/integrations/secure-transmission/PROVIDER_INTEGRATION.md",
+    "internal/integrations/secure-transmission/snapshot.js",
+    "internal/integrations/secure-transmission/signing.js",
+    "internal/integrations/secure-transmission/auth.js",
+    "services/secure-transmission-provider/server.js",
+    "migrations/021_secure_transmission_snapshot_projection.sql",
+    "schemas/secure-transmission-hexshield-snapshot.v1.schema.json",
+    "schemas/secure-transmission-hexshield-snapshot.v2.schema.json",
+    "deploy/kubernetes/secure-transmission-provider",
+    "test/secure-transmission-snapshot.test.js",
+    "test/secure-transmission-deployment.test.js",
+    "test/restore-reconciliation.test.js",
+    "test/worker-control-plane.test.js"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "private_key_retained": false,
+    "acceptance_row_pass_invented": false
+  }
+}

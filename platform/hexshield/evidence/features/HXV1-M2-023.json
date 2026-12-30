@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-023",
+  "slice_id": "HXV1-M2",
+  "feature": "Configurable loopback Compose port contract",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_NOT_RUNTIME_TESTED",
+  "verified_at": "2026-08-05T21:58:37+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "09d3552800c908b846d7f622bffb55102b968bdc",
+  "implemented": [
+    "Parameterizes every reference Docker Compose host-published port with a loopback-bound environment variable and a backwards-compatible default.",
+    "Adds `npm run qa:compose-ports` to render the all-profile Compose model with default ports and alternate project-scoped ports, then verify every published port remains `127.0.0.1`.",
+    "Propagates CP6 smoke API and database port selections into the Compose environment so smoke clients and rendered publications use the same values.",
+    "Updates CP3 and CP6 static tests to validate the new configurable port contract instead of hard-coded host-port literals."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/qa/compose-port-contract.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "npm run qa:compose-ports",
+      "result": "passed",
+      "evidence": "Returned COMPOSE_PORT_CONTRACT_PASSED; default and alternate all-profile Compose renderings checked 11 services and kept all host publications loopback-only."
+    },
+    {
+      "command": "node --test test/compose-port-contract.test.js test/cp3-gateway.test.js test/cp6-observability.test.js test/cp6-operations.test.js",
+      "result": "passed",
+      "pass": 51,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "passed",
+      "evidence": "Docker Compose hardening render found no non-loopback port publications."
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Default ports remain compatible with existing documented local workflows.",
+    "Alternate published ports render through explicit environment variables instead of a temporary override file.",
+    "All published ports remain bound to `127.0.0.1`; no service is newly host-networked or broadly published.",
+    "The QA gate renders Compose only; it does not start Docker services, pull images, contact external registries, mutate live HexDNS, or claim production readiness."
+  ],
+  "defects_found_and_fixed": [
+    "Confirmed fixed host-port collision can now be avoided by setting project-scoped port environment variables before rendering or starting the reference Compose stack."
+  ],
+  "closure_remaining": [
+    "full project-scoped runtime retest on alternate ports",
+    "independent retest",
+    "QA/UAT",
+    "production approval"
+  ],
+  "runtime_not_run_reason": "The full all-profile alternate-port runtime retest was not run in this slice because the pinned Prometheus, Alertmanager, Grafana, and OpenTelemetry Collector images were not present locally and implicit image pulls are not permitted in this air-gapped/local-evidence path.",
+  "evidence_files": [
+    "deploy/compose/docker-compose.yml",
+    "scripts/qa/compose-port-contract.mjs",
+    "test/compose-port-contract.test.js",
+    "scripts/cp6/backup-restore-smoke.mjs",
+    "scripts/cp6/prometheus-runtime-smoke.mjs",
+    "scripts/cp6/grafana-alerts-smoke.mjs",
+    "scripts/cp6/alert-delivery-smoke.mjs",
+    "scripts/cp6/otel-runtime-smoke.mjs",
+    "scripts/cp6/telemetry-export-smoke.mjs",
+    "scripts/cp6/ha-runtime-smoke.mjs",
+    "scripts/cp3/admin-smoke.mjs",
+    "evidence/security/findings/HS-SEC-0020.json"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

@@ -1,0 +1,417 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_m2_compose_network_runtime_reachability",
+  "row_id": "HXV1-M2-028",
+  "finding_id": "HS-SEC-0019",
+  "ok": true,
+  "classification": "COMPOSE_NETWORK_RUNTIME_REACHABILITY_PASSED",
+  "started_at": "2026-08-05T19:16:46.557Z",
+  "compose": {
+    "project": "hexshield-m2-network-runtime",
+    "compose_file": "deploy/compose/docker-compose.yml",
+    "pull_policy": "never",
+    "profiles_started": [
+      "pki",
+      "gateway"
+    ],
+    "observability_profile_started": false
+  },
+  "ports": {
+    "api": 38080,
+    "gateway": 39443,
+    "direct_backend_probe": 38082,
+    "xds_state": 38083
+  },
+  "safety": {
+    "started_docker_services": true,
+    "stopped_project_scoped_services": true,
+    "contacted_external_services": false,
+    "implicit_image_pulls_allowed": false,
+    "contains_runtime_envoy_evidence": true,
+    "contains_runtime_network_denial_evidence": true,
+    "contains_live_hexdns_evidence": false,
+    "contains_human_qa_signoff": false,
+    "contains_production_approval": false,
+    "raw_private_key_material_recorded": false,
+    "raw_dns01_value_recorded": false
+  },
+  "cp2_issuance": {
+    "ok": true,
+    "ready_status": 200,
+    "registered_status": 201,
+    "requested_status": 202,
+    "replayed_same_request": true,
+    "invalid_profile_status": 400,
+    "certificate_status": "ISSUED",
+    "issuer": "O=HexShield Development CA\nCN=HexShield Development CA Intermediate CA",
+    "serial_present": true,
+    "fingerprint_present": true,
+    "fixture_records_after_cleanup": 0
+  },
+  "cp3_gateway": {
+    "ok": true,
+    "accepted_status": 200,
+    "backend_service": "hexshield-test-backend",
+    "accepted_host": "app.hexshield.test",
+    "backend_mtls_authorized": true,
+    "backend_client_subject": "gateway-a.hexshield.test",
+    "xds_dynamic_served": true,
+    "xds_authenticated": true,
+    "identity_headers_sanitized": true,
+    "wrong_host_status": 404,
+    "raw_ip_host_status": 404,
+    "suffix_host_status": 404,
+    "wrong_sni_rejected": true,
+    "missing_sni_rejected": true,
+    "direct_backend_blocked": true
+  },
+  "envoy_backend_runtime": {
+    "ok": true,
+    "status_code": 200,
+    "backend_service": "hexshield-test-backend",
+    "backend_mtls_authorized": true,
+    "backend_client_subject": "gateway-a.hexshield.test",
+    "identity_headers_sanitized": true
+  },
+  "tcp_reachability_matrix": [
+    {
+      "id": "api_to_db",
+      "source": "hexshield-api",
+      "target": "hexshield-db",
+      "port": 5432,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 174,
+      "observed_error_code": null
+    },
+    {
+      "id": "worker_to_db",
+      "source": "hexshield-worker",
+      "target": "hexshield-db",
+      "port": 5432,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 158,
+      "observed_error_code": null
+    },
+    {
+      "id": "worker_to_step_ca",
+      "source": "hexshield-worker",
+      "target": "hexshield-step-ca",
+      "port": 9000,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 140,
+      "observed_error_code": null
+    },
+    {
+      "id": "worker_to_hexdns_fixture",
+      "source": "hexshield-worker",
+      "target": "hexshield-hexdns-fixture",
+      "port": 8081,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 157,
+      "observed_error_code": null
+    },
+    {
+      "id": "xds_to_db",
+      "source": "hexshield-xds",
+      "target": "hexshield-db",
+      "port": 5432,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 187,
+      "observed_error_code": null
+    },
+    {
+      "id": "sds_to_db",
+      "source": "hexshield-sds",
+      "target": "hexshield-db",
+      "port": 5432,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 151,
+      "observed_error_code": null
+    },
+    {
+      "id": "probe_to_api",
+      "source": "hexshield-probe",
+      "target": "hexshield-api",
+      "port": 8080,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 145,
+      "observed_error_code": null
+    },
+    {
+      "id": "probe_to_gateway",
+      "source": "hexshield-probe",
+      "target": "envoy-gateway-a",
+      "port": 9443,
+      "expect": "ALLOW",
+      "ok": true,
+      "connected": true,
+      "duration_ms": 152,
+      "observed_error_code": null
+    },
+    {
+      "id": "api_to_backend",
+      "source": "hexshield-api",
+      "target": "hexshield-test-backend",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 155,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "api_to_backend_ip",
+      "source": "hexshield-api",
+      "target": "172.31.1.82",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 1656,
+      "observed_error_code": "TIMEOUT"
+    },
+    {
+      "id": "worker_to_backend",
+      "source": "hexshield-worker",
+      "target": "hexshield-test-backend",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 179,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "worker_to_backend_ip",
+      "source": "hexshield-worker",
+      "target": "172.31.1.82",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 1661,
+      "observed_error_code": "TIMEOUT"
+    },
+    {
+      "id": "probe_to_backend",
+      "source": "hexshield-probe",
+      "target": "hexshield-test-backend",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 184,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "probe_to_backend_ip",
+      "source": "hexshield-probe",
+      "target": "172.31.1.82",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 1669,
+      "observed_error_code": "TIMEOUT"
+    },
+    {
+      "id": "xds_to_backend",
+      "source": "hexshield-xds",
+      "target": "hexshield-test-backend",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 170,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "xds_to_backend_ip",
+      "source": "hexshield-xds",
+      "target": "172.31.1.82",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 1635,
+      "observed_error_code": "TIMEOUT"
+    },
+    {
+      "id": "sds_to_backend",
+      "source": "hexshield-sds",
+      "target": "hexshield-test-backend",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 157,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "sds_to_backend_ip",
+      "source": "hexshield-sds",
+      "target": "172.31.1.82",
+      "port": 8082,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 1657,
+      "observed_error_code": "TIMEOUT"
+    },
+    {
+      "id": "backend_to_db",
+      "source": "hexshield-test-backend",
+      "target": "hexshield-db",
+      "port": 5432,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 169,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "backend_to_api",
+      "source": "hexshield-test-backend",
+      "target": "hexshield-api",
+      "port": 8080,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 145,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "backend_to_hexdns_fixture",
+      "source": "hexshield-test-backend",
+      "target": "hexshield-hexdns-fixture",
+      "port": 8081,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 141,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "backend_to_step_ca",
+      "source": "hexshield-test-backend",
+      "target": "hexshield-step-ca",
+      "port": 9000,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 135,
+      "observed_error_code": "ENOTFOUND"
+    },
+    {
+      "id": "probe_to_db",
+      "source": "hexshield-probe",
+      "target": "hexshield-db",
+      "port": 5432,
+      "expect": "DENY",
+      "ok": true,
+      "connected": false,
+      "duration_ms": 139,
+      "observed_error_code": "ENOTFOUND"
+    }
+  ],
+  "steps": [
+    {
+      "id": "prepare_dev_pki_secret",
+      "ok": true,
+      "duration_ms": 44
+    },
+    {
+      "id": "prepare_dev_probe_secret",
+      "ok": true,
+      "duration_ms": 43
+    },
+    {
+      "id": "initial_project_cleanup",
+      "ok": true,
+      "duration_ms": 1160
+    },
+    {
+      "id": "start_pki_stack_no_pull",
+      "ok": true,
+      "duration_ms": 6178
+    },
+    {
+      "id": "wait_for_api_ready",
+      "ok": true,
+      "duration_ms": 1048
+    },
+    {
+      "id": "cp2_public_issuance_smoke",
+      "ok": true,
+      "duration_ms": 2157
+    },
+    {
+      "id": "prepare_backend_mtls_material",
+      "ok": true,
+      "duration_ms": 1435
+    },
+    {
+      "id": "start_gateway_core_no_pull",
+      "ok": true,
+      "duration_ms": 12400
+    },
+    {
+      "id": "export_public_root_ca",
+      "ok": true,
+      "duration_ms": 77
+    },
+    {
+      "id": "export_control_plane_client_certificate",
+      "ok": true,
+      "duration_ms": 142
+    },
+    {
+      "id": "wait_for_gateway_ready",
+      "ok": true,
+      "duration_ms": 31
+    },
+    {
+      "id": "cp3_public_gateway_smoke",
+      "ok": true,
+      "duration_ms": 101
+    },
+    {
+      "id": "start_probe_no_pull",
+      "ok": true,
+      "duration_ms": 365
+    },
+    {
+      "id": "wait_for_probe_ready",
+      "ok": true,
+      "duration_ms": 1014
+    }
+  ],
+  "limitations": [
+    "This is local Docker runtime developer evidence, not independent human QA or UAT.",
+    "The HexDNS path uses the local DNS-01 fixture only; live HexDNS remains a separate external gate.",
+    "The observability profile is not started here because exact pinned observability images remain under a separate blocker.",
+    "Production topology approval remains pending."
+  ],
+  "cleanup": {
+    "ok": true,
+    "project": "hexshield-m2-network-runtime",
+    "command": "docker compose down --remove-orphans -v",
+    "remaining_containers": [],
+    "stderr": " Container hexshield-m2-network-runtime-hexshield-probe-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-worker-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-step-ca-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-step-ca-1 Stopped \n Container hexshield-m2-network-runtime-hexshield-step-ca-1 Removing \n Container hexshield-m2-network-runtime-hexshield-step-ca-1 Removed \n Container hexshield-m2-network-runtime-hexshield-hexdns-fixture-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-worker-1 Stopped \n Container hexshield-m2-network-runtime-hexshield-worker-1 Removing \n Container hexshield-m2-network-runtime-hexshield-worker-1 Removed \n Container hexshield-m2-network-runtime-hexshield-probe-1 Stopped \n Container hexshield-m2-network-runtime-hexshield-probe-1 Removing \n Container hexshield-m2-network-runtime-hexshield-probe-1 Removed \n Container hexshield-m2-network-runtime-hexshield-api-1 Stopping \n Container hexshield-m2-network-runtime-envoy-gateway-a-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-hexdns-fixture-1 Stopped \n Container hexshield-m2-network-runtime-hexshield-hexdns-fixture-1 Removing \n Container hexshield-m2-network-runtime-hexshield-hexdns-fixture-1 Removed \n Container hexshield-m2-network-runtime-envoy-gateway-a-1 Stopped \n Container hexshield-m2-network-runtime-envoy-gateway-a-1 Removing \n Container hexshield-m2-network-runtime-envoy-gateway-a-1 Removed \n Container hexshield-m2-network-runtime-hexshield-xds-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-sds-1 Stopping \n Container hexshield-m2-network-runtime-hexshield-api-1 Stopped \n Container hexshield-m2-network-runtime-hexshield-api-1 Removing \n Container hexshield-m2-network-runtime-hexshield-api-1 Removed \n Container hexshield-m2-network-runtime-hexshield-sds-1 Stopped \n Container hexshield-m2-network-runtime-hexshield-sds-1 Removing \n Container hexshield-m2-network-runtime-hexshield-sds-1 Removed \n Container h"
+  },
+  "finished_at": "2026-08-05T19:17:30.446Z"
+}

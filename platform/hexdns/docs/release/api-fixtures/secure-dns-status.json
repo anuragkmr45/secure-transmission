@@ -1,0 +1,23 @@
+{
+  "data": {
+    "enabled": false,
+    "supportedProtocols": [
+      "dot",
+      "doh"
+    ],
+    "unsupportedProtocols": [
+      "doq"
+    ],
+    "listeners": [],
+    "certificates": [],
+    "lastProbeResults": [],
+    "warnings": [
+      "Secure DNS transports are disabled by default."
+    ]
+  },
+  "meta": {
+    "requestId": "fixture-secure-dns-status",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

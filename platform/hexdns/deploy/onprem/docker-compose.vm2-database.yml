@@ -1,0 +1,56 @@
+# VM 2: Database plane.
+# Runs the Manager PostgreSQL database and the PowerDNS PostgreSQL backend.
+# Bind these ports only to a private VM interface and restrict them by firewall.
+
+name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}-vm2-database
+
+services:
+  manager-db:
+    image: ${HEXDNS_POSTGRES_IMAGE:-registry.internal/library/postgres:16-alpine}
+    environment:
+      POSTGRES_DB: ${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}
+      POSTGRES_USER: ${HEXDNS_MANAGER_DB_USER:-hexdns}
+      POSTGRES_PASSWORD: ${HEXDNS_MANAGER_DB_PASSWORD:-placeholder-manager-db-password}
+    ports:
+      - "${HEXDNS_DATABASE_IP:-10.20.10.20}:${HEXDNS_MANAGER_DB_PORT:-5432}:5432/tcp"
+    volumes:
+      - manager-db-data:/var/lib/postgresql/data
+      - ../lab/postgres/manager-init.sql:/docker-entrypoint-initdb.d/001-manager-init.sql:ro
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HEXDNS_MANAGER_DB_USER:-hexdns} -d ${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  pdns-db:
+    image: ${HEXDNS_POSTGRES_IMAGE:-registry.internal/library/postgres:16-alpine}
+    environment:
+      POSTGRES_DB: ${HEXDNS_PDNS_DB_NAME:-pdns}
+      POSTGRES_USER: ${HEXDNS_PDNS_DB_USER:-pdns}
+      POSTGRES_PASSWORD: ${HEXDNS_PDNS_DB_PASSWORD:-placeholder-pdns-db-password}
+    ports:
+      - "${HEXDNS_DATABASE_IP:-10.20.10.20}:${HEXDNS_PDNS_DB_PORT:-5433}:5432/tcp"
+    volumes:
+      - pdns-db-data:/var/lib/postgresql/data
+      - ../lab/postgres/pdns-init.sql:/docker-entrypoint-initdb.d/001-pdns-init.sql:ro
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HEXDNS_PDNS_DB_USER:-pdns} -d ${HEXDNS_PDNS_DB_NAME:-pdns}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  manager-db-data:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_manager-db-data
+  pdns-db-data:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_pdns-db-data
+
+networks:
+  database:
+    driver: bridge

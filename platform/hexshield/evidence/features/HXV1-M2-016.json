@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-016",
+  "slice_id": "HXV1-M2",
+  "feature": "Node runtime image SBOM rescan and advisory rematch",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-08-05T20:13:21+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "7557d7ee4f8b5966e2eb31c78b327a61a765c690",
+  "implemented": [
+    "Added `npm run qa:node-runtime-image:rescan` as a repeatable HS-SEC-0029 image scanner gate.",
+    "The gate builds `hexshield/node-runtime:0.17.2-s17c`, exports it to an owner-only temporary docker archive, scans the archive with pinned Syft, Trivy, and Grype scanner containers, and deletes raw scanner output plus the image archive.",
+    "The gate fails if Syft still reports npm, npx, yarn, yarnpkg, pnpm, or corepack components, or if Trivy/Grype report scanner matches under package-manager paths.",
+    "The gate retains only sanitized counts, safe hashes, scanner command status, and the explicit finding scope."
+  ],
+  "tests": [
+    {
+      "command": "npm run qa:node-runtime-image:rescan",
+      "result": "passed",
+      "evidence": "Returned NODE_RUNTIME_IMAGE_RESCAN_PASSED for `hexshield/node-runtime:0.17.2-s17c` image `sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17` with archive hash `sha256:b38b34dc976ad53e22de3bd0a48ea87ed7af00e658de312673009b43852f0538`; Syft CycloneDX 1.7 saw 101 components, 14 dependencies, and zero package-manager components; Trivy reported zero vulnerabilities and zero secret candidates; Grype reported eight total matches, one high, and zero package-manager-related matches."
+    },
+    {
+      "command": "node --test test/node-runtime-image-rescan.test.js",
+      "result": "passed",
+      "pass": 4,
+      "fail": 0
+    },
+    {
+      "command": "node --check scripts/qa/node-runtime-image-rescan.mjs",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Raw scanner output was written only inside an owner-only temporary workspace and removed before the gate returned.",
+    "The temporary image archive was removed before the gate returned.",
+    "Syft update checks are disabled and the Syft scan runs with `--network none`; Trivy and Grype run in pinned scanner containers and retain sanitized counts only.",
+    "The advisory rematch is scoped to the HS-SEC-0029 npm/npx/yarn/pnpm/corepack runtime-tooling surface; unrelated base-image matches are not misclassified as this finding.",
+    "No raw secrets, private keys, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, QA_FULL claim, or production-ready claim was added."
+  ],
+  "external_gates": [
+    "independent_qa",
+    "uat",
+    "production_approval"
+  ],
+  "evidence_files": [
+    "scripts/qa/node-runtime-image-rescan.mjs",
+    "test/node-runtime-image-rescan.test.js",
+    "package.json",
+    "evidence/security/findings/HS-SEC-0029.json"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

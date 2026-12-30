@@ -1,0 +1,73 @@
+{
+  "kind": "secure-transmission.windows-client-app-guard-dns-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "commissioningBatch": "CHANGE_ME_BATCH_ID",
+  "finalExecutableInventoryRequired": {
+    "installerMaintainedFinalInventorySigned": true,
+    "serviceTunnelBrowserAndDnsResolverRolesPresent": true,
+    "sha256DigestRecordedForEveryExecutable": true,
+    "authenticodePublisherThumbprintsApprovedForEveryExecutable": true,
+    "runtimeOnDiskDigestRecheckPassed": true,
+    "unsafeInventoryChangeFailsClosedBeforeTunnel": true,
+    "installerManifestMatchesCommissionedInventory": true,
+    "inventoryAndWfpParityReportRetained": true
+  },
+  "wfpAleApplicationGuardRequired": {
+    "aleAuthConnectV4AndV6LayersUsed": true,
+    "nativeApplicationIdResolvedFromExactExecutablePath": true,
+    "nativeApplicationIdBlobFingerprintRecorded": true,
+    "allowRulesRequireApplicationIdAndRemoteEndpoint": true,
+    "allProcessBlockFollowsExactApplicationPermits": true,
+    "managedFilterShapeWeightActionAndConditionCountVerified": true,
+    "protectedDaclReadbackAndRepairEvidenceRetained": true,
+    "policyGenerationRollbackRejected": true
+  },
+  "userScopeAndSessionRequired": {
+    "deviceAnyAuthenticatedModeTested": true,
+    "selectedIdentityModeTested": true,
+    "unauthorizedUserOnAuthorizedDeviceDenied": true,
+    "wtsSessionChangeAndMultiSessionIsolationTested": true,
+    "sidSessionLogonLuidBoundToOidcState": true,
+    "ipcPipeCreatedOnlyForAuthorizedSidSession": true,
+    "adminGrantRevokeAndUserScopeEpochAdvanced": true,
+    "auditAndSiemCorrelationRetained": true
+  },
+  "protectedDnsTransitionRequired": {
+    "bootstrapDnsPermitsLimitedToExactSignedResolverIps": true,
+    "bootstrapDnsPermitsUseOnlyTcpUdpPort53": true,
+    "protectedDnsEnabledOnlyAfterTunnelAndGatewayProof": true,
+    "bootstrapDnsPermitsRemovedAfterProtectedResolverEstablished": true,
+    "protectedResolverIpsComeOnlyFromSignedPolicy": true,
+    "dnsInterfaceAliasMatchesCommissionedConfiguration": true,
+    "partialDnsEnableRollsBackWithoutOpeningBypass": true,
+    "dnsDisableFailureLeavesWfpFailClosed": true
+  },
+  "dnsAbuseNegativeMatrixRequired": {
+    "dnsSpoofingAttemptDeniedOrDetected": true,
+    "dnsExfiltrationToUnapprovedResolversDenied": true,
+    "dohDotDoqAndQuicDeniedUnlessExplicitlyAllowed": true,
+    "resolverFailureFailsClosedOrUsesApprovedFailover": true,
+    "ipv4AndIpv6DnsLeakDenied": true,
+    "routeAndAdapterTamperCannotReachProtectedVipOrBackend": true,
+    "browserAndDnsResolverExecutableSwapDenied": true,
+    "localAdminBypassAttemptsAuditedAndDenied": true
+  },
+  "retainedEvidence": {
+    "signedFinalExecutableInventory": "windows-client-signed-final-executable-inventory.json",
+    "authenticodePublisherApprovalReport": "windows-client-authenticode-publisher-approval-report.json",
+    "runtimeExecutableDigestRecheckReport": "windows-client-runtime-executable-digest-recheck-report.json",
+    "installerManifestInventoryParityReport": "windows-client-installer-manifest-inventory-parity-report.json",
+    "wfpAleApplicationIdFingerprintReport": "windows-client-wfp-ale-application-id-fingerprint-report.json",
+    "wfpFilterShapeAndDaclReadbackReport": "windows-client-wfp-filter-shape-dacl-readback-report.json",
+    "wfpRollbackAndGenerationHighWaterReport": "windows-client-wfp-rollback-generation-high-water-report.json",
+    "selectedUserScopeAndWtsIsolationReport": "windows-client-selected-user-scope-wts-isolation-report.json",
+    "adminGrantRevokeUserScopeEpochReport": "windows-client-admin-grant-revoke-user-scope-epoch-report.json",
+    "bootstrapDnsTransitionPacketCapture": "windows-client-bootstrap-dns-transition-packet-capture.pcapng",
+    "protectedDnsRollbackFailureReport": "windows-client-protected-dns-rollback-failure-report.json",
+    "dnsSpoofingAndExfiltrationNegativeMatrix": "windows-client-dns-spoofing-exfiltration-negative-matrix.json",
+    "dohDotDoqQuicDenialReport": "windows-client-doh-dot-doq-quic-denial-report.json",
+    "routeAdapterLocalAdminTamperReport": "windows-client-route-adapter-local-admin-tamper-report.json",
+    "siemWormCorrelationReport": "windows-client-siem-worm-correlation-report.json",
+    "signedWindowsAppGuardDnsAcceptance": "windows-client-signed-app-guard-dns-acceptance.pdf"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "kind": "secure-transmission.windows-client-installer-enrollment-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "releaseCandidate": "CHANGE_ME_WINDOWS_CLIENT_RELEASE",
+  "targetBatch": "CHANGE_ME_TARGET_BATCH_ID",
+  "installerTrustAnchorRequired": {
+    "signedPerMachineInstallerExecutedElevated": true,
+    "issuerAndBrokerTrustAnchorsInstalledWithoutUserPrompt": true,
+    "trustAnchorsArePublicCertificatesOnly": true,
+    "noPfxPkcs12PrivateKeyOrBundlePasswordDistributed": true,
+    "configurationAclOwnerAndDaclRecorded": true,
+    "configurationRejectsReparsePointsAndAlternateStreams": true,
+    "installerEvidenceManifestValidatedOnTarget": true,
+    "installerLeavesAuditEvidence": true
+  },
+  "tpmEnrollmentRequired": {
+    "microsoftPlatformCryptoProviderUsed": true,
+    "localMachineNonExportableKeyCreated": true,
+    "csrContainsOnlyPublicMaterial": true,
+    "tpmAikOrRaAttestationAcceptedByCaRa": true,
+    "failedEnrollmentDeletesTemporaryKey": true,
+    "issuedLeafInstalledInLocalMachineMy": true,
+    "certificateSelectorBindsExactThumbprintAndCngKey": true,
+    "noCertificatePasswordPromptObserved": true
+  },
+  "certificateLifecycleRequired": {
+    "enrollmentRenewalAndRevocationEndpointsPinned": true,
+    "returnedChainValidatesToInstallerTrustAnchor": true,
+    "clientAuthEkuKeyUsageSanAndCaFalseVerified": true,
+    "renewalUsesCurrentDeviceCertificateMtls": true,
+    "revocationAcceptsOnlyHttp204": true,
+    "revokedCertificateDeniedAtBrokerEdge": true,
+    "crlOrOcspFreshnessRecorded": true,
+    "siemWormLifecycleEventsCorrelated": true
+  },
+  "packageLifecycleRequired": {
+    "msiExecutableDriverAndUpdateManifestSignaturesVerified": true,
+    "publisherCertificateThumbprintsApproved": true,
+    "sbomHashesAndVulnerabilityPolicyAccepted": true,
+    "installUpgradeRepairRollbackAndUninstallExecutedOnTargets": true,
+    "rollbackKeepsWfpFailClosedUntilPreviousPolicyVerified": true,
+    "uninstallRequiresSignedElevatedAdminApproval": true,
+    "uninstallRevokesOrRemovesDeviceCredential": true,
+    "postUninstallNoTunnelOrProtectedAccessRemains": true
+  },
+  "targetMatrixRequired": {
+    "supportedWindowsBuildsCovered": true,
+    "tpmModelsCovered": true,
+    "standardUserAndLocalAdminProfilesCovered": true,
+    "domainJoinedAndWorkgroupModesCovered": true,
+    "rebootSleepResumeAndAdapterChurnCovered": true,
+    "minimumThreeRepresentativeTargetPcsCovered": true
+  },
+  "retainedEvidence": {
+    "signedInstallerExecutionReport": "windows-client-signed-installer-execution-report.json",
+    "trustAnchorInstallAndAclReport": "windows-client-trust-anchor-install-acl-report.json",
+    "noPfxNoPasswordPromptReport": "windows-client-no-pfx-password-prompt-denial-report.json",
+    "targetInstallerManifestValidationReport": "windows-client-target-installer-manifest-validation-report.json",
+    "tpmAikRaAttestationAcceptanceReport": "windows-client-tpm-aik-ra-attestation-acceptance-report.json",
+    "nonExportableKeyAndCsrReport": "windows-client-non-exportable-key-csr-report.json",
+    "localMachineCertificateInstallReport": "windows-client-local-machine-certificate-install-report.json",
+    "certificateEnrollmentRenewalRevocationReport": "windows-client-certificate-enrollment-renewal-revocation-report.json",
+    "brokerRevokedCertificateDenialReport": "windows-client-broker-revoked-certificate-denial-report.json",
+    "signedUpdateRollbackRepairUninstallReport": "windows-client-signed-update-rollback-repair-uninstall-report.json",
+    "sbomHashVulnerabilityAcceptanceReport": "windows-client-sbom-hash-vulnerability-acceptance-report.json",
+    "targetWindowsMatrixReport": "windows-client-target-windows-matrix-report.json",
+    "siemWormLifecycleCorrelationReport": "windows-client-siem-worm-lifecycle-correlation-report.json",
+    "signedWindowsClientReleaseApproval": "windows-client-signed-release-approval.pdf"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "finding_id": "HS-SEC-0030",
+  "title": "OPA 1.11.1 static runtime uses a stale dependency baseline",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "A stale external policy-engine image may retain dependency vulnerabilities that could disrupt policy evaluation or weaken authorization if an applicable path is reachable in a deployment derived from the smoke runtime.",
+  "affected_assets": [
+    "policy decisions",
+    "signed policy bundles",
+    "authorization qualification"
+  ],
+  "affected_components": [
+    "Open Policy Agent 1.11.1 static image",
+    "Go 1.25.4 build dependency baseline"
+  ],
+  "trust_boundary": "Policy input and signed bundle -> external OPA runtime -> authorization consumer",
+  "cwe": [
+    "CWE-1104"
+  ],
+  "capec": [],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.2.1"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "The exact OPA image is invoked by project-scoped policy and signed-bundle smokes and is not claimed as a qualified production external-policy deployment."
+  ],
+  "attack_preconditions": [
+    "The smoke image is deployed or copied into a reachable external OPA service",
+    "A scanner-reported dependency advisory applies to an enabled and attacker-reachable OPA path"
+  ],
+  "reproduction_environment": "Sanitized SEC-M1 image-scan summary plus offline immutable-image version inspection and manual comparison with the primary OPA release history; no policy-engine exploit was attempted.",
+  "reproduction_commands": [
+    "rg -n 'openpolicyagent/opa:1\\.11\\.1-static' scripts/cp4",
+    "docker run --rm --network none --entrypoint /opa openpolicyagent/opa@sha256:81f591a7d2173fd8db7bbdcc266f3410c725eb5e8954662dc07df7c6181d3df6 version"
+  ],
+  "observed_result": "The retained scanner summary reports 69 Trivy matches, including 2 critical and 38 high, and 37 Grype matches, including 2 critical and 22 high; the counts are candidates, not confirmed vulnerabilities. The immutable static image reports OPA 1.11.1 built with Go 1.25.4. GO-2026-4870 affects Go releases before 1.25.9, so the binary is version-matched; however, the current project smokes expose loopback plaintext HTTP and the /v1/data path, not TLS, so that advisory is not configured-path reachable in the assessed smoke topology. Manual review of the primary OPA release history shows multiple later releases, while other package-level advisory applicability and runtime reachability remain unproven.",
+  "expected_secure_result": "Policy-runtime smokes and any production external OPA deployment use a reviewed current upstream, digest-pinned image whose packaged dependencies and enabled paths have been manually triaged and whose actual support policy is recorded.",
+  "exploitability": "Unproven and deployment-dependent; no scanner match is promoted without package, configuration, input, and network-reachability confirmation.",
+  "blast_radius": "Project-scoped policy qualification and any external authorization deployment copied from the stale smoke pin.",
+  "detection_result": "Current policy smokes verify decisions and signed-bundle behavior but do not enforce image freshness or package-advisory remediation windows.",
+  "recovery_complexity": "Pending package-level triage, compatibility qualification, and SEC-M2 classification.",
+  "root_cause": "The project-scoped OPA smoke image pin was not refreshed as the upstream runtime and dependency baseline advanced.",
+  "affected_paths": [
+    "scripts/cp4/opa-runtime-smoke.mjs",
+    "scripts/cp4/opa-bundle-rollout-smoke.mjs"
+  ],
+  "proposed_fix": "Upgrade to a reviewed current upstream digest-pinned OPA static image, disposition remaining scanner matches, and rerun policy decision, fail-closed, and signed-bundle rollout regressions.",
+  "tests_required": [
+    "OPA version and immutable-digest assertion",
+    "OPA policy decision regression",
+    "OPA signed-bundle and rollback regression",
+    "OPA runtime vulnerability rescan"
+  ],
+  "status": "REPRODUCING",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Pending SEC-M2 confirmation and SEC-M3 remediation.",
+  "external_blockers": [],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T16:59:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 image scanning and primary-release-history review opened the supply-chain candidate for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T17:00:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local package and runtime applicability check was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    }
+  ]
+}

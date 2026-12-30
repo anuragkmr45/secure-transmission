@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "artifact_type": "production_key_custody_approval",
+  "status": "PENDING_HUMAN_APPROVAL",
+  "production_custody_approved": false,
+  "production_ready_claimed": false,
+  "provider": "PENDING_HUMAN_APPROVAL",
+  "hardware_or_software_model": "PENDING_HUMAN_APPROVAL",
+  "firmware_or_version": "PENDING_HUMAN_APPROVAL",
+  "environment": "PENDING_HUMAN_APPROVAL",
+  "keys_covered": [],
+  "qualification_commands": [
+    "npm run qa:key-custody"
+  ],
+  "results": "Local software gate only. Production provider runtime evidence and approver signoff are absent.",
+  "limitations": [
+    "No production HSM, TPM, PKCS#11, or external secret-store runtime evidence is supplied.",
+    "No security approver signoff is supplied.",
+    "No operations approver signoff is supplied.",
+    "SoftHSM or software fixtures, if used later, are TEST_FIXTURE_ONLY and cannot approve production custody."
+  ],
+  "security_approver": "PENDING_HUMAN_APPROVAL",
+  "operations_approver": "PENDING_HUMAN_APPROVAL",
+  "approval_date": "PENDING_HUMAN_APPROVAL",
+  "expiry_or_review_date": "PENDING_HUMAN_APPROVAL",
+  "signature_or_approval_reference": "PENDING_HUMAN_APPROVAL",
+  "contains_private_key": false,
+  "contains_hsm_pin": false,
+  "contains_token": false,
+  "contains_authorization_header": false,
+  "contains_raw_dns01_value": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false
+}

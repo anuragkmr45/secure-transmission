@@ -1,0 +1,33 @@
+{
+  "finding_id": "PERF-002",
+  "classification": "CONFIRMED_SCALABILITY_LIMIT",
+  "severity": "P2_MEDIUM",
+  "original_reproduction": "At 1e67ce8, EXPLAIN ANALYZE the pending worker claim query over 100000 mixed-status outbox rows.",
+  "original_result": "Sequential scan removed 99990 rows, touched 1552 buffers, and took approximately 7.07 ms.",
+  "root_cause": "No partial index matched pending status and claim ordering.",
+  "files_changed": ["migrations/009_worker_leases.sql", "migrations/011_performance_indexes.sql"],
+  "tests_added": ["test/security-performance.test.js", "test/worker-control-plane.test.js"],
+  "verification_commands": ["npm run qa:sp:m3", "EXPLAIN (ANALYZE, BUFFERS) worker claim query"],
+  "verification_results": [
+    "PASS: migration defines pending/status-age indexes",
+    "PASS: current-commit public worker benchmark over 1000200 mixed-status outbox events used an index, claimed in 0.361 ms, processed 200 events, and returned 0 errors."
+  ],
+  "benchmark_before": {
+    "worker_claim_100000": {"execution_ms": 7.07, "rows_removed": 99990, "shared_buffers": 1552, "errors": 0}
+  },
+  "benchmark_after": {
+    "worker_claim_1000200": {"execution_ms": 0.361, "planning_ms": 0.504, "plan_uses_index": true, "processed_events": 200, "events_per_second": 430.286, "errors": 0}
+  },
+  "accepted_thresholds": {"max_errors": 0, "execution_ms_max": 20, "approval": "PRODUCT_SRE_PENDING"},
+  "security_regression": "NOT_APPLICABLE",
+  "failure_regression": "PASSED: concurrency and fencing remain deterministic",
+  "performance_regression": "PASSED: current-commit public worker benchmark met claim latency and throughput thresholds with zero errors",
+  "known_limitations": ["Performance objectives remain provisional until Product/SRE approval."],
+  "external_blockers": ["PRODUCT_SRE_TARGET_APPROVAL"],
+  "commit_shas": ["efb5425", "3eccc62"],
+  "verified_at": "2026-07-24T15:59:56Z",
+  "status": "CLOSED",
+  "evidence_scope": "LOCAL_POSTGRESQL_RUNTIME",
+  "contains_production_evidence": false,
+  "contains_human_signoff": false
+}

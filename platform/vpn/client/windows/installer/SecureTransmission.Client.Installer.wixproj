@@ -1,0 +1,36 @@
+<Project Sdk="WixToolset.Sdk/6.0.0">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <Platform>x64</Platform>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0-dev</ProductVersion>
+    <PublishRoot Condition="'$(PublishRoot)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\win-x64\</PublishRoot>
+    <ClientServiceConfiguration Condition="'$(ClientServiceConfiguration)' == ''">$(MSBuildThisFileDirectory)client-service.template.json</ClientServiceConfiguration>
+    <PreEnrollmentConfiguration Condition="'$(PreEnrollmentConfiguration)' == ''">$(MSBuildThisFileDirectory)pre-enrollment.template.json</PreEnrollmentConfiguration>
+    <GenericPreEnrollment Condition="'$(GenericPreEnrollment)' == ''">false</GenericPreEnrollment>
+    <PackageUpgradeCode Condition="'$(PackageUpgradeCode)' == '' and '$(GenericPreEnrollment)' == 'true'">09CA71EC-134D-40B7-B794-5BCEBA1E8BD0</PackageUpgradeCode>
+    <PackageUpgradeCode Condition="'$(PackageUpgradeCode)' == ''">7B353608-3770-4D25-A93B-5DC654A329C7</PackageUpgradeCode>
+    <GenericActivationScript Condition="'$(GenericActivationScript)' == ''">$(MSBuildThisFileDirectory)..\..\..\scripts\windows\release\Activate-GenericWindowsClient.ps1</GenericActivationScript>
+    <InstallerEvidenceManifest Condition="'$(InstallerEvidenceManifest)' == ''">$(MSBuildThisFileDirectory)installer-evidence.template.json</InstallerEvidenceManifest>
+    <DeviceBindingManifest Condition="'$(DeviceBindingManifest)' == ''">$(MSBuildThisFileDirectory)device-install-binding.template.json</DeviceBindingManifest>
+    <UninstallAuthorizationManifest Condition="'$(UninstallAuthorizationManifest)' == ''">$(MSBuildThisFileDirectory)uninstall-authorization.template.json</UninstallAuthorizationManifest>
+    <UninstallHelperScript Condition="'$(UninstallHelperScript)' == ''">$(MSBuildThisFileDirectory)..\..\..\scripts\windows\release\Uninstall-SecureTransmissionVpnClient.ps1</UninstallHelperScript>
+    <SuppressServiceStartOnInstall Condition="'$(SuppressServiceStartOnInstall)' == ''">false</SuppressServiceStartOnInstall>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);PackageUpgradeCode=$(PackageUpgradeCode);PublishRoot=$(PublishRoot);ClientServiceConfiguration=$(ClientServiceConfiguration);PreEnrollmentConfiguration=$(PreEnrollmentConfiguration);GenericPreEnrollment=$(GenericPreEnrollment);GenericActivationScript=$(GenericActivationScript);InstallerEvidenceManifest=$(InstallerEvidenceManifest);DeviceBindingManifest=$(DeviceBindingManifest);UninstallAuthorizationManifest=$(UninstallAuthorizationManifest);UninstallHelperScript=$(UninstallHelperScript);SuppressServiceStartOnInstall=$(SuppressServiceStartOnInstall)</DefineConstants>
+    <SuppressIces Condition="'$(SuppressIces)' == ''">ICE61</SuppressIces>
+    <EnableUnsignedInstallerBuild Condition="'$(EnableUnsignedInstallerBuild)' == ''">false</EnableUnsignedInstallerBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Package.wxs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" GeneratePathProperty="true" />
+    <WixExtension Include="WixToolset.Util.wixext">
+      <HintPath>$(PkgWixToolset_Util_wixext)\wixext6\WixToolset.Util.wixext.dll</HintPath>
+    </WixExtension>
+  </ItemGroup>
+
+  <Import Project="Signing.targets" />
+</Project>

@@ -1,0 +1,11 @@
+{
+  "agentStatus": "cleanup_agent_applied",
+  "evidence": {
+    "rawTXTValueReturned": false,
+    "source": "manager-durable-cleanup-intent"
+  },
+  "intentId": "dns01-intent-cleanup-20260725-0002",
+  "providerStatus": "cleanup_agent_applied",
+  "retryable": true,
+  "auditEvidenceReference": "acme_dns01_intent:dns01-intent-cleanup-20260725-0002"
+}

@@ -1,0 +1,8 @@
+# Optional lab overlay that publishes the Envoy HTTPS gateway on a LAN address.
+# Use only in trusted local labs. The base compose file intentionally keeps the
+# gateway loopback-only so production exposure is always explicit.
+
+services:
+  envoy-gateway-a:
+    ports: !override
+      - "${HEXSHIELD_GATEWAY_BIND_ADDRESS:?set HEXSHIELD_GATEWAY_BIND_ADDRESS}:${HEXSHIELD_GATEWAY_HTTPS_PORT:-443}:9443"

@@ -1,0 +1,36 @@
+{
+  "kind": "secure-transmission.production-dossier-signature-report-generation-manifest.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "verifierDefaults": {
+    "verificationTool": "cosign",
+    "verifierPath": "CHANGE_ME_PATH_TO_SITE_APPROVED_VERIFIER",
+    "verifierArgumentsJson": "[\"verify-blob\",\"--key\",\"CHANGE_ME_PUBLIC_KEY_PATH\",\"--signature\",\"{signature}\",\"{artifact}\"]",
+    "verifierTimeoutSeconds": 120
+  },
+  "reports": {
+    "threeControlPlaneApiFailoverReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "externalPostgresHaRestoreReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "externalHaServicesAcceptanceReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "idpMfaClaimAcceptanceReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "hsmCaCrlOcspRevocationReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "brokerEdgeMtlsCrlRolloverReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "adminJumpHostDevicePostureReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "loadBalancerSourceIpAndSniReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "physicalNoBypassMatrixReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "linuxGatewayFirewallTargetHostReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "strongSwanIpsecTargetPacketPathReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "vpnHa300UserFailoverSoakReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "gatewayFleetLifecycleFailoverReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "windowsClientSignedInstallerReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "windowsClientInstallerEnrollmentReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "windowsClientAppGuardDnsReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "windowsClientTpmWfpBypassReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "windowsClientHardwareBypassMatrixReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "windowsClientProductionPromotionReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "offlineSupplyChainSignatureSbomReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "siemWormAuditExportReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "backupRestoreDrillReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "threatModelPenetrationTestReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"},
+    "securityAssuranceKeyCeremonyFailureDrillReport": {"signatureArtifact": "CHANGE_ME_SIGNATURE_PATH", "keyId": "CHANGE_ME_SIGNATURE_KEY_ID"}
+  }
+}

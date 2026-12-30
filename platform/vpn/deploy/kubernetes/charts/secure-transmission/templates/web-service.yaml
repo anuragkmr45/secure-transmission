@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-transmission-web
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  type: {{ .Values.controlIngress.type }}
+  {{- if eq .Values.controlIngress.type "NodePort" }}
+  externalTrafficPolicy: {{ .Values.controlIngress.externalTrafficPolicy }}
+  {{- end }}
+  selector:
+    {{- include "secure-transmission.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  ports:
+    - name: https
+      port: {{ .Values.controlIngress.servicePort }}
+      # Never present the access-only 8443 listener as the administration
+      # service. Source CIDR restrictions remain in front of this admin port.
+      targetPort: admin-https
+      protocol: TCP
+      {{- if eq .Values.controlIngress.type "NodePort" }}
+      nodePort: {{ .Values.controlIngress.nodePort }}
+      {{- end }}
+---
+# Enrollment, demo OIDC, and the enrolled-device access journey never share
+# the administrator or certificate-verifying broker target socket. Only the
+# commissioned L4 load balancer may reach this source-preserving NodePort.
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-transmission-access
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+    secure-transmission.io/edge-role: enrolled-device-access
+spec:
+  type: {{ .Values.accessIngress.type }}
+  externalTrafficPolicy: {{ .Values.accessIngress.externalTrafficPolicy }}
+  selector:
+    {{- include "secure-transmission.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  ports:
+    - name: https
+      port: {{ .Values.accessIngress.servicePort }}
+      targetPort: access-https
+      protocol: TCP
+      nodePort: {{ .Values.accessIngress.nodePort }}
+{{- if .Values.tunnelBroker.enabled }}
+---
+# The mTLS broker never shares the administrator Service target. An external
+# L4 load balancer may publish both FQDNs on :443, but must inspect the TLS
+# ClientHello SNI and route the broker FQDN to this distinct NodePort.
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-transmission-broker
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+    secure-transmission.io/edge-role: broker-mtls
+spec:
+  type: {{ .Values.tunnelBroker.ingress.type }}
+  {{- if eq .Values.tunnelBroker.ingress.type "NodePort" }}
+  externalTrafficPolicy: {{ .Values.tunnelBroker.ingress.externalTrafficPolicy }}
+  {{- end }}
+  selector:
+    {{- include "secure-transmission.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  ports:
+    - name: https
+      port: {{ .Values.tunnelBroker.ingress.servicePort }}
+      targetPort: broker-https
+      protocol: TCP
+      {{- if eq .Values.tunnelBroker.ingress.type "NodePort" }}
+      nodePort: {{ .Values.tunnelBroker.ingress.nodePort }}
+      {{- end }}
+{{- end }}

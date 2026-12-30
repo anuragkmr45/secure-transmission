@@ -1,0 +1,122 @@
+{
+  "row_id": "CP3-009",
+  "slice_id": "CP3",
+  "feature": "Protected Envoy admin exposure",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "CP3-PROTECTED-ENVOY-ADMIN",
+    "CP3-NETWORK-ISOLATION",
+    "CP3-DOCKER-HARDENING"
+  ],
+  "adr_ids": [
+    "ADR-Envoy xDS/SDS transport",
+    "ADR-Docker-first topology"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP3-001",
+    "CP3-003",
+    "CP3-008"
+  ],
+  "implementation_paths": [
+    "deploy/envoy/gateway-a.yaml",
+    "deploy/compose/docker-compose.yml",
+    "scripts/cp3/admin-smoke.mjs",
+    "package.json",
+    "test/cp3-gateway.test.js"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "Envoy admin listener 127.0.0.1:9901 inside envoy-gateway-a container",
+    "Docker host gateway port 127.0.0.1:19443"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/admin-smoke.mjs"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "npm run secret-scan",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "npm run cp3:admin-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway down --remove-orphans -v",
+    "rm -f /private/tmp/hexshield-cp3-root-ca.crt"
+  ],
+  "developer_test_results": [
+    "Focused CP3 tests passed with 13 tests including Envoy admin loopback-only and not host-published assertions",
+    "Lint passed",
+    "Secret scan passed",
+    "Docker admin smoke passed with admin listener loopback-only, admin port unpublished, gateway port published on 127.0.0.1:19443, and host access to 127.0.0.1:9901 blocked",
+    "CP3 gateway smoke passed after admin exposure verification with exact Host/SNI enforcement, EDS-backed xDS, backend mTLS, identity-header sanitization, and direct backend blocked"
+  ],
+  "docker_profiles": [
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING; Docker developer black-box smokes passed but no independent QA signoff is claimed"
+  ],
+  "negative_test_results": [
+    "Static tests assert envoy-gateway-a does not publish port 9901",
+    "Docker admin smoke failed closed when connecting to 127.0.0.1:9901 from the host"
+  ],
+  "security_test_results": [
+    "Envoy admin interface is configured on loopback inside the container.",
+    "Docker Compose publishes only the application gateway TLS listener on 127.0.0.1:19443 for envoy-gateway-a.",
+    "The admin listener is not exposed as a Docker host port.",
+    "No raw DNS-01 TXT values, tokens, Authorization headers, passwords, private keys, direct PowerDNS, HexDNS PostgreSQL, or zone-file access were added."
+  ],
+  "failure_test_results": [
+    "Docker admin smoke verified admin_port_published=false and host_admin_unreachable=true",
+    "Project-scoped CP3 stack was removed after verification and the temporary root CA copy was deleted"
+  ],
+  "regression_result": "Focused CP3 tests, tracker validation, lint, format, build, secret scan, GA readiness, git diff whitespace check, Docker CP2 issuance smoke, runtime certificate preparation, CP3 admin smoke, CP3 gateway smoke, and full npm test regression passed",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "README.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This verifies development Docker Compose exposure for the reference Envoy gateway, not a production Kubernetes or load-balancer admin-plane policy.",
+    "Envoy admin remains enabled inside the container for local diagnostics and is not externally published by the Docker profile.",
+    "Production non-root key custody, ADS/gRPC aggregation decision, live HexDNS proof, and QA remain pending."
+  ],
+  "blockers": [
+    "Production non-root key custody approval and implementation remain open",
+    "ADS/gRPC aggregation decision remains open",
+    "Live HexDNS DNS-01 endpoint and credentials remain external blockers for live DNS proof",
+    "Independent QA/UAT remains pending"
+  ],
+  "skipped_tests": [
+    "Production load-balancer admin-plane policy",
+    "Kubernetes NetworkPolicy admin-plane proof",
+    "Independent QA/UAT"
+  ],
+  "commit_shas": [
+    "f3d8f9d6c4d6925fe3bfd324625269862c12cb11"
+  ],
+  "verified_at": "2026-07-23T21:37:27+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

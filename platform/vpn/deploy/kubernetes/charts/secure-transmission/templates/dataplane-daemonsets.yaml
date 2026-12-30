@@ -1,0 +1,341 @@
+{{- if and .Values.dataPlane.kubernetesManaged .Values.dataPlane.firewall.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: secure-transmission-firewall
+  namespace: {{ .Values.namespaces.dataPlane }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: firewall
+  annotations:
+    secure-transmission.io/privilege-justification: CAP_NET_ADMIN is required to atomically own host nftables and remove conntrack entries
+spec:
+  revisionHistoryLimit: 5
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: {{ .Values.dataPlane.firewall.maximumUnavailable }}
+      maxSurge: 0
+  selector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: firewall
+  template:
+    metadata:
+      labels:
+        {{- include "secure-transmission.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: firewall
+    spec:
+      serviceAccountName: secure-transmission-firewall
+      automountServiceAccountToken: false
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      priorityClassName: system-node-critical
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        {{- toYaml .Values.dataPlane.nodeSelector | nindent 8 }}
+      tolerations:
+        - key: {{ .Values.dataPlane.toleration.key }}
+          operator: Equal
+          value: {{ .Values.dataPlane.toleration.value | quote }}
+          effect: {{ .Values.dataPlane.toleration.effect }}
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: firewall
+          image: {{ .Values.images.firewall | quote }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              case "${NODE_NAME}" in
+                *[!A-Za-z0-9._-]*|"") echo "unsafe node name" >&2; exit 64 ;;
+              esac
+              config="/etc/secure-transmission/nodes/${NODE_NAME}.json"
+              snapshot="/run/secure-transmission/${NODE_NAME}.policy.json"
+              marker="/firewall-state/default-drop.ready"
+              executable={{ .Values.dataPlane.firewall.nodeExecutable | quote }}
+              test -f "${config}"
+              rm -f "${marker}" "${marker}.tmp"
+              node "${executable}" enforce --config "${config}"
+              node "${executable}" watch --config "${config}" --snapshot "${snapshot}" &
+              child=$!
+              cleanup() {
+                rm -f "${marker}" "${marker}.tmp"
+                kill "${child}" 2>/dev/null || true
+                wait "${child}" 2>/dev/null || true
+              }
+              trap cleanup EXIT INT TERM
+              while kill -0 "${child}" 2>/dev/null; do
+                date +%s > "${marker}.tmp"
+                chmod 0600 "${marker}.tmp"
+                mv -f "${marker}.tmp" "${marker}"
+                sleep 5
+              done
+              wait "${child}"
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - 'test -s /firewall-state/default-drop.ready'
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - 'then="$(cat /firewall-state/default-drop.ready)"; now="$(date +%s)"; test "$((now-then))" -le 15'
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - 'then="$(cat /firewall-state/default-drop.ready)"; now="$(date +%s)"; test "$((now-then))" -le 15'
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
+          resources:
+            {{- toYaml .Values.dataPlane.firewall.resources | nindent 12 }}
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            appArmorProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_ADMIN"]
+          volumeMounts:
+            - name: node-config
+              mountPath: /etc/secure-transmission/nodes
+              readOnly: true
+            - name: runtime
+              mountPath: /run/secure-transmission
+              readOnly: true
+            - name: state
+              mountPath: /firewall-state
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: node-config
+          secret:
+            secretName: {{ .Values.dataPlane.firewall.existingNodeConfigSecret }}
+            defaultMode: 0400
+        - name: runtime
+          hostPath:
+            path: {{ .Values.dataPlane.runtimeHostPath }}
+            type: DirectoryOrCreate
+        - name: state
+          hostPath:
+            path: {{ .Values.dataPlane.stateHostPath }}
+            type: DirectoryOrCreate
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+{{- end }}
+{{- if and .Values.dataPlane.kubernetesManaged .Values.dataPlane.gateway.enabled }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: secure-transmission-gateway
+  namespace: {{ .Values.namespaces.dataPlane }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  annotations:
+    secure-transmission.io/privilege-justification: CAP_NET_ADMIN creates tunnel routes/interfaces; CAP_NET_RAW supports tunnel packet and MTU diagnostics
+spec:
+  revisionHistoryLimit: 5
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: {{ .Values.dataPlane.gateway.maximumUnavailable }}
+      maxSurge: 0
+  selector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: gateway
+  template:
+    metadata:
+      labels:
+        {{- include "secure-transmission.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
+    spec:
+      serviceAccountName: secure-transmission-gateway
+      automountServiceAccountToken: false
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      priorityClassName: system-node-critical
+      terminationGracePeriodSeconds: 45
+      nodeSelector:
+        {{- toYaml .Values.dataPlane.nodeSelector | nindent 8 }}
+      tolerations:
+        - key: {{ .Values.dataPlane.toleration.key }}
+          operator: Equal
+          value: {{ .Values.dataPlane.toleration.value | quote }}
+          effect: {{ .Values.dataPlane.toleration.effect }}
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-default-drop
+          image: {{ .Values.images.gateway | quote }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              attempts=0
+              while :; do
+                if test -s /firewall-state/default-drop.ready; then
+                  then="$(cat /firewall-state/default-drop.ready)"
+                  now="$(date +%s)"
+                  if test "$((now-then))" -le 15; then exit 0; fi
+                fi
+                attempts=$((attempts+1))
+                test "${attempts}" -lt 90 || exit 1
+                sleep 2
+              done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            appArmorProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: state
+              mountPath: /firewall-state
+              readOnly: true
+      containers:
+        - name: gateway
+          image: {{ .Values.images.gateway | quote }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              case "${NODE_NAME}" in
+                *[!A-Za-z0-9._-]*|"") echo "unsafe node name" >&2; exit 64 ;;
+              esac
+              config="/etc/secure-transmission/nodes/${NODE_NAME}.conf"
+              readiness="/run/secure-transmission/${NODE_NAME}.gateway-ready"
+              test -f "${config}"
+              rm -f "${readiness}"
+              exec {{ .Values.dataPlane.gateway.executable }} \
+                --config "${config}" \
+                --firewall-readiness-file /firewall-state/default-drop.ready \
+                --readiness-file "${readiness}"
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: SECURE_TRANSMISSION_GATEWAY_RUNTIME_MAXIMUM_SESSIONS
+              value: {{ .Values.capacity.sessionsPerGatewayNode | quote }}
+            - name: SECURE_TRANSMISSION_GATEWAY_MAX_CONCURRENT_AUTHORIZATIONS
+              value: {{ .Values.capacity.maxConcurrentAuthorizationsPerGateway | quote }}
+          ports:
+            - name: ike
+              containerPort: {{ .Values.dataPlane.gateway.listenPort }}
+              hostPort: {{ .Values.dataPlane.gateway.listenPort }}
+              protocol: {{ .Values.dataPlane.gateway.protocol }}
+            - name: nat-t
+              containerPort: {{ .Values.dataPlane.gateway.natTraversalPort }}
+              hostPort: {{ .Values.dataPlane.gateway.natTraversalPort }}
+              protocol: {{ .Values.dataPlane.gateway.protocol }}
+          startupProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - 'test -s "/run/secure-transmission/${NODE_NAME}.gateway-ready"; then="$(cat /firewall-state/default-drop.ready)"; now="$(date +%s)"; test "$((now-then))" -le 15'
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["/bin/sh", "-ec", "kill -0 1"]
+            periodSeconds: 15
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - 'test -s "/run/secure-transmission/${NODE_NAME}.gateway-ready"; then="$(cat /firewall-state/default-drop.ready)"; now="$(date +%s)"; test "$((now-then))" -le 15'
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-ec", "rm -f \"/run/secure-transmission/${NODE_NAME}.gateway-ready\"; sleep 10"]
+          resources:
+            {{- toYaml .Values.dataPlane.gateway.resources | nindent 12 }}
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            appArmorProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_ADMIN", "NET_RAW"]
+          volumeMounts:
+            - name: node-config
+              mountPath: /etc/secure-transmission/nodes
+              readOnly: true
+            - name: runtime
+              mountPath: /run/secure-transmission
+            - name: state
+              mountPath: /firewall-state
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: node-config
+          secret:
+            secretName: {{ .Values.dataPlane.gateway.existingNodeConfigSecret }}
+            defaultMode: 0400
+        - name: runtime
+          hostPath:
+            path: {{ .Values.dataPlane.runtimeHostPath }}
+            type: DirectoryOrCreate
+        - name: state
+          hostPath:
+            path: {{ .Values.dataPlane.stateHostPath }}
+            type: DirectoryOrCreate
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+{{- end }}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "classification": "LOCAL_AUTOMATED_PASS",
+  "commit": "efb5425",
+  "command": "npm run qa:browser:full",
+  "runner": "@playwright/test 1.61.1",
+  "browser": "chromium",
+  "tests": 2,
+  "failures": 0,
+  "verified": ["persisted_status", "manual_dns_disclosure", "failure_recovery", "keyboard_focus", "responsive_containment", "sensitive_marker_absence"],
+  "human_accessibility_signoff": "PENDING",
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false
+}

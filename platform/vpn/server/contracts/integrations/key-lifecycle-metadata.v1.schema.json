@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secure-transmission.local/contracts/key-lifecycle-metadata.v1.schema.json",
+  "title": "Provisional HexDNS external key lifecycle metadata",
+  "description": "A metadata-only readiness seam. It never transfers a seed, entropy, private key, credential, token, password, OTP, PFX, or certificate private material.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "provider",
+    "custody",
+    "exportable",
+    "keyId",
+    "rotationId",
+    "purpose",
+    "algorithm",
+    "state",
+    "publicKeyFingerprintSha256",
+    "notBefore",
+    "notAfter"
+  ],
+  "properties": {
+    "contractVersion": { "const": 1 },
+    "provider": { "const": "hexdns" },
+    "custody": { "const": "external-provider" },
+    "exportable": { "const": false },
+    "keyId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$" },
+    "predecessorKeyId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$" },
+    "rotationId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$" },
+    "purpose": {
+      "enum": [
+        "tunnel-assertion-signing",
+        "firewall-policy-signing",
+        "gateway-ack-signing",
+        "integration-envelope-signing",
+        "service-tls",
+        "device-certificate-issuing"
+      ]
+    },
+    "algorithm": { "enum": ["Ed25519", "ML-DSA-65", "Ed25519+ML-DSA-65", "ECDSA-P384", "RSA-3072", "external"] },
+    "state": { "enum": ["staged", "active", "overlap", "retired", "revoked"] },
+    "publicKeyFingerprintSha256": { "type": "string", "pattern": "^[A-Fa-f0-9]{64}$" },
+    "notBefore": { "type": "string", "format": "date-time" },
+    "notAfter": { "type": "string", "format": "date-time" },
+    "reasonCode": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$" }
+  }
+}

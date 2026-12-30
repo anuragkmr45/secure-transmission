@@ -1,0 +1,84 @@
+{
+  "row_id": "DOCS-001",
+  "slice_id": "DOCS-001",
+  "feature": "As-built documentation map and QA reading sequence reconciliation",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-27T19:50:00+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "895d50e",
+  "implemented": [
+    "Updated the top-level repository handoff to reflect CP7H API contract reconciliation instead of CP7G-only status.",
+    "Updated the product context, document status index, core runbook, implementation status, and work queue to include CP7H and the current QA API contract authority.",
+    "Added docs/api/README.md as the QA-first API documentation map and reading sequence.",
+    "Added docs/README.md as the top-level documentation index.",
+    "Replaced the stale June master context with a current as-built navigation page.",
+    "Replaced the early S0 bootstrap text with the current development/bootstrap command map.",
+    "Classified docs/requirements/README.md as historical requirements input rather than implementation proof.",
+    "Classified the old HexDNS compatibility, handoff, and planning Markdown/JSON docs as historical input where they contained June readiness language.",
+    "Expanded docs/README.md and docs/architecture/DOCUMENT_STATUS_INDEX.md with a top-level folder classification map for current, mixed, historical, and deferred docs.",
+    "Updated the test strategy with current API/evidence QA entrypoints.",
+    "Corrected the stale product-context description that described HexShield only as a Node.js ESM CLI/toolkit.",
+    "Clarified that the current dashboard is server-rendered and read-only from the browser perspective.",
+    "Clarified that public REST is the frontend boundary and internal xDS, SDS, PostgreSQL, HexDNS fixture, Envoy admin, and worker-control endpoints are not frontend APIs."
+  ],
+  "tests_run": [
+    "npm run api:contract:check",
+    "npm run api:frontend-handoff",
+    "npm run tracker:validate",
+    "npm run secret-scan",
+    "git diff --check",
+    "rg stale CP7G/date/sketch terms in active docs",
+    "rg retired DNS product name in active API/status docs",
+    "rg stale HexDNS-ready and early-S0 bootstrap claims in maintained docs and historical-doc classification targets"
+  ],
+  "test_results": [
+    "PASS: api:contract:check found 24 public path templates, 25 public operations, 25 documented operations, and no source/OpenAPI/human-QA mismatch.",
+    "PASS: api:frontend-handoff found no missing required sections or terms and no browser direction to internal runtime APIs.",
+    "PASS: tracker validation returned 199 rows and zero issues after adding this evidence row.",
+    "PASS: secret scan and git diff whitespace check passed.",
+    "PASS: stale active-doc search found no CP7G-only current status, old verified-date, or OpenAPI-sketch wording after reconciliation.",
+    "PASS: retired DNS product-name search found no matches in active API/status docs.",
+    "PASS: maintained overview/bootstrap scan found no HexDNS-ready integration-complete or early-S0 no-product-logic claims.",
+    "PASS: old HexDNS compatibility, handoff, and planning Markdown/JSON files now carry historical classification warnings and point readers to current authority files."
+  ],
+  "user_perspective_results": [
+    "A QA operator can start at docs/README.md, then docs/api/README.md, and follow the product, status, API manifest, human-QA contract, OpenAPI, frontend handoff, internal runtime contract, tracker, and evidence sequence.",
+    "A frontend engineer can identify which API contracts are safe browser-facing boundaries and which runtime protocols are forbidden from direct browser access.",
+    "A release or QA reviewer can see that API coverage does not prove live HexDNS, production custody, independent QA, UAT, or production readiness."
+  ],
+  "security_test_results": [
+    "No live HexDNS endpoint, production credential, production DNS mutation, direct PowerDNS path, direct HexDNS database path, or zone-file path was used.",
+    "No raw private key, bearer token, session cookie, client secret, password, or raw DNS-01 value appears in this evidence.",
+    "No production-ready, QA_FULL, live HexDNS, human signoff, or production custody claim was added."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This documentation reconciliation does not add or prove new runtime product behavior.",
+    "Historical requirement, KT, handoff, and planning packs remain classified through docs/README.md, docs/architecture/DOCUMENT_STATUS_INDEX.md, and local file headers instead of being deleted.",
+    "Some binary KT/handoff artifacts remain historical and are not rewritten because deterministic binary document update tooling is not part of this repository workflow.",
+    "Independent human QA and UAT still need executed signoff artifacts."
+  ],
+  "required_to_unblock": [
+    "Execute independent human QA using docs/README.md, docs/api/README.md, and docs/api/CONTROL_PLANE_API_CONTRACTS.md.",
+    "Run prepared live HexDNS commands when endpoint, scoped credentials, and the dedicated application-record contract exist.",
+    "Retain production custody and production approval evidence separately when site-approved providers are available."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "application_record_crud_substitute_allowed": false
+  }
+}

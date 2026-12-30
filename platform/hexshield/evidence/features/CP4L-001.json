@@ -1,0 +1,94 @@
+{
+  "row_id": "CP4L-001",
+  "slice_id": "CP4L",
+  "feature": "OPA signed bundle rollout smoke",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T05:16:38.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "1d2b102eee7c03117014b7530844f3a7182eb229",
+  "requirement_ids": [
+    "Prompt section 10 CP4 Local OPA",
+    "CP4L-OPA-SIGNED-BUNDLE-ROLLOUT",
+    "CP4L-OPA-RUNTIME-BUNDLE-LOAD"
+  ],
+  "implemented": [
+    "Added npm run cp4:opa-bundle-rollout-smoke to verify a HexShield-signed policy envelope before exporting an OPA bundle.",
+    "Generated a temporary OPA bundle artifact with policy manifest revision equal to the verified HexShield policy digest.",
+    "Started a project-scoped OPA container from the generated bundle and queried OPA HTTP API allow/deny decisions.",
+    "Suppressed macOS AppleDouble files during bundle packaging so OPA reads the intended manifest.",
+    "Added static test coverage for the signed-bundle rollout smoke and documented the runbook command."
+  ],
+  "tests_run": [
+    "npm run cp4:opa-bundle-rollout-smoke",
+    "node --test test/cp4-opa.test.js test/cp4-policy.test.js test/cp4-runtime-policy.test.js",
+    "npm run cp4:opa-runtime-smoke",
+    "npm run cp4:runtime-policy-smoke",
+    "npm run cp4:identity-dashboard-smoke",
+    "npm test",
+    "npm run build",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=^/hexshield-cp4-opa-bundle-smoke$ --format {{.Names}} {{.Status}}",
+    "docker ps -a --filter name=^/hexshield-cp4-opa-smoke$ --format {{.Names}} {{.Status}}"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:opa-bundle-rollout-smoke returned ok true, signed_bundle_verified true, opa_bundle_loaded true, allow_result true, role_denial ROLE_MISSING, unmanaged_denial MANAGED_DEVICE_REQUIRED, contains_signed_bundle_rollout_evidence true, contains_production_opa_evidence false, and qa_full_claimed false.",
+    "PASS: node --test test/cp4-opa.test.js test/cp4-policy.test.js test/cp4-runtime-policy.test.js returned 10 passing tests.",
+    "PASS: npm run cp4:opa-runtime-smoke returned ok true.",
+    "PASS: npm run cp4:runtime-policy-smoke returned 4 passing tests.",
+    "PASS: npm run cp4:identity-dashboard-smoke returned ok true.",
+    "PASS: npm test returned 254 passing tests.",
+    "PASS: npm run build, npm run lint, npm run fmt, npm run secret-scan, npm run tracker:validate, and git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches.",
+    "PASS: docker ps found no remaining hexshield-cp4-opa-bundle-smoke or hexshield-cp4-opa-smoke containers."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp4:opa-bundle-rollout-smoke to prove local OPA loads a bundle exported only after HexShield signed-envelope verification.",
+    "OPA allows compliant operator/MFA/managed-device input.",
+    "OPA denies viewer and unmanaged-device inputs with actionable reasons."
+  ],
+  "security_test_results": [
+    "OPA rollout smoke uses only a project-scoped container name and explicit container removal.",
+    "Signing keys remain in memory and are not printed or persisted as evidence.",
+    "Temporary OPA bundle files are removed after the smoke.",
+    "Output contains bundle digest/version and decision metadata only; it does not include private keys, Authorization headers, bearer tokens, client secrets, raw DNS-01 values, QA_FULL, or production-ready claims."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": false,
+  "contains_live_opa_evidence": true,
+  "contains_local_opa_runtime_evidence": true,
+  "contains_signed_bundle_rollout_evidence": true,
+  "contains_production_opa_evidence": false,
+  "contains_browser_automation": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local OPA Docker signed-bundle rollout evidence, not production OPA deployment evidence.",
+    "Production OPA HA, bundle distribution infrastructure, operational rollout, and independent QA/UAT remain pending.",
+    "Production readiness is not claimed."
+  ],
+  "required_to_unblock": [
+    "Run OPA signed-bundle rollout in the target deployment profile.",
+    "Prove HA/staleness/last-known-good behavior in the target production topology.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "signed_bundle_called_production": false,
+    "signing_key_printed": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "project_scoped_container_cleaned": true
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

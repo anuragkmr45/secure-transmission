@@ -1,0 +1,14 @@
+[
+  {
+    "targets": ["10.20.10.30:8083"],
+    "labels": {"job": "hexdns-dnsdist", "environment_id": "production", "site_id": "site-1", "cluster_id": "dns-1", "node_id": "dns-1", "plane": "recursive"}
+  },
+  {
+    "targets": ["10.20.10.30:8081"],
+    "labels": {"job": "hexdns-powerdns", "environment_id": "production", "site_id": "site-1", "cluster_id": "dns-1", "node_id": "dns-1", "plane": "authoritative"}
+  },
+  {
+    "targets": ["10.20.10.30:9167"],
+    "labels": {"job": "hexdns-unbound", "environment_id": "production", "site_id": "site-1", "cluster_id": "dns-1", "node_id": "dns-1", "plane": "recursive"}
+  }
+]

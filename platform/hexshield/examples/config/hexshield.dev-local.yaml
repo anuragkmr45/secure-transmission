@@ -1,0 +1,15 @@
+hex_shield:
+  version: v1alpha1
+  app_id: signage-api-dev
+  environment: dev
+  profile: dev-local
+
+  tls_policy:
+    min_version: TLS1.2
+    verify_server_name: true
+    allow_plain_http: true
+    endpoint_url: http://127.0.0.1:8080
+
+  mtls:
+    enabled: false
+    client_auth: none

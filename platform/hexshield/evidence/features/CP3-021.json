@@ -1,0 +1,136 @@
+{
+  "row_id": "CP3-021",
+  "slice_id": "CP3",
+  "feature": "Live HexDNS DNS-01 proof blocker",
+  "classification": "BLOCKED_EXTERNAL",
+  "requirement_ids": [
+    "CP3-LIVE-HEXDNS-PROOF",
+    "CP2-LIVE-HEXDNS-DNS01",
+    "S17D-L4-HEXDNS-STEPCA-E2E",
+    "CP3-NO-FIXTURE-AS-LIVE-PROOF"
+  ],
+  "adr_ids": [
+    "ADR-CP-003",
+    "ADR-CP-004",
+    "ADR-CP-018"
+  ],
+  "owner": "HexDNS integration owner or authorized lab/platform operator",
+  "dependencies": [
+    "CP2-001",
+    "CP3-002",
+    "CP3-012",
+    "CP3-014",
+    "GA-003"
+  ],
+  "implementation_paths": [
+    "internal/integrations/hexdns/dns01.js",
+    "internal/control-plane/pki-issuer.js",
+    "services/hexdns-fixture/server.js",
+    "scripts/cp2/compose-smoke.mjs",
+    "deploy/compose/docker-compose.yml"
+  ],
+  "api_paths": [
+    "HexDNS Manager API /api/v1/integrations/acme-dns01/*",
+    "Docker HexDNS DNS-01 fixture service",
+    "CP2 certificate request API",
+    "CP3 gateway certificate runtime path"
+  ],
+  "test_paths": [
+    "test/cp2-pki.test.js",
+    "test/contract/hexdns-contract.test.js",
+    "scripts/cp2/compose-smoke.mjs",
+    "evidence/ga-readiness/ga-readiness.template.json"
+  ],
+  "developer_test_commands": [
+    "find /tmp/hexshield-s17d /private/tmp/hexshield-s17d -maxdepth 2 -type f 2>/dev/null | sort",
+    "env | cut -d= -f1 | sort | rg '^(HEXSHIELD|HEXDNS|STEP|ACME|DNS)'",
+    "package script inspection for live HexDNS proof commands",
+    "CP2/CP3 evidence inspection for live HexDNS classification",
+    "npm run tracker:sync",
+    "npm run tracker:validate",
+    "npm run secret-scan",
+    "npm run fmt",
+    "retired DNS product-name scan",
+    "git diff --check"
+  ],
+  "developer_test_results": [
+    "No current S17D handoff files were present under /tmp/hexshield-s17d or /private/tmp/hexshield-s17d.",
+    "No HexShield, HexDNS, step-ca, ACME, or DNS environment variable names were present in the current shell environment.",
+    "package.json exposes CP2 fixture and CP3 manual DNS smokes but no live HexDNS plus step-ca proof command.",
+    "CP2-001 evidence classifies live HexDNS as BLOCKED_EXTERNAL and records that the Docker HexDNS fixture does not count as production HexDNS evidence.",
+    "GA-003 historical tracker evidence records an L3 live DNS-01 pass but L4 full HexShield plus HexDNS plus step-ca issuance remains blocked.",
+    "Tracker validation passed after adding this blocker row."
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "BLOCKED_EXTERNAL: no current live HexDNS endpoint/credential/trust bundle handoff and no current live proof command are available in this repository execution."
+  ],
+  "negative_test_results": [
+    "Fixture DNS-01 issuance remains classified as Docker development evidence only.",
+    "Historical L3 present/check/cleanup evidence is not promoted to L4 certificate issuance proof.",
+    "No live DNS-01 TXT value was generated, printed, or persisted by this blocker audit."
+  ],
+  "security_test_results": [
+    "No raw DNS-01 TXT value, token, Authorization header, password, private key, or client-key material was read or printed.",
+    "No direct PowerDNS, HexDNS PostgreSQL, zone-file, generic record CRUD, or lower-level DNS provider shortcut was added.",
+    "The only permitted future live path remains HexDNS Manager API DNS-01 over HTTPS/mTLS with dns01 scopes and exact cleanup."
+  ],
+  "failure_test_results": [
+    "Live proof could not run because current handoff files, endpoint configuration, credentials, and a live proof command are absent from the repository execution environment."
+  ],
+  "regression_result": "Documentation and tracker blocker evidence only; no runtime code changed.",
+  "blocked_status": "BLOCKED",
+  "uat_result": "BLOCKED_EXTERNAL",
+  "documentation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md",
+    "docs/integrations/HEXDNS_HANDOFF_SNAPSHOT.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "docs/architecture/HEXSHIELD_PRODUCT_CONTEXT.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "Current CP2/CP3 certificate issuance evidence uses the Docker HexDNS DNS-01 fixture.",
+    "Historical S17D L3 live DNS-01 evidence is not current L4 HexShield plus HexDNS plus step-ca issuance evidence.",
+    "This evidence does not run or simulate live HexDNS DNS-01 mutation."
+  ],
+  "required_to_unblock": [
+    "Current live HexDNS Manager API endpoint, trust bundle, and scoped DNS-01 credential handoff supplied without exposing secret values.",
+    "Approved live proof command or harness wired to the CP2 issuer path without direct DNS backend access.",
+    "Live capabilities, present, polling check, certificate issuance through step-ca, exact cleanup, and post-cleanup evidence.",
+    "Redacted evidence proving HTTPS/mTLS, server identity verification, dns01-only scopes, zone scope, and no raw TXT/token/private-key leakage.",
+    "Tracker/status/runbook updates and focused CP2/CP3 regression after the live proof passes."
+  ],
+  "blockers": [
+    "No current live HexDNS endpoint/credential/trust bundle handoff is present.",
+    "No current live HexDNS plus step-ca proof command exists in package.json.",
+    "Live proof requires external HexDNS lab/platform access and scoped credentials."
+  ],
+  "skipped_tests": [
+    "Live HexDNS Manager API capabilities",
+    "Live HexDNS DNS-01 present/check/cleanup",
+    "Live HexShield plus HexDNS plus step-ca certificate issuance",
+    "Independent QA/UAT signoff"
+  ],
+  "commit_shas": [
+    "330ee042cadbeeb69a8f7e750b10cbddc2aee890"
+  ],
+  "verified_at": "2026-07-23T18:29:22Z",
+  "verified_by_role": "Codex Goal Mode blocker audit",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

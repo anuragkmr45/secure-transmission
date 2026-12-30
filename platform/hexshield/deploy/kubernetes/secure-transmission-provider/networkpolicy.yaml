@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hexshield-secure-transmission-provider
+  namespace: hexshield-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hexshield
+      app.kubernetes.io/component: secure-transmission-provider
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: secure-transmission-control }
+          podSelector:
+            matchLabels: { app.kubernetes.io/component: integration-worker }
+      ports: [{ protocol: TCP, port: 8443 }]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: hexshield-database }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: postgresql }
+      ports: [{ protocol: TCP, port: 5432 }]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }

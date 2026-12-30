@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secure-transmission.invalid/schemas/gateway-agent-config-v1.json",
+  "title": "Secure Transmission strongSwan/IPsec gateway agent configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "gatewayId",
+    "broker",
+    "pool",
+    "policyDelivery",
+    "stateFile",
+    "heartbeatIntervalMs",
+    "revocationPollIntervalMs",
+    "revocationMaxStalenessMs",
+    "revocationPageSize",
+    "maxConcurrentAuthorizations",
+    "establishmentTimeoutMs"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "gatewayId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}$"
+    },
+    "strongSwan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "viciSocketPath",
+        "viciSocketOwnerUid",
+        "admissionSocketPath",
+        "swanctlPath",
+        "xfrmInterfaceName",
+        "xfrmInterfaceId",
+        "classicalSecurityProfileId",
+        "pqcSecurityProfileId",
+        "eventBlockTimeoutMs"
+      ],
+      "properties": {
+        "viciSocketPath": { "type": "string", "pattern": "^/" },
+        "viciSocketOwnerUid": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "admissionSocketPath": { "type": "string", "pattern": "^/" },
+        "swanctlPath": { "type": "string", "pattern": "^/" },
+        "xfrmInterfaceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15,
+          "pattern": "^[A-Za-z0-9_.:-]+$"
+        },
+        "xfrmInterfaceId": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "classicalSecurityProfileId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "pqcSecurityProfileId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "eventBlockTimeoutMs": { "type": "integer", "minimum": 1000, "maximum": 15000 }
+        ,
+        "networkAdmission": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "listenAddress",
+            "listenPort",
+            "serverIdentity",
+            "serverCertificateFile",
+            "serverKeyFile",
+            "clientCaFile"
+          ],
+          "properties": {
+            "listenAddress": { "type": "string", "format": "ipv4" },
+            "listenPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "serverIdentity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "description": "Exact commissioned gateway DNS name or IPv4 address present in the admission server certificate SAN; wildcards and CN fallback are rejected."
+            },
+            "serverCertificateFile": { "type": "string", "pattern": "^/" },
+            "serverKeyFile": { "type": "string", "pattern": "^/" },
+            "clientCaFile": { "type": "string", "pattern": "^/" }
+          }
+        }
+      }
+    },
+    "management": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["socketPath", "socketOwnerUid", "passwordFile", "blockTimeoutMs"],
+      "properties": {
+        "socketPath": { "type": "string", "pattern": "^/" },
+        "socketOwnerUid": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "passwordFile": { "type": "string", "pattern": "^/" },
+        "blockTimeoutMs": { "type": "integer", "minimum": 1000, "maximum": 15000 }
+      }
+    },
+    "broker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseUrl",
+        "serverName",
+        "caFile",
+        "clientCertificateFile",
+        "clientKeyFile",
+        "bearerTokenFile",
+        "requestTimeoutMs"
+      ],
+      "properties": {
+        "baseUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "serverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "description": "TLS server name. The runtime validator requires this to exactly match broker.baseUrl host after lowercase normalization."
+        },
+        "caFile": { "type": "string", "pattern": "^/" },
+        "clientCertificateFile": { "type": "string", "pattern": "^/" },
+        "clientKeyFile": { "type": "string", "pattern": "^/" },
+        "bearerTokenFile": { "type": "string", "pattern": "^/" },
+        "requestTimeoutMs": { "type": "integer", "minimum": 1000, "maximum": 30000 }
+      }
+    },
+    "pool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cidr", "serverIp", "reservedIps"],
+      "properties": {
+        "cidr": { "type": "string", "pattern": "^[0-9.]+/(1[6-9]|2[0-4])$" },
+        "serverIp": { "type": "string", "format": "ipv4" },
+        "reservedIps": {
+          "type": "array",
+          "maxItems": 1024,
+          "uniqueItems": true,
+          "items": { "type": "string", "format": "ipv4" }
+        }
+      }
+    },
+    "policyDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtimeDirectory",
+        "inboxFile",
+        "pollIntervalMs",
+        "maxStalenessMs",
+        "maximumResponseBytes"
+      ],
+      "properties": {
+        "runtimeDirectory": { "type": "string", "pattern": "^/" },
+        "inboxFile": { "type": "string", "pattern": "^/" },
+        "pollIntervalMs": { "type": "integer", "minimum": 1000, "maximum": 60000 },
+        "maxStalenessMs": { "type": "integer", "minimum": 10000, "maximum": 300000 },
+        "maximumResponseBytes": {
+          "type": "integer",
+          "minimum": 16000000,
+          "maximum": 20000000
+        },
+        "acknowledgement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "keyringFile",
+            "pollIntervalMs",
+            "maximumStalenessMs",
+            "waitTimeoutMs",
+            "futureClockSkewMs"
+          ],
+          "properties": {
+            "file": { "type": "string", "pattern": "^/" },
+            "keyringFile": { "type": "string", "pattern": "^/" },
+            "pollIntervalMs": { "type": "integer", "minimum": 100, "maximum": 5000 },
+            "maximumStalenessMs": { "type": "integer", "minimum": 1000, "maximum": 30000 },
+            "waitTimeoutMs": { "type": "integer", "minimum": 1000, "maximum": 30000 },
+            "futureClockSkewMs": { "type": "integer", "minimum": 0, "maximum": 30000 },
+            "signedEnvelopeV2": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "mlDsa65ProviderCommand",
+                "acceptedMlDsa65KeyIds",
+                "minimumGenerationExclusive"
+              ],
+              "properties": {
+                "mode": { "enum": ["migration", "ga"] },
+                "mlDsa65ProviderCommand": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096,
+                  "description": "JSON string array naming the commissioned local ML-DSA-65 provider command. The command receives sign/verify requests over stdin and no key seed or private material is carried in this configuration."
+                },
+                "acceptedMlDsa65KeyIds": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 16,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+                  }
+                },
+                "minimumGenerationExclusive": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stateFile": { "type": "string", "pattern": "^/" },
+    "runtimeHeartbeat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intervalMs", "maximumLeaseMs", "maximumSessions"],
+      "properties": {
+        "intervalMs": { "type": "integer", "minimum": 1000, "maximum": 30000 },
+        "maximumLeaseMs": { "type": "integer", "minimum": 5000, "maximum": 120000 },
+        "maximumSessions": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+      }
+    },
+    "heartbeatIntervalMs": { "type": "integer", "minimum": 5000, "maximum": 120000 },
+    "revocationPollIntervalMs": { "type": "integer", "minimum": 1000, "maximum": 30000 },
+    "revocationMaxStalenessMs": { "type": "integer", "minimum": 10000, "maximum": 300000 },
+    "revocationPageSize": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "maxConcurrentAuthorizations": { "type": "integer", "minimum": 1, "maximum": 2000 },
+    "establishmentTimeoutMs": { "type": "integer", "minimum": 5000, "maximum": 120000 }
+  }
+}

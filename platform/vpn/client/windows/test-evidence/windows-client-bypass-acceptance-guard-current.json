@@ -1,0 +1,118 @@
+{
+  "kind": "secure-transmission.windows-client-bypass-acceptance-guard-result.v1",
+  "generated_at_utc": "2026-07-25T09:33:56.261Z",
+  "checked_files": {
+    "contract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-bypass-acceptance.example.json",
+    "releaseContract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-release-acceptance.example.json",
+    "clientReadme": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\README.md",
+    "productCharter": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\28-VPN-Firewall-Client-Product-Charter.md",
+    "endToEndGuide": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\30-On-Prem-VPN-Firewall-End-to-End-Guide.md",
+    "status": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\29-VPN-Firewall-Implementation-Status.md",
+    "productionDossier": "C:\\Users\\labuser\\Desktop\\secureTransmission\\deploy\\kubernetes\\commissioning\\production-acceptance-dossier.example.json",
+    "localProofPack": "C:\\Users\\labuser\\Desktop\\secureTransmission\\scripts\\run-local-proof-pack.ps1",
+    "manifestWriter": "C:\\Users\\labuser\\Desktop\\secureTransmission\\scripts\\write-demo-evidence-manifest.ps1",
+    "manifestVerifier": "C:\\Users\\labuser\\Desktop\\secureTransmission\\scripts\\verify-demo-evidence-manifest.ps1"
+  },
+  "contract_summary": {
+    "target_matrix_requirements": 6,
+    "wfp_network_bypass_requirements": 12,
+    "identity_certificate_tunnel_requirements": 6,
+    "installer_operations_requirements": 6,
+    "retained_evidence_artifacts": 18,
+    "unique_retained_evidence_artifacts": 18,
+    "forbidden_secret_bundle_retained_artifacts": 0
+  },
+  "checks": [
+    {
+      "name": "contract has expected kind",
+      "passed": true
+    },
+    {
+      "name": "completed site contract contains no CHANGE_ME sentinels when required",
+      "passed": true
+    },
+    {
+      "name": "target matrix requires Windows builds, hardware models, TPM/Secure Boot, user profiles, WTS, and adapter profiles",
+      "passed": true
+    },
+    {
+      "name": "target matrix keys exactly match the Windows client bypass contract",
+      "passed": true
+    },
+    {
+      "name": "WFP and network bypass matrix covers early boot, IPv4, IPv6, route, adapter, DNS transition, encrypted DNS/QUIC, sleep, process kill, local admin, hostile driver, and failover",
+      "passed": true
+    },
+    {
+      "name": "WFP and network bypass keys exactly match the Windows client bypass contract",
+      "passed": true
+    },
+    {
+      "name": "identity, certificate, and tunnel matrix forbids PFX/password enrollment and requires TPM, MFA, DCO binding, revocation, and protected DNS evidence",
+      "passed": true
+    },
+    {
+      "name": "identity, certificate, and tunnel keys exactly match the Windows client bypass contract",
+      "passed": true
+    },
+    {
+      "name": "installer and operations matrix requires signed package, executable inventory/WFP parity, rollback/uninstall, SIEM/WORM, health containment, and signed customer acceptance",
+      "passed": true
+    },
+    {
+      "name": "installer and operations keys exactly match the Windows client bypass contract",
+      "passed": true
+    },
+    {
+      "name": "retained evidence names every target hardware, bypass, identity, tunnel, installer, audit, and signed acceptance artifact",
+      "passed": true
+    },
+    {
+      "name": "retained evidence keys exactly match the Windows client bypass contract",
+      "passed": true
+    },
+    {
+      "name": "retained Windows bypass evidence artifact names are unique",
+      "passed": true
+    },
+    {
+      "name": "retained Windows bypass evidence artifact names do not imply PFX, PKCS#12, private keys, client bundles, passwords, secrets, raw keys, or seeds",
+      "passed": true
+    },
+    {
+      "name": "release contract already keeps broad WFP, protected DNS, local-admin, OpenVPN/DCO, and no-PFX acceptance requirements",
+      "passed": true
+    },
+    {
+      "name": "client README keeps no-PFX/no-password, WFP, DCO, signed installer, and target hardware evidence as release blockers",
+      "passed": true
+    },
+    {
+      "name": "product charter keeps managed Windows client, no-bypass, local-admin, DCO, TPM, and capacity boundaries explicit",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide names target hardware stop conditions and Windows bypass evidence",
+      "passed": true
+    },
+    {
+      "name": "status page keeps Windows target hardware bypass evidence as a production blocker",
+      "passed": true
+    },
+    {
+      "name": "production dossier requires Windows bypass static guard, live hardware/bypass report, and retained evidence bundle",
+      "passed": true
+    },
+    {
+      "name": "local proof pack runs and summarizes Windows client bypass acceptance before production dossier",
+      "passed": true
+    },
+    {
+      "name": "manifest writer and verifier retain Windows client bypass acceptance artifact hashes",
+      "passed": true
+    }
+  ],
+  "result": "pass",
+  "proof_boundary": "Static local Windows client bypass acceptance evidence. It proves the release package now requires target Windows hardware and OS matrix evidence, exact signed executable/WFP parity, no-PFX TPM-backed enrollment, MFA, protected DNS transition, IPv4/IPv6/DoH/DoT/DoQ/QUIC leak denial, route/adapter/sleep/process/local-admin/hostile-driver bypass testing, OpenVPN/DCO gateway binding, revocation, SIEM/WORM correlation, and signed customer/security acceptance. It does not replace live target-PC execution or independent bypass testing.",
+  "evidence_file": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\test-evidence\\windows-client-bypass-acceptance-guard-current.json"
+}

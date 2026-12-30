@@ -1,0 +1,124 @@
+info:
+  name: Request stale automation-owned ACME DNS-01 TXT cleanup.
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/integrations/acme-dns01/cleanup-stale"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+  body:
+    type: json
+    data: |-
+      {
+        "request_id": "",
+        "zone": "",
+        "older_than_seconds": 0
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: ACME DNS-01 stale cleanup result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/acme-dns01/cleanup-stale"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "request_id": "",
+            "zone": "",
+            "older_than_seconds": 0
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "providerStatus": "cleanup_intent_recorded",
+            "cleaned": 0,
+            "preserved": 0,
+            "intents": [],
+            "retryable": false,
+            "auditEvidenceReference": "",
+            "evidence": {
+              "authoritativeAbsenceProof": "observed",
+              "authoritativeObservation": "pending",
+              "exactTXTMatchRequired": false,
+              "mutationPath": "fenced-agent-publication",
+              "providerAbsenceProof": "pending",
+              "siblingTXTPreservation": false,
+              "source": "manager-durable-intent",
+              "truth": "agent-publication-pending"
+            },
+            "truthModel": {
+              "doesNotMean": [],
+              "freshManualAndSiblingTXTValuesPreserved": false,
+              "means": ""
+            }
+          }
+  - name: 202 Response
+    description: ACME DNS-01 stale cleanup result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/acme-dns01/cleanup-stale"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "request_id": "",
+            "zone": "",
+            "older_than_seconds": 0
+          }
+    response:
+      status: 202
+      statusText: Accepted
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "providerStatus": "cleanup_intent_recorded",
+            "cleaned": 0,
+            "preserved": 0,
+            "intents": [],
+            "retryable": false,
+            "auditEvidenceReference": "",
+            "evidence": {
+              "authoritativeAbsenceProof": "observed",
+              "authoritativeObservation": "pending",
+              "exactTXTMatchRequired": false,
+              "mutationPath": "fenced-agent-publication",
+              "providerAbsenceProof": "pending",
+              "siblingTXTPreservation": false,
+              "source": "manager-durable-intent",
+              "truth": "agent-publication-pending"
+            },
+            "truthModel": {
+              "doesNotMean": [],
+              "freshManualAndSiblingTXTValuesPreserved": false,
+              "means": ""
+            }
+          }

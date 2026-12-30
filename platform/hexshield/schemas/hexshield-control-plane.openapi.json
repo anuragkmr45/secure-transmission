@@ -1,0 +1,1724 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HexShield Control Plane API",
+    "version": "0.17.2-s17c",
+    "description": "Machine-readable public REST contract for the implemented HexShield control-plane API. Human-QA sequencing and operational detail are documented in docs/api/CONTROL_PLANE_API_CONTRACTS.md and docs/api/FRONTEND_API_HANDOFF.md."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18080",
+      "description": "Docker development profile"
+    }
+  ],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Auth" },
+    { "name": "Applications" },
+    { "name": "Certificates" },
+    { "name": "DNS" },
+    { "name": "Activation" },
+    { "name": "Probe" },
+    { "name": "Policy" },
+    { "name": "Operations" },
+    { "name": "Dashboard" }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "API process liveness",
+        "security": [],
+        "responses": {
+          "200": { "description": "API process is alive", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OkResponse" } } } }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "API and PostgreSQL readiness",
+        "security": [],
+        "responses": {
+          "200": { "description": "Database query succeeded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OkResponse" } } } },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/config": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Safe auth and probe configuration",
+        "security": [],
+        "responses": {
+          "200": { "description": "Configuration returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthConfigResponse" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/oidc/login": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Start OIDC Authorization Code with PKCE",
+        "security": [],
+        "responses": {
+          "200": { "description": "OIDC login request created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OidcLoginResponse" } } } },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/callback": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Complete OIDC callback and create BFF session",
+        "security": [],
+        "parameters": [
+          { "name": "code", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "201": { "description": "BFF session created", "headers": { "Set-Cookie": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OidcCallbackResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/oidc/backchannel-logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Validate OIDC back-channel logout and revoke matching BFF sessions",
+        "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/OidcBackchannelLogoutRequest" } },
+            "application/x-www-form-urlencoded": { "schema": { "$ref": "#/components/schemas/OidcBackchannelLogoutRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Matching sessions revoked", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OidcBackchannelLogoutResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/fixture-login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Create fixture BFF session for local QA",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FixtureLoginRequest" } } } },
+        "responses": {
+          "201": { "description": "BFF fixture session created", "headers": { "Set-Cookie": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FixtureLoginResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/local-login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Create BFF session with bootstrapped local admin credentials",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LocalLoginRequest" } } } },
+        "responses": {
+          "201": { "description": "BFF local session created", "headers": { "Set-Cookie": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LocalLoginResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/session": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Return current public BFF session",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Session returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Revoke current BFF session",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "responses": {
+          "200": { "description": "Logged out", "headers": { "Set-Cookie": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OkResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/identity/sessions/revoke": {
+      "post": {
+        "tags": ["Identity"],
+        "summary": "Revoke all active BFF sessions for one identity target",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionRevokeRequest" } } } },
+        "responses": {
+          "200": { "description": "Matching active sessions revoked", "headers": { "Set-Cookie": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionRevokeResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "415": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications": {
+      "get": {
+        "tags": ["Applications"],
+        "summary": "List applications",
+        "security": [{ "bffSessionCookie": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": { "description": "Application list", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationListResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "tags": ["Applications"],
+        "summary": "Register application",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterApplicationRequest" } } } },
+        "responses": {
+          "201": { "description": "Application registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationCreateResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}": {
+      "get": {
+        "tags": ["Applications"],
+        "summary": "Get application detail",
+        "security": [{ "bffSessionCookie": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" }
+        ],
+        "responses": {
+          "200": { "description": "Application detail", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationDetailResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "tags": ["Applications"],
+        "summary": "Update application backend and routing configuration",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationUpdateRequest" } } } },
+        "responses": {
+          "200": { "description": "Application updated and reconciliation queued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationMutationResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "tags": ["Applications"],
+        "summary": "Delete application and queue gateway reconciliation",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationLifecycleRequest" } } } },
+        "responses": {
+          "202": { "description": "Application delete queued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationMutationResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/enable": {
+      "post": {
+        "tags": ["Applications"],
+        "summary": "Enable application and queue gateway reconciliation",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationLifecycleRequest" } } } },
+        "responses": {
+          "202": { "description": "Application enable queued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationMutationResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/disable": {
+      "post": {
+        "tags": ["Applications"],
+        "summary": "Disable application and queue gateway reconciliation",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationLifecycleRequest" } } } },
+        "responses": {
+          "202": { "description": "Application disable queued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationMutationResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/reconcile": {
+      "post": {
+        "tags": ["Applications"],
+        "summary": "Retry application reconciliation",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationLifecycleRequest" } } } },
+        "responses": {
+          "202": { "description": "Application reconciliation queued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplicationMutationResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/certificates": {
+      "post": {
+        "tags": ["Certificates"],
+        "summary": "Request application certificate",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CertificateRequestInput" } } } },
+        "responses": {
+          "202": { "description": "Certificate request accepted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CertificateRequestResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/certificates": {
+      "get": {
+        "tags": ["Certificates"],
+        "summary": "List certificate center state",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Certificate center returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CertificateListResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/dns/manual-request": {
+      "post": {
+        "tags": ["DNS"],
+        "summary": "Generate and record manual application DNS instructions",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualDnsRequestInput" } } } },
+        "responses": {
+          "202": { "description": "Manual DNS request recorded", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualDnsRequestResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/dns/manual-observations": {
+      "post": {
+        "tags": ["DNS"],
+        "summary": "Record authoritative manual DNS observation",
+        "security": [{ "bffSessionCookie": [], "csrfToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualDnsObservationInput" } } } },
+        "responses": {
+          "202": { "description": "Manual DNS observation accepted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualDnsObservationResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "422": { "description": "Observation failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualDnsObservationResponse" } } } }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/activation": {
+      "get": {
+        "tags": ["Activation"],
+        "summary": "Get application activation timeline",
+        "security": [{ "bffSessionCookie": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" }
+        ],
+        "responses": {
+          "200": { "description": "Activation returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivationResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/activations": {
+      "get": {
+        "tags": ["Activation"],
+        "summary": "List activation summaries",
+        "security": [{ "bffSessionCookie": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" }
+        ],
+        "responses": {
+          "200": { "description": "Activation list returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActivationListResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/probe-target": {
+      "get": {
+        "tags": ["Probe"],
+        "summary": "Return signed probe target for a domain",
+        "security": [{ "probeId": [], "probeTimestamp": [], "probeSignature": [] }],
+        "parameters": [
+          { "name": "domain", "in": "query", "required": true, "schema": { "type": "string", "example": "app.hexshield.test" } },
+          { "$ref": "#/components/parameters/ProbeId" },
+          { "$ref": "#/components/parameters/ProbeTimestamp" },
+          { "$ref": "#/components/parameters/ProbeSignature" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "responses": {
+          "200": { "description": "Probe target returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProbeTargetResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/applications/{id}/probe-results": {
+      "post": {
+        "tags": ["Probe"],
+        "summary": "Record signed independent probe evidence",
+        "security": [{ "probeId": [], "probeTimestamp": [], "probeSignature": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/ApplicationId" },
+          { "$ref": "#/components/parameters/ProbeId" },
+          { "$ref": "#/components/parameters/ProbeTimestamp" },
+          { "$ref": "#/components/parameters/ProbeSignature" },
+          { "$ref": "#/components/parameters/CorrelationId" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProbeResultInput" } } } },
+        "responses": {
+          "202": { "description": "Probe accepted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProbeResultResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "422": { "description": "Probe failed runtime checks", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProbeResultResponse" } } } },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/policies/runtime": {
+      "get": {
+        "tags": ["Policy"],
+        "summary": "Get safe runtime policy state",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Policy runtime returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PolicyRuntimeResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/policies/audit": {
+      "get": {
+        "tags": ["Policy"],
+        "summary": "Get safe policy audit summary",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Policy audit returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PolicyAuditResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/audit/events/export": {
+      "get": {
+        "tags": ["Policy"],
+        "summary": "Export bounded redacted audit events",
+        "security": [{ "bffSessionCookie": [] }],
+        "parameters": [
+          { "name": "since", "in": "query", "required": false, "schema": { "type": "string", "format": "date-time" } },
+          { "name": "until", "in": "query", "required": false, "schema": { "type": "string", "format": "date-time" } },
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 5000 } }
+        ],
+        "responses": {
+          "200": { "description": "Bounded redacted audit event export returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuditExportResponse" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/identity/summary": {
+      "get": {
+        "tags": ["Policy"],
+        "summary": "Get safe identity and session summary",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Identity summary returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IdentitySummaryResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/operations/summary": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Get operation counters",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Operations summary returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OperationsSummaryResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/v1/gateways": {
+      "get": {
+        "tags": ["Gateways"],
+        "summary": "List gateway xDS/SDS runtime inventory",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Gateway inventory returned", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GatewayInventoryResponse" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Prometheus metrics",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Prometheus text exposition", "content": { "text/plain": { "schema": { "type": "string" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Server-rendered operator dashboard",
+        "security": [{ "bffSessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Dashboard HTML", "content": { "text/html": { "schema": { "type": "string" } } } },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bffSessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-hexshield-bff",
+        "description": "Server-side BFF session cookie. The browser must not read or construct this cookie."
+      },
+      "csrfToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-csrf-token",
+        "description": "CSRF token returned by a local fixture login or OIDC callback and required for state-changing browser requests."
+      },
+      "probeId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-hexshield-probe-id",
+        "description": "Independent probe identity header."
+      },
+      "probeTimestamp": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-hexshield-probe-timestamp",
+        "description": "Bounded-time probe request timestamp."
+      },
+      "probeSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-hexshield-probe-signature",
+        "description": "HMAC signature for the independent probe request."
+      }
+    },
+    "parameters": {
+      "ApplicationId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "minLength": 1 }
+      },
+      "CorrelationId": {
+        "name": "X-Correlation-Id",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string" }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 100 }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string" }
+      },
+      "ProbeId": {
+        "name": "x-hexshield-probe-id",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      },
+      "ProbeTimestamp": {
+        "name": "x-hexshield-probe-timestamp",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "format": "date-time" }
+      },
+      "ProbeSignature": {
+        "name": "x-hexshield-probe-signature",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Error response",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "AnyObject": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "AuthState": {
+        "type": "object",
+        "required": ["mode", "auth_required", "csrf_required", "cookie_secure", "oidc_configured", "lab_opt_out"],
+        "properties": {
+          "mode": { "type": "string", "enum": ["disabled", "fixture", "oidc"] },
+          "auth_required": { "type": "boolean" },
+          "csrf_required": { "type": "boolean" },
+          "cookie_secure": { "type": "boolean" },
+          "oidc_configured": { "type": "boolean" },
+          "lab_opt_out": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "OidcTokenMetadata": {
+        "type": "object",
+        "required": ["issuer", "subject", "audience", "key_id", "expires_at"],
+        "properties": {
+          "issuer": { "type": "string", "format": "uri" },
+          "subject": { "type": "string" },
+          "audience": { "type": "array", "items": { "type": "string" } },
+          "key_id": { "type": "string" },
+          "expires_at": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "OkResponse": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true }
+        },
+        "additionalProperties": false
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" },
+          "code": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "AuthConfigResponse": {
+        "type": "object",
+        "required": ["auth", "probe_ingestion_configured"],
+        "properties": {
+          "auth": { "$ref": "#/components/schemas/AuthState" },
+          "probe_ingestion_configured": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "OidcLoginResponse": {
+        "type": "object",
+        "required": ["ok", "authorization_url", "state_ref", "code_challenge_method"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "authorization_url": { "type": "string" },
+          "state_ref": { "type": "string" },
+          "code_challenge_method": { "type": "string", "const": "S256" }
+        },
+        "additionalProperties": false
+      },
+      "PublicSession": {
+        "type": "object",
+        "required": ["id", "user_id", "oidc_subject", "oidc_sid", "roles", "mfa_level", "device_managed", "device_revoked", "access_scope", "state", "created_at", "expires_at", "step_up_expires_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "user_id": { "type": "string" },
+          "oidc_subject": { "type": "string" },
+          "oidc_sid": { "type": ["string", "null"] },
+          "roles": { "type": "array", "items": { "type": "string" } },
+          "mfa_level": { "type": "string", "enum": ["none", "mfa", "step_up"] },
+          "device_id": { "type": ["string", "null"] },
+          "device_managed": { "type": "boolean" },
+          "device_revoked": { "type": "boolean" },
+          "access_scope": { "$ref": "#/components/schemas/AuthorizationScope" },
+          "state": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED"] },
+          "created_at": { "type": "string" },
+          "expires_at": { "type": "string" },
+          "step_up_expires_at": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "AuthorizationScope": {
+        "type": "object",
+        "required": ["applications", "application_domains", "environments", "sites", "approval_subjects"],
+        "properties": {
+          "applications": { "type": "array", "items": { "type": "string" } },
+          "application_domains": { "type": "array", "items": { "type": "string" } },
+          "environments": { "type": "array", "items": { "type": "string" } },
+          "sites": { "type": "array", "items": { "type": "string" } },
+          "approval_subjects": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      },
+      "ApprovalContext": {
+        "type": "object",
+        "required": ["approved_by", "approved_at", "expires_at", "action", "resource", "generation", "content_digest"],
+        "properties": {
+          "approved_by": { "type": "string" },
+          "approved_at": { "type": "string", "format": "date-time" },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "action": { "type": "string" },
+          "resource": { "type": "string" },
+          "generation": { "type": "integer", "minimum": 1 },
+          "content_digest": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "FixtureLoginRequest": {
+        "type": "object",
+        "required": ["user_id", "oidc_subject"],
+        "properties": {
+          "user_id": { "type": "string" },
+          "oidc_subject": { "type": "string" },
+          "roles": { "type": "array", "items": { "type": "string" }, "default": ["operator"] },
+          "mfa_level": { "type": "string", "enum": ["none", "mfa", "step_up"], "default": "none" },
+          "ttl_seconds": { "type": "integer", "minimum": 1, "maximum": 28800 },
+          "step_up_expires_at": { "type": ["string", "null"] },
+          "device_id": { "type": ["string", "null"] },
+          "device_managed": { "type": "boolean", "default": false },
+          "device_revoked": { "type": "boolean", "default": false },
+          "authorization_context": { "$ref": "#/components/schemas/AuthorizationScope" }
+        },
+        "additionalProperties": true
+      },
+      "FixtureLoginResponse": {
+        "type": "object",
+        "required": ["session", "csrf_token"],
+        "properties": {
+          "session": { "$ref": "#/components/schemas/PublicSession" },
+          "csrf_token": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "LocalLoginRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": { "type": "string", "minLength": 1 },
+          "password": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      },
+      "LocalLoginResponse": {
+        "type": "object",
+        "required": ["session", "csrf_token", "user"],
+        "properties": {
+          "session": { "$ref": "#/components/schemas/PublicSession" },
+          "csrf_token": { "type": "string" },
+          "user": {
+            "type": "object",
+            "required": ["id", "username", "email", "display_name", "roles"],
+            "properties": {
+              "id": { "type": "string" },
+              "username": { "type": "string" },
+              "email": { "type": "string" },
+              "display_name": { "type": "string" },
+              "roles": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionResponse": {
+        "type": "object",
+        "required": ["session"],
+        "properties": {
+          "session": { "$ref": "#/components/schemas/PublicSession" }
+        },
+        "additionalProperties": false
+      },
+      "SessionRevokeRequest": {
+        "type": "object",
+        "oneOf": [
+          { "required": ["oidc_subject", "reason"] },
+          { "required": ["user_id", "reason"] }
+        ],
+        "properties": {
+          "oidc_subject": { "type": "string", "minLength": 1 },
+          "user_id": { "type": "string", "minLength": 1 },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[\\x20-\\x7E]+$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionRevokeResponse": {
+        "type": "object",
+        "required": ["ok", "revoked_sessions", "target_type", "current_session_revoked"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "revoked_sessions": { "type": "integer", "minimum": 0 },
+          "target_type": { "type": "string", "enum": ["oidc_subject", "user_id"] },
+          "current_session_revoked": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "OidcCallbackResponse": {
+        "type": "object",
+        "required": ["session", "csrf_token", "oidc", "contains_local_keycloak_runtime_evidence", "contains_live_keycloak_evidence", "contains_production_keycloak_evidence"],
+        "properties": {
+          "session": { "$ref": "#/components/schemas/PublicSession" },
+          "csrf_token": { "type": "string" },
+          "oidc": { "$ref": "#/components/schemas/OidcTokenMetadata" },
+          "contains_local_keycloak_runtime_evidence": { "type": "boolean" },
+          "contains_live_keycloak_evidence": { "type": "boolean" },
+          "contains_production_keycloak_evidence": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "OidcBackchannelLogoutRequest": {
+        "type": "object",
+        "required": ["logout_token"],
+        "properties": {
+          "logout_token": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      },
+      "OidcBackchannelLogoutResponse": {
+        "type": "object",
+        "required": ["ok", "revoked_sessions", "target_type", "contains_live_keycloak_evidence", "contains_production_keycloak_evidence"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true },
+          "revoked_sessions": { "type": "integer", "minimum": 0 },
+          "target_type": { "type": "string", "enum": ["oidc_subject", "oidc_sid"] },
+          "contains_live_keycloak_evidence": { "type": "boolean", "const": false },
+          "contains_production_keycloak_evidence": { "type": "boolean", "const": false }
+        },
+        "additionalProperties": false
+      },
+      "RegisterApplicationRequest": {
+        "type": "object",
+        "required": ["domain", "environment", "site", "gateway_cluster", "backend_url"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "example": "HexDNS" },
+          "domain": { "type": "string", "example": "app.hexshield.test" },
+          "environment": { "type": "string", "example": "dev" },
+          "site": { "type": "string", "example": "lab" },
+          "gateway_cluster": { "type": "string", "example": "gateway-a" },
+          "backend_identity": { "type": "string", "example": "backend.hexshield.test" },
+          "backend_url": { "type": "string", "format": "uri", "example": "http://192.168.1.101:5173" },
+          "backend_transport_mode": { "type": "string", "enum": ["HTTP_LEGACY", "HTTPS", "MTLS"], "example": "HTTP_LEGACY" },
+          "backendTransportMode": { "type": "string", "enum": ["HTTP_LEGACY", "HTTPS", "MTLS"], "example": "HTTP_LEGACY" },
+          "health_check_path": { "type": "string", "example": "/" },
+          "healthCheckPath": { "type": "string", "example": "/" },
+          "backend_isolation_mode": { "type": "string", "enum": ["disabled", "monitor"], "example": "disabled" },
+          "backendIsolationMode": { "type": "string", "enum": ["disabled", "monitor"], "example": "disabled" },
+          "approval": { "$ref": "#/components/schemas/ApprovalContext" }
+        }
+      },
+      "Application": {
+        "type": "object",
+        "required": ["id", "name", "domain", "environment", "site", "gateway_cluster", "backend_identity", "backend_url", "backend_scheme", "backend_host", "backend_port", "backend_transport_mode", "health_check_path", "backend_isolation_mode", "status", "current_generation"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "domain": { "type": "string" },
+          "environment": { "type": "string" },
+          "site": { "type": "string" },
+          "gateway_cluster": { "type": "string" },
+          "backend_identity": { "type": "string" },
+          "backend_url": { "type": "string" },
+          "backend_scheme": { "type": "string", "enum": ["http", "https"] },
+          "backend_host": { "type": "string" },
+          "backend_port": { "type": "integer" },
+          "backend_transport_mode": { "type": "string", "enum": ["HTTP_LEGACY", "HTTPS", "MTLS"] },
+          "health_check_path": { "type": "string" },
+          "backend_isolation_mode": { "type": "string", "enum": ["disabled", "monitor", "enforced"] },
+          "status": { "type": "string" },
+          "current_generation": { "type": "integer" },
+          "last_probe_at": { "type": ["string", "null"] },
+          "last_probe_status": { "type": ["string", "null"] },
+          "last_probe_summary": { "oneOf": [{ "$ref": "#/components/schemas/ProbeSummary" }, { "type": "null" }] },
+          "last_backend_health_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_backend_health_status": { "type": ["string", "null"], "enum": ["PASS", "FAIL", null] },
+          "last_backend_health_summary": { "oneOf": [{ "$ref": "#/components/schemas/AnyObject" }, { "type": "null" }] },
+          "created_at": { "type": "string" },
+          "updated_at": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "Pagination": {
+        "type": "object",
+        "required": ["limit", "has_more", "next_cursor"],
+        "properties": {
+          "limit": { "type": "integer" },
+          "has_more": { "type": "boolean" },
+          "next_cursor": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationListResponse": {
+        "type": "object",
+        "required": ["applications", "pagination"],
+        "properties": {
+          "applications": { "type": "array", "items": { "$ref": "#/components/schemas/Application" } },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationCreateResponse": {
+        "type": "object",
+        "required": ["application", "certificate_request", "correlation_id"],
+        "properties": {
+          "application": { "$ref": "#/components/schemas/Application" },
+          "certificate_request": { "oneOf": [{ "$ref": "#/components/schemas/CertificateRequest" }, { "type": "null" }] },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationUpdateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "example": "HexDNS" },
+          "environment": { "type": "string", "example": "lab" },
+          "site": { "type": "string", "example": "lab" },
+          "gateway_cluster": { "type": "string", "example": "gateway-a" },
+          "backend_identity": { "type": "string", "example": "192.168.1.101" },
+          "backend_url": { "type": "string", "format": "uri", "example": "http://192.168.1.101:5173" },
+          "backend_transport_mode": { "type": "string", "enum": ["HTTP_LEGACY", "HTTPS", "MTLS"], "example": "HTTP_LEGACY" },
+          "backendTransportMode": { "type": "string", "enum": ["HTTP_LEGACY", "HTTPS", "MTLS"], "example": "HTTP_LEGACY" },
+          "health_check_path": { "type": "string", "example": "/" },
+          "healthCheckPath": { "type": "string", "example": "/" },
+          "backend_isolation_mode": { "type": "string", "enum": ["disabled", "monitor"], "example": "disabled" },
+          "backendIsolationMode": { "type": "string", "enum": ["disabled", "monitor"], "example": "disabled" },
+          "approval": { "$ref": "#/components/schemas/ApprovalContext" }
+        }
+      },
+      "ApplicationLifecycleRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "approval": { "$ref": "#/components/schemas/ApprovalContext" }
+        }
+      },
+      "ApplicationMutationResponse": {
+        "type": "object",
+        "required": ["application", "reconciliation", "correlation_id"],
+        "properties": {
+          "application": { "$ref": "#/components/schemas/Application" },
+          "reconciliation": {
+            "type": "object",
+            "required": ["queued", "topic", "generation", "status"],
+            "properties": {
+              "queued": { "type": "boolean", "const": true },
+              "topic": { "type": "string" },
+              "generation": { "type": "integer", "minimum": 1 },
+              "status": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationDetailResponse": {
+        "type": "object",
+        "required": ["application"],
+        "properties": {
+          "application": { "$ref": "#/components/schemas/Application" }
+        },
+        "additionalProperties": false
+      },
+      "CertificateRequestInput": {
+        "type": "object",
+        "properties": {
+          "profile_id": { "type": "string", "default": "gateway-server" },
+          "profileId": { "type": "string" },
+          "identity_id": { "type": "string" },
+          "identityId": { "type": "string" },
+          "subject": { "type": "string" },
+          "approval": { "$ref": "#/components/schemas/ApprovalContext" }
+        },
+        "additionalProperties": false
+      },
+      "CertificateRequestResponse": {
+        "type": "object",
+        "required": ["certificate_request", "correlation_id"],
+        "properties": {
+          "certificate_request": { "$ref": "#/components/schemas/CertificateRequest" },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "CertificateRequest": {
+        "type": "object",
+        "required": ["id", "application_id", "application_generation", "profile_id", "identity_type", "identity_id", "subject", "sans", "status", "correlation_id"],
+        "properties": {
+          "id": { "type": "string" },
+          "application_id": { "type": "string" },
+          "application_generation": { "type": "integer", "minimum": 1 },
+          "profile_id": { "type": "string", "const": "gateway-server" },
+          "identity_type": { "type": "string", "const": "dns" },
+          "identity_id": { "type": "string" },
+          "subject": { "type": "string" },
+          "sans": { "type": "array", "items": { "type": "string" } },
+          "status": { "type": "string", "enum": ["REQUESTED", "ISSUING", "ISSUED", "FAILED"] },
+          "failure_code": { "type": ["string", "null"] },
+          "failure_reason": { "type": ["string", "null"] },
+          "correlation_id": { "type": "string" },
+          "created_at": { "type": ["string", "null"], "format": "date-time" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "CertificateCenterRow": {
+        "type": "object",
+        "required": ["request_id", "application_id", "application_domain", "profile", "subject", "approved_domain", "lifecycle_status", "next_safe_action"],
+        "properties": {
+          "request_id": { "type": "string" },
+          "certificate_id": { "type": ["string", "null"] },
+          "application_id": { "type": "string" },
+          "application_domain": { "type": "string" },
+          "profile": { "type": "string" },
+          "subject": { "type": "string" },
+          "approved_domain": { "type": "string" },
+          "issuer": { "type": ["string", "null"] },
+          "serial_number": { "type": ["string", "null"] },
+          "fingerprint": { "type": ["string", "null"] },
+          "valid_from": { "type": ["string", "null"], "format": "date-time" },
+          "expiry_date": { "type": ["string", "null"], "format": "date-time" },
+          "days_remaining": { "type": ["integer", "null"] },
+          "lifecycle_status": { "type": "string", "enum": ["REQUESTED", "ISSUING", "ISSUED", "FAILED"] },
+          "last_issuance_attempt": { "type": ["string", "null"], "format": "date-time" },
+          "current_failure": { "oneOf": [{ "$ref": "#/components/schemas/CertificateFailure" }, { "type": "null" }] },
+          "next_safe_action": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "CertificateFailure": {
+        "type": "object",
+        "required": ["code", "reason"],
+        "properties": {
+          "code": { "type": "string" },
+          "reason": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "CertificateListResponse": {
+        "type": "object",
+        "required": ["certificates"],
+        "properties": {
+          "certificates": { "type": "array", "items": { "$ref": "#/components/schemas/CertificateCenterRow" } }
+        },
+        "additionalProperties": false
+      },
+      "GatewayInventoryResponse": {
+        "type": "object",
+        "required": ["gateways"],
+        "properties": {
+          "gateways": { "type": "array", "items": { "$ref": "#/components/schemas/GatewayInventoryRow" } }
+        },
+        "additionalProperties": false
+      },
+      "GatewayInventoryRow": {
+        "type": "object",
+        "required": ["gateway_cluster", "status", "application_count", "active_application_count", "unhealthy_backend_count", "failed_probe_count", "xds", "sds", "applications", "next_safe_action"],
+        "properties": {
+          "gateway_cluster": { "type": "string" },
+          "status": { "type": "string", "enum": ["READY", "CONNECTED_IDLE", "CONTROL_PLANE_PENDING", "GATEWAY_NACKED", "GATEWAY_ACK_PENDING", "APPLICATION_HEALTH_DEGRADED"] },
+          "application_count": { "type": "integer", "minimum": 0 },
+          "active_application_count": { "type": "integer", "minimum": 0 },
+          "unhealthy_backend_count": { "type": "integer", "minimum": 0 },
+          "failed_probe_count": { "type": "integer", "minimum": 0 },
+          "xds": { "$ref": "#/components/schemas/GatewayPlaneState" },
+          "sds": { "$ref": "#/components/schemas/GatewayPlaneState" },
+          "applications": { "type": "array", "items": { "$ref": "#/components/schemas/GatewayApplicationSummary" } },
+          "next_safe_action": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "GatewayPlaneState": {
+        "type": "object",
+        "required": ["node_id", "connected", "current_generation", "desired_version", "updated_at", "application_count", "resource_count", "processed_request_count", "last_known_good_count", "resources"],
+        "properties": {
+          "node_id": { "type": ["string", "null"] },
+          "connected": { "type": "boolean" },
+          "current_generation": { "type": "integer", "minimum": 0 },
+          "desired_version": { "type": ["string", "null"] },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" },
+          "application_count": { "type": ["integer", "null"], "minimum": 0 },
+          "resource_count": { "type": "integer", "minimum": 0 },
+          "processed_request_count": { "type": ["integer", "null"], "minimum": 0 },
+          "last_known_good_count": { "type": "integer", "minimum": 0 },
+          "resources": { "type": "array", "items": { "$ref": "#/components/schemas/GatewayResourceState" } }
+        },
+        "additionalProperties": true
+      },
+      "GatewayResourceState": {
+        "type": "object",
+        "required": ["name", "desired_generation", "desired_version", "delivered_version", "ack_version", "nack_version", "nack_code", "last_known_good_version", "updated_at", "status"],
+        "properties": {
+          "name": { "type": ["string", "null"] },
+          "desired_generation": { "type": "integer", "minimum": 0 },
+          "desired_version": { "type": ["string", "null"] },
+          "delivered_version": { "type": ["string", "null"] },
+          "ack_version": { "type": ["string", "null"] },
+          "nack_version": { "type": ["string", "null"] },
+          "nack_code": { "type": ["string", "null"] },
+          "last_known_good_version": { "type": ["string", "null"] },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" },
+          "status": { "type": "string", "enum": ["ACKED", "ACK_PENDING", "NACKED"] }
+        },
+        "additionalProperties": false
+      },
+      "GatewayApplicationSummary": {
+        "type": "object",
+        "required": ["id", "domain", "environment", "site", "status", "current_generation", "backend_transport_mode", "last_probe_status", "last_backend_health_status"],
+        "properties": {
+          "id": { "type": "string" },
+          "domain": { "type": "string" },
+          "environment": { "type": "string" },
+          "site": { "type": "string" },
+          "status": { "type": "string" },
+          "current_generation": { "type": "integer", "minimum": 0 },
+          "backend_transport_mode": { "type": ["string", "null"] },
+          "last_probe_status": { "type": ["string", "null"] },
+          "last_backend_health_status": { "type": ["string", "null"], "enum": ["PASS", "FAIL", null] }
+        },
+        "additionalProperties": false
+      },
+      "ManualDnsRequestInput": {
+        "type": "object",
+        "properties": {
+          "record_type": { "type": "string", "default": "CNAME" },
+          "target": { "type": "string", "default": "gateway-a.hexshield.test" },
+          "ttl": { "type": "integer", "minimum": 30, "maximum": 300, "default": 60 },
+          "zone": { "type": "string", "default": "hexshield.test" },
+          "approval": { "$ref": "#/components/schemas/ApprovalContext" }
+        },
+        "additionalProperties": false
+      },
+      "ManualDnsRequestResponse": {
+        "type": "object",
+        "required": ["dns_request"],
+        "properties": {
+          "dns_request": { "$ref": "#/components/schemas/ManualDnsRequest" }
+        },
+        "additionalProperties": false
+      },
+      "RrsetRecord": {
+        "type": "object",
+        "required": ["type", "name", "value", "ttl"],
+        "properties": {
+          "type": { "type": "string", "const": "CNAME" },
+          "name": { "type": "string" },
+          "value": { "type": "string" },
+          "ttl": { "type": "integer", "minimum": 30, "maximum": 300 }
+        },
+        "additionalProperties": false
+      },
+      "ManualDnsRequest": {
+        "type": "object",
+        "required": ["mode", "status", "provider", "zone", "fqdn", "record_type", "ttl", "target", "rrset", "operator_instruction", "limitations", "application_id", "generation", "correlation_id"],
+        "properties": {
+          "mode": { "type": "string", "const": "MANUAL_DNS_WITH_INDEPENDENT_VERIFICATION" },
+          "status": { "type": "string", "const": "DNS_MANUAL_ACTION_REQUIRED" },
+          "provider": { "type": "string", "const": "HexDNS" },
+          "zone": { "type": "string" },
+          "fqdn": { "type": "string" },
+          "record_type": { "type": "string", "const": "CNAME" },
+          "ttl": { "type": "integer", "minimum": 30, "maximum": 300 },
+          "target": { "type": "string" },
+          "rrset": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/RrsetRecord" } },
+          "operator_instruction": { "type": "string" },
+          "limitations": { "type": "array", "items": { "type": "string" } },
+          "application_id": { "type": "string" },
+          "generation": { "type": "integer", "minimum": 1 },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ManualDnsObservationInput": {
+        "type": "object",
+        "required": ["fqdn", "record_type", "values", "authoritative"],
+        "properties": {
+          "fqdn": { "type": "string" },
+          "record_type": { "type": "string" },
+          "values": { "type": "array", "items": { "type": "string" } },
+          "authoritative": { "type": "boolean" },
+          "approval": { "$ref": "#/components/schemas/ApprovalContext" }
+        },
+        "additionalProperties": false
+      },
+      "ManualDnsObservationResponse": {
+        "type": "object",
+        "required": ["dns_observation"],
+        "properties": {
+          "dns_observation": { "$ref": "#/components/schemas/ManualDnsObservation" }
+        },
+        "additionalProperties": false
+      },
+      "ManualDnsObservation": {
+        "type": "object",
+        "required": ["application_id", "generation", "status", "result", "failures", "correlation_id"],
+        "properties": {
+          "application_id": { "type": "string" },
+          "generation": { "type": "integer", "minimum": 1 },
+          "status": { "type": "string", "enum": ["DNS_OBSERVED", "FAILED"] },
+          "result": { "type": "string", "enum": ["PASS", "FAIL"] },
+          "failures": { "type": "array", "items": { "type": "string" } },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ActivationResponse": {
+        "type": "object",
+        "required": ["activation"],
+        "properties": {
+          "activation": { "$ref": "#/components/schemas/ActivationState" }
+        },
+        "additionalProperties": false
+      },
+      "ActivationState": {
+        "type": "object",
+        "required": ["application_id", "domain", "status", "current_generation", "timeline", "components", "next_safe_action"],
+        "properties": {
+          "application_id": { "type": "string" },
+          "domain": { "type": "string" },
+          "status": { "type": "string" },
+          "current_generation": { "type": "integer", "minimum": 1 },
+          "last_probe_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_probe_status": { "type": ["string", "null"] },
+          "last_probe_summary": { "oneOf": [{ "$ref": "#/components/schemas/ProbeSummary" }, { "type": "null" }] },
+          "last_backend_health_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_backend_health_status": { "type": ["string", "null"], "enum": ["PASS", "FAIL", null] },
+          "last_backend_health_summary": { "oneOf": [{ "$ref": "#/components/schemas/AnyObject" }, { "type": "null" }] },
+          "timeline": { "type": "array", "items": { "$ref": "#/components/schemas/ActivationEvent" } },
+          "components": { "$ref": "#/components/schemas/ActivationComponents" },
+          "next_safe_action": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ActivationComponents": {
+        "type": "object",
+        "required": ["dns", "certificate", "gateway", "backend_health", "probe"],
+        "properties": {
+          "dns": { "$ref": "#/components/schemas/ActivationComponentState" },
+          "certificate": { "$ref": "#/components/schemas/ActivationComponentState" },
+          "gateway": { "$ref": "#/components/schemas/ActivationComponentState" },
+          "backend_health": { "$ref": "#/components/schemas/ActivationComponentState" },
+          "probe": { "$ref": "#/components/schemas/ActivationComponentState" }
+        },
+        "additionalProperties": false
+      },
+      "ActivationComponentState": {
+        "type": "object",
+        "required": ["component", "status", "generation", "event_type", "correlation_id", "observed_at", "next_safe_action"],
+        "properties": {
+          "component": { "type": "string" },
+          "status": { "type": "string" },
+          "generation": { "type": ["integer", "null"], "minimum": 1 },
+          "event_type": { "type": ["string", "null"] },
+          "correlation_id": { "type": ["string", "null"] },
+          "observed_at": { "type": ["string", "null"], "format": "date-time" },
+          "next_safe_action": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ActivationEvent": {
+        "type": "object",
+        "required": ["id", "application_id", "generation", "event_type", "status", "evidence", "correlation_id", "created_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "application_id": { "type": "string" },
+          "generation": { "type": "integer", "minimum": 1 },
+          "event_type": { "type": "string" },
+          "status": { "type": "string" },
+          "evidence": { "type": "object", "additionalProperties": true },
+          "correlation_id": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "ActivationListResponse": {
+        "type": "object",
+        "required": ["activations", "pagination"],
+        "properties": {
+          "activations": { "type": "array", "items": { "$ref": "#/components/schemas/ActivationState" } },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        },
+        "additionalProperties": false
+      },
+      "ProbeTargetResponse": {
+        "type": "object",
+        "required": ["probe_target"],
+        "properties": {
+          "probe_target": {
+            "type": "object",
+            "required": ["id", "domain", "current_generation"],
+            "properties": {
+              "id": { "type": "string" },
+              "domain": { "type": "string" },
+              "current_generation": { "type": "integer" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProbeResultInput": {
+        "type": "object",
+        "required": ["result", "application_domain", "generation", "status_code", "backend_service", "backend_client_subject", "checks", "correlation_id"],
+        "properties": {
+          "result": { "type": "string" },
+          "application_domain": { "type": "string" },
+          "generation": { "type": "integer" },
+          "status_code": { "type": "integer" },
+          "backend_service": { "type": "string" },
+          "backend_client_subject": { "type": "string" },
+          "gateway_certificate": { "$ref": "#/components/schemas/GatewayCertificateEvidence" },
+          "xds": { "$ref": "#/components/schemas/XdsEvidence" },
+          "sds": { "$ref": "#/components/schemas/SdsEvidence" },
+          "checks": { "$ref": "#/components/schemas/ProbeChecks" },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "GatewayCertificateEvidence": {
+        "type": "object",
+        "properties": {
+          "serial_number": { "type": ["string", "null"] },
+          "fingerprint256": { "type": ["string", "null"] },
+          "subject_alt_name": { "type": ["string", "null"] },
+          "valid_to": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "XdsEvidence": {
+        "type": "object",
+        "properties": {
+          "version": { "type": ["string", "null"] },
+          "listener_ack_version": { "type": ["string", "null"] },
+          "route_ack_version": { "type": ["string", "null"] },
+          "cluster_ack_version": { "type": ["string", "null"] },
+          "endpoint_ack_version": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "SdsEvidence": {
+        "type": "object",
+        "properties": {
+          "gateway_secret_version": { "type": ["string", "null"] },
+          "trust_bundle_version": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      },
+      "ProbeChecks": {
+        "type": "object",
+        "required": ["tls_ok", "certificate_chain_ok", "certificate_san_ok", "certificate_not_expired", "exact_sni_authority_ok", "backend_mtls_authorized", "identity_headers_sanitized", "xds_generation_ok", "sds_secret_version_ok"],
+        "properties": {
+          "tls_ok": { "type": "boolean" },
+          "certificate_chain_ok": { "type": "boolean" },
+          "certificate_san_ok": { "type": "boolean" },
+          "certificate_not_expired": { "type": "boolean" },
+          "exact_sni_authority_ok": { "type": "boolean" },
+          "backend_mtls_authorized": { "type": "boolean" },
+          "identity_headers_sanitized": { "type": "boolean" },
+          "xds_generation_ok": { "type": "boolean" },
+          "sds_secret_version_ok": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "ProbeSummary": {
+        "type": "object",
+        "properties": {
+          "result": { "type": ["string", "null"], "enum": ["PASS", "FAIL", null] },
+          "application_domain": { "type": ["string", "null"] },
+          "generation": { "type": ["integer", "null"] },
+          "status_code": { "type": ["integer", "null"] },
+          "backend_service": { "type": ["string", "null"] },
+          "backend_client_subject": { "type": ["string", "null"] },
+          "gateway_certificate": { "$ref": "#/components/schemas/GatewayCertificateEvidence" },
+          "xds": { "$ref": "#/components/schemas/XdsEvidence" },
+          "sds": { "$ref": "#/components/schemas/SdsEvidence" },
+          "checks": { "$ref": "#/components/schemas/ProbeChecks" },
+          "failures": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      },
+      "ProbeResultResponse": {
+        "type": "object",
+        "required": ["activation"],
+        "properties": {
+          "activation": { "$ref": "#/components/schemas/ProbeActivation" }
+        },
+        "additionalProperties": false
+      },
+      "PolicyRuntimeResponse": {
+        "type": "object",
+        "required": ["policy"],
+        "properties": {
+          "policy": { "$ref": "#/components/schemas/PolicyRuntime" }
+        },
+        "additionalProperties": false
+      },
+      "ProbeActivation": {
+        "type": "object",
+        "required": ["application_id", "generation", "status", "probe_result", "failures", "correlation_id"],
+        "properties": {
+          "application_id": { "type": "string" },
+          "generation": { "type": "integer", "minimum": 1 },
+          "status": { "type": "string", "enum": ["ACTIVE", "FAILED"] },
+          "probe_result": { "type": "string", "enum": ["PASS", "FAIL"] },
+          "failures": { "type": "array", "items": { "type": "string" } },
+          "correlation_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "PolicyBundleState": {
+        "type": "object",
+        "required": ["digest", "version", "generation", "key_id", "accepted_at", "issued_at", "expires_at"],
+        "properties": {
+          "digest": { "type": "string" },
+          "version": { "type": "string" },
+          "generation": { "type": "integer", "minimum": 1 },
+          "key_id": { "type": "string" },
+          "accepted_at": { "type": ["string", "null"], "format": "date-time" },
+          "issued_at": { "type": "string", "format": "date-time" },
+          "expires_at": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "PolicyRuntime": {
+        "type": "object",
+        "required": ["mode", "required", "active", "contains_live_opa_evidence"],
+        "properties": {
+          "mode": { "type": "string", "enum": ["disabled", "fixture"] },
+          "required": { "type": "boolean" },
+          "active": { "oneOf": [{ "$ref": "#/components/schemas/PolicyBundleState" }, { "type": "null" }] },
+          "contains_live_opa_evidence": { "type": "boolean" },
+          "persistence": { "$ref": "#/components/schemas/PolicyAudit" }
+        },
+        "additionalProperties": false
+      },
+      "PolicyAudit": {
+        "type": "object",
+        "required": ["active_bundle", "decision_summary", "recent_decisions", "contains_live_opa_evidence"],
+        "properties": {
+          "active_bundle": { "oneOf": [{ "$ref": "#/components/schemas/PersistedPolicyBundle" }, { "type": "null" }] },
+          "decision_summary": { "$ref": "#/components/schemas/PolicyDecisionSummary" },
+          "recent_decisions": { "type": "array", "items": { "$ref": "#/components/schemas/PolicyDecision" } },
+          "contains_live_opa_evidence": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      },
+      "PersistedPolicyBundle": {
+        "type": "object",
+        "properties": {
+          "bundle_version": { "type": "string" },
+          "key_id": { "type": "string" },
+          "digest": { "type": "string" },
+          "status": { "type": "string" },
+          "reason": { "type": "string" },
+          "issued_at": { "type": "string", "format": "date-time" },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "source": { "type": "string" },
+          "contains_live_opa_evidence": { "type": "boolean" },
+          "accepted_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "PolicyDecisionSummary": {
+        "type": "object",
+        "required": ["total_decisions", "allowed_decisions", "denied_decisions"],
+        "properties": {
+          "total_decisions": { "type": "integer", "minimum": 0 },
+          "allowed_decisions": { "type": "integer", "minimum": 0 },
+          "denied_decisions": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      },
+      "PolicyDecision": {
+        "type": "object",
+        "required": ["allowed", "reason", "bundle_version", "policy_digest", "user_id", "created_at"],
+        "properties": {
+          "allowed": { "type": "boolean" },
+          "reason": { "type": "string" },
+          "bundle_version": { "type": ["string", "null"] },
+          "policy_digest": { "type": ["string", "null"] },
+          "user_id": { "type": ["string", "null"] },
+          "created_at": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "SessionCounts": {
+        "type": "object",
+        "required": ["total_sessions", "active_sessions", "revoked_sessions", "expired_sessions", "managed_device_sessions", "revoked_device_sessions"],
+        "properties": {
+          "total_sessions": { "type": "integer", "minimum": 0 },
+          "active_sessions": { "type": "integer", "minimum": 0 },
+          "revoked_sessions": { "type": "integer", "minimum": 0 },
+          "expired_sessions": { "type": "integer", "minimum": 0 },
+          "managed_device_sessions": { "type": "integer", "minimum": 0 },
+          "revoked_device_sessions": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      },
+      "IdentitySummary": {
+        "type": "object",
+        "required": ["auth", "policy", "sessions"],
+        "properties": {
+          "auth": {
+            "type": "object",
+            "required": ["mode", "required", "csrf_required"],
+            "properties": {
+              "mode": { "type": "string", "enum": ["disabled", "fixture", "oidc"] },
+              "required": { "type": "boolean" },
+              "csrf_required": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          },
+          "policy": { "$ref": "#/components/schemas/PolicyRuntime" },
+          "sessions": { "$ref": "#/components/schemas/SessionCounts" }
+        },
+        "additionalProperties": false
+      },
+      "OperationsSummary": {
+        "type": "object",
+        "required": ["applications", "certificate_requests", "certificate_versions", "activation_events", "outbox_pending", "outbox_processed", "outbox_dead_letter", "oldest_pending_seconds", "audit_events"],
+        "properties": {
+          "applications": { "type": "integer", "minimum": 0 },
+          "certificate_requests": { "type": "integer", "minimum": 0 },
+          "certificate_versions": { "type": "integer", "minimum": 0 },
+          "activation_events": { "type": "integer", "minimum": 0 },
+          "outbox_pending": { "type": "integer", "minimum": 0 },
+          "outbox_processed": { "type": "integer", "minimum": 0 },
+          "outbox_dead_letter": { "type": "integer", "minimum": 0 },
+          "oldest_pending_seconds": { "type": ["number", "string"], "minimum": 0 },
+          "audit_events": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      },
+      "AuditEventRow": {
+        "type": "object",
+        "required": ["id", "action", "actor", "correlation_id", "application_id", "details", "created_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "action": { "type": ["string", "null"] },
+          "actor": { "type": ["string", "null"] },
+          "correlation_id": { "type": ["string", "null"] },
+          "application_id": { "type": ["string", "null"] },
+          "details": { "type": "object", "additionalProperties": true },
+          "created_at": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "BffSessionEventRow": {
+        "type": "object",
+        "required": ["id", "session_id", "event_type", "actor", "details", "created_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "session_id": { "type": ["string", "null"] },
+          "event_type": { "type": ["string", "null"] },
+          "actor": { "type": ["string", "null"] },
+          "details": { "type": "object", "additionalProperties": true },
+          "created_at": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "AuditExport": {
+        "type": "object",
+        "required": ["schema_version", "export_type", "generated_at", "filters", "event_count", "source_counts", "raw_event_details_included", "redacted", "audit_events", "bff_session_events"],
+        "properties": {
+          "schema_version": { "type": "integer", "const": 1 },
+          "export_type": { "type": "string", "const": "hexshield.audit_events.export.v1" },
+          "generated_at": { "type": "string", "format": "date-time" },
+          "filters": {
+            "type": "object",
+            "required": ["since", "until", "limit", "retention_days"],
+            "properties": {
+              "since": { "type": "string", "format": "date-time" },
+              "until": { "type": "string", "format": "date-time" },
+              "limit": { "type": "integer", "minimum": 1, "maximum": 5000 },
+              "retention_days": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": false
+          },
+          "event_count": { "type": "integer", "minimum": 0 },
+          "source_counts": {
+            "type": "object",
+            "required": ["audit_events", "bff_session_events"],
+            "properties": {
+              "audit_events": { "type": "integer", "minimum": 0 },
+              "bff_session_events": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
+          },
+          "raw_event_details_included": { "type": "boolean", "const": false },
+          "redacted": { "type": "boolean", "const": true },
+          "audit_events": { "type": "array", "items": { "$ref": "#/components/schemas/AuditEventRow" } },
+          "bff_session_events": { "type": "array", "items": { "$ref": "#/components/schemas/BffSessionEventRow" } }
+        },
+        "additionalProperties": false
+      },
+      "AuditExportResponse": {
+        "type": "object",
+        "required": ["audit_export"],
+        "properties": {
+          "audit_export": { "$ref": "#/components/schemas/AuditExport" }
+        },
+        "additionalProperties": false
+      },
+      "PolicyAuditResponse": {
+        "type": "object",
+        "required": ["policy_audit"],
+        "properties": {
+          "policy_audit": { "$ref": "#/components/schemas/PolicyAudit" }
+        },
+        "additionalProperties": false
+      },
+      "IdentitySummaryResponse": {
+        "type": "object",
+        "required": ["identity"],
+        "properties": {
+          "identity": { "$ref": "#/components/schemas/IdentitySummary" }
+        },
+        "additionalProperties": false
+      },
+      "OperationsSummaryResponse": {
+        "type": "object",
+        "required": ["operations"],
+        "properties": {
+          "operations": { "$ref": "#/components/schemas/OperationsSummary" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

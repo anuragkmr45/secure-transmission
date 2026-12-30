@@ -1,0 +1,18 @@
+# Lab-only L3 HTTPS/mTLS readiness overlay for HexShield integration proof.
+# Generated certificates and private keys must live outside git. By default this
+# overlay reads them from /tmp/hexshield-s17d/hexdns-l3-tls on the host.
+# This proves the Manager API TLS path in the Docker lab; it is not a production
+# certificate profile.
+services:
+  manager-api:
+    environment:
+      HEXDNS_TLS_ENABLED: "true"
+      HEXDNS_TLS_ADDR: ":8443"
+      HEXDNS_TLS_CERT_FILE: /tls/server.crt
+      HEXDNS_TLS_KEY_FILE: /tls/server.key
+      HEXDNS_TLS_CLIENT_CA_FILE: /tls/ca.crt
+      HEXDNS_TLS_REQUIRE_CLIENT_CERT_FOR_AGENT: "${HEXDNS_TLS_REQUIRE_CLIENT_CERT_FOR_AGENT:-true}"
+    ports:
+      - "${HEXDNS_LOCAL_BIND_IP:-127.0.0.1}:${HEXDNS_L3_MANAGER_EXPOSE_PORT:-18443}:8443"
+    volumes:
+      - "${HEXDNS_L3_TLS_DIR:-/tmp/hexshield-s17d/hexdns-l3-tls}:/tls:ro"

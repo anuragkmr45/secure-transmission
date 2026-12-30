@@ -1,0 +1,82 @@
+groups:
+  - name: hexdns-dns-native-normalization
+    interval: 15s
+    rules:
+      - record: hexdns_dns_query_messages_received_total
+        expr: dnsdist_queries
+      - record: hexdns_dns_acl_rejected_total
+        expr: dnsdist_acl_drops
+      - record: hexdns_dns_dynamic_blocked_total
+        expr: dnsdist_dyn_blocked
+      - record: hexdns_dns_noncompliant_queries_total
+        expr: dnsdist_noncompliant_queries
+      - record: hexdns_dns_responses_total
+        expr: dnsdist_frontend_noerror
+        labels: {rcode: NOERROR}
+      - record: hexdns_dns_responses_total
+        expr: dnsdist_frontend_nxdomain
+        labels: {rcode: NXDOMAIN}
+      - record: hexdns_dns_responses_total
+        expr: dnsdist_frontend_servfail
+        labels: {rcode: SERVFAIL}
+      - record: hexdns_dns_downstream_timeouts_total
+        expr: dnsdist_downstream_timeouts
+      - record: hexdns_dns_rule_drops_total
+        expr: dnsdist_rule_drop
+      - record: hexdns_dns_resolver_queries_total
+        expr: hexdns_unbound_queries_total
+      - record: hexdns_dns_cache_hits_total
+        expr: hexdns_unbound_cache_hits_total
+      - record: hexdns_dns_cache_misses_total
+        expr: hexdns_unbound_cache_misses_total
+      - record: hexdns_dns_authoritative_queries_total
+        expr: pdns_auth_udp_queries + pdns_auth_tcp_queries
+
+  - name: hexdns-dns-operational
+    interval: 15s
+    rules:
+      - record: site_plane:hexdns_dns_queries:rate1m
+        expr: sum by (environment_id, site_id, plane) (rate(hexdns_dns_query_messages_received_total[1m])) or sum by (environment_id, site_id, plane) (rate(hexdns_dns_authoritative_queries_total[1m]))
+      - record: site_plane:hexdns_dns_queries:rate5m
+        expr: sum by (environment_id, site_id, plane) (rate(hexdns_dns_query_messages_received_total[5m])) or sum by (environment_id, site_id, plane) (rate(hexdns_dns_authoritative_queries_total[5m]))
+      - record: site_plane_rcode:hexdns_dns_responses:rate5m
+        expr: sum by (environment_id, site_id, plane, rcode) (rate(hexdns_dns_responses_total[5m]))
+      - record: site_plane:hexdns_dns_servfail:ratio_rate5m
+        expr: sum by (environment_id, site_id, plane) (rate(hexdns_dns_responses_total{rcode="SERVFAIL"}[5m])) / clamp_min(sum by (environment_id, site_id, plane) (rate(hexdns_dns_responses_total[5m])), 1)
+      - record: site_plane:hexdns_dns_cache_hit:ratio_rate5m
+        expr: sum by (environment_id, site_id, plane) (rate(hexdns_dns_cache_hits_total[5m])) / clamp_min(sum by (environment_id, site_id, plane) (rate(hexdns_dns_resolver_queries_total[5m])), 1)
+      - record: site_plane:hexdns_dns_accounting_residual:rate5m
+        expr: sum by (environment_id, site_id, plane) (rate(hexdns_dns_query_messages_received_total[5m]) - rate(hexdns_dns_noncompliant_queries_total[5m]) - rate(hexdns_dns_responses_total[5m]) - rate(hexdns_dns_downstream_timeouts_total[5m]) - rate(hexdns_dns_rule_drops_total[5m]))
+
+  - name: hexdns-dns-alerts
+    interval: 15s
+    rules:
+      - alert: HexDNSDNSTelemetryTargetDown
+        expr: up{job=~"hexdns-dnsdist|hexdns-powerdns|hexdns-unbound"} == 0
+        for: 45s
+        labels: {severity: warning}
+        annotations:
+          summary: DNS telemetry target is unavailable
+      - alert: HexDNSDNSTelemetryStale
+        expr: time() - timestamp(site_plane:hexdns_dns_queries:rate1m) > 45
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: DNS query-volume samples are stale
+      - alert: HexDNSDNSCounterReset
+        expr: resets(hexdns_dns_query_messages_received_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: DNS query counter reset detected
+      - alert: HexDNSDNSAccountingResidual
+        expr: abs(site_plane:hexdns_dns_accounting_residual:rate5m) > clamp_min(site_plane:hexdns_dns_queries:rate5m * 0.001, 1)
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: DNS counter accounting residual exceeds tolerance
+      - alert: HexDNSDNSServfailHigh
+        expr: site_plane:hexdns_dns_servfail:ratio_rate5m > 0.01
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: DNS SERVFAIL ratio exceeds one percent

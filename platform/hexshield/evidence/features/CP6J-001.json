@@ -1,0 +1,85 @@
+{
+  "row_id": "CP6J-001",
+  "slice_id": "CP6J",
+  "feature": "OpenTelemetry trace and log export runtime smoke",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T07:02:18.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "42186eb",
+  "requirement_ids": [
+    "Prompt section 10 CP6 OpenTelemetry",
+    "Prompt section 13 Docker black-box tests",
+    "CP6J-TELEMETRY-EXPORT-SMOKE"
+  ],
+  "implemented": [
+    "Added an OTLP HTTP receiver to the local OpenTelemetry Collector configuration.",
+    "Added local traces and logs pipelines that use the OTLP receiver, batch processor, and debug exporter.",
+    "Published OTLP HTTP only on loopback 127.0.0.1:14318 in the Docker observability profile.",
+    "Added npm run cp6:telemetry-export-smoke to post deterministic TEST_FIXTURE_ONLY trace and log records and verify collector-accepted counters.",
+    "Kept the existing OpenTelemetry metrics-pipeline smoke passing after adding trace/log pipelines.",
+    "Added static tests, secret-scan coverage, and runbook documentation."
+  ],
+  "tests_run": [
+    "node --test test/cp6-observability.test.js",
+    "npm run cp6:telemetry-export-smoke",
+    "npm run cp6:otel-runtime-smoke",
+    "npm test",
+    "npm run build",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=hexshield-cp6 --format '{{.Names}} {{.Status}}'"
+  ],
+  "test_results": [
+    "PASS: node --test test/cp6-observability.test.js returned 5 passing tests.",
+    "PASS: npm run cp6:telemetry-export-smoke returned ok true with trace_export_status 200, log_export_status 200, accepted_spans 1, accepted_log_records 1, and project volume cleanup.",
+    "PASS: npm run cp6:otel-runtime-smoke returned ok true with receiver_accepted_metric_points 13 after trace/log pipeline addition.",
+    "PASS: npm test returned 283 passing tests.",
+    "PASS: npm run build, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success.",
+    "PASS: Docker cleanup check found no hexshield-cp6 containers."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp6:telemetry-export-smoke to start local observability services, prove trace/log export acceptance, and tear down project-scoped containers plus volumes.",
+    "The smoke verifies OTLP HTTP response codes and accepted span/log counters through the collector's own loopback self-metrics endpoint.",
+    "The evidence clearly states production telemetry retention, production paging, incident-response owner signoff, independent QA/UAT, and production readiness are not claimed."
+  ],
+  "security_test_results": [
+    "OTLP HTTP is published only on loopback 127.0.0.1:14318.",
+    "Collector health and self-metrics endpoints remain loopback-only.",
+    "The collector remains read-only, uses tmpfs runtime storage, drops Linux capabilities, and uses no-new-privileges.",
+    "Trace and log payloads are deterministic TEST_FIXTURE_ONLY records containing safe correlation and evidence metadata only.",
+    "Smoke output and evidence contain no private-key material, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, direct PowerDNS, HexDNS database, zone-file writes, broad DNS scopes, QA_FULL, or production-ready claim."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_opentelemetry_evidence": true,
+  "contains_trace_export_evidence": true,
+  "contains_log_export_evidence": true,
+  "contains_production_telemetry_retention_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local Docker OpenTelemetry trace/log export evidence only.",
+    "Production telemetry retention, production paging routes, incident-response owner signoff, production HA/failover, independent QA/UAT, and production readiness remain pending."
+  ],
+  "required_to_unblock": [
+    "Obtain production telemetry retention and paging/incident-response owner signoff if required.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

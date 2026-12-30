@@ -1,0 +1,169 @@
+{
+  "finding_id": "HS-SEC-0018",
+  "title": "PKI and SDS publish controller-supplied key/certificate paths before complete validation and atomic promotion",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:L/VI:L/VA:H/SC:L/SI:L/SA:H",
+  "cvss_score": 6.8,
+  "business_impact": "Wrong-SAN, mismatched, unsafe-path, symlinked, or partially written key/certificate material can replace a valid live identity.",
+  "affected_assets": [
+    "private keys",
+    "certificates",
+    "SDS secrets"
+  ],
+  "affected_components": [
+    "PKI issuer",
+    "SDS server",
+    "filesystem custody"
+  ],
+  "trust_boundary": "CA/controller output -> live service identity",
+  "cwe": [
+    "CWE-59",
+    "CWE-295",
+    "CWE-367"
+  ],
+  "capec": [
+    "CAPEC-132"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V5.3.2",
+    "OWASP ASVS 5.0.0 V15.4.2"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [
+    "WSTG-v42-ATHZ-01",
+    "WSTG-v42-CONF-09"
+  ],
+  "stride": [
+    "Tampering",
+    "Spoofing"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "CA/controller returns invalid material or path, or process crashes during publication"
+  ],
+  "reproduction_environment": "Temporary approved/disallowed roots and synthetic certificates for local SDS validation tests, plus local CP2 PKI filesystem staging failure injection; no production custody or live crash proof.",
+  "reproduction_commands": [
+    "node --test test/xds-sds-security.test.js test/cp5-certificate-lifecycle.test.js test/cp3-gateway.test.js",
+    "node --test test/cp2-pki.test.js test/cp5-certificate-lifecycle.test.js test/xds-sds-security.test.js test/cp3-gateway.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-038, SDS rotation validated only file existence before promoting controller-supplied certificate and key paths, so wrong key pairs, wrong DNS SANs, unsafe paths, symlinks, and weak key modes could be accepted into SDS state before downstream failure. PKI issuance validated the certificate after live artifact publication.",
+  "expected_secure_result": "Validate path custody and complete key/cert/chain/identity semantics in staging, then atomically promote a generation while preserving prior valid material on any failure.",
+  "exploitability": "Requires compromised/misbehaving CA/controller or filesystem access; crashes can trigger partial state.",
+  "blast_radius": "One service identity and dependent traffic.",
+  "detection_result": "HXV1-M2-038 validates SDS certificate/key/trust material before state promotion, including absolute path, realpath containment under an allowed root, symlink denial, file type, private-key mode, public-material write bits, certificate/key match, expected DNS SAN, current validity, and trust-bundle parse. PKI issuance now validates the issued certificate before live artifact publication. HXV1-M2-041 adds validated SDS generation manifests for gateway and trust-bundle rotations and proves durable-state failure after validation restores the prior generation before any stream push. HXV1-M2-043 adds gateway serverAuth EKU validation and optional configured trust-chain validation before SDS promotion. HXV1-M2-044 adds optional required-owner UID validation for SDS gateway and trust-bundle material before promotion, with only safe owner-policy digest metadata in manifests. HXV1-M2-045 stages PKI request and live runtime filesystem artifacts before final-path promotion and proves a pre-promotion failure preserves the prior live key/certificate set.",
+  "recovery_complexity": "Partial local remediation implemented. Production custody provider proof, concurrent reader old-or-new set proof, crash proof after first final-path rename or a stronger generation-pointer design, independent retest, QA/UAT, and production approval remain pending.",
+  "root_cause": "SDS state promotion trusted controller-supplied paths after existence checks instead of validating the complete material set and custody boundary before promotion.",
+  "affected_paths": [
+    "internal/control-plane/pki-issuer.js",
+    "services/sds/server.js",
+    "test/xds-sds-security.test.js",
+    "test/cp5-certificate-lifecycle.test.js"
+  ],
+  "proposed_fix": "Partially implemented in HXV1-M2-038, HXV1-M2-041, HXV1-M2-043, HXV1-M2-044, and HXV1-M2-045: validate issued PKI material before publishing live artifacts, validate SDS material realpath containment, symlink/type/mode, owner UID policy, certificate/key match, DNS SAN, validity, serverAuth EKU, configured trust chain, and trust-bundle parse before state promotion, attach safe SDS generation manifests to validated gateway/trust-bundle rotations, roll back SDS state when durable persistence fails after validation, write request/trust artifacts through same-directory temp files and atomic rename, and stage live gateway certificate/key artifacts before promotion. Remaining work is production custody-provider validation, concurrent reader old-or-new set proof, crash proof after first final-path rename or a stronger generation-pointer design, independent retest, QA/UAT, and production approval.",
+  "tests_required": [
+    "Wrong SAN/key/chain rejection preserving old pair",
+    "Missing serverAuth EKU rejection preserving old pair",
+    "Outside-root/symlink/mode/owner denial",
+    "Persistence-failure rollback after validation",
+    "Concurrent reader old-or-new set proof",
+    "Crash proof after first final-path rename or a stronger generation-pointer design",
+    "Valid rotation"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "d40b6b20225f8e7789e9f8d5def24b835c538313",
+    "faa4204a71329cf711ae9ff53939b224ed0c9c83",
+    "7cc89119f76d3dc3410b0eda03c2bf2c7cf7b0a6",
+    "6b5d6ed50292c181fc504a37c6305b3e9a337eca",
+    "e5bc062eb0e1d150a87641627190b4a0de4b7b68"
+  ],
+  "retest_commands": [
+    "node --check internal/control-plane/pki-issuer.js && node --check services/sds/server.js && node --check test/xds-sds-security.test.js && node --check test/cp5-certificate-lifecycle.test.js",
+    "node --test test/alert-webhook-security.test.js test/api-probe-security.test.js test/xds-sds-security.test.js test/cp6-observability.test.js",
+    "node --check services/sds/server.js && node --check test/xds-sds-security.test.js",
+    "node --test test/xds-sds-security.test.js",
+    "node --check services/sds/server.js && node --check test/xds-sds-security.test.js && node --check test/cp5-certificate-lifecycle.test.js",
+    "node --test test/xds-sds-security.test.js test/cp5-certificate-lifecycle.test.js test/cp3-gateway.test.js",
+    "node --check internal/control-plane/pki-issuer.js && node --check test/cp2-pki.test.js",
+    "node --test test/cp2-pki.test.js test/cp5-certificate-lifecycle.test.js test/xds-sds-security.test.js test/cp3-gateway.test.js",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for PKI issuer, SDS service, xDS/SDS security tests, and CP5 lifecycle tests.",
+    "PASSED focused xDS/SDS, CP5 lifecycle, and CP3 gateway regressions: 70 pass, 0 fail.",
+    "PASSED adjacent alert webhook, API/probe security, xDS/SDS security, and CP6 observability regressions: 21 pass, 0 fail.",
+    "PASSED HXV1-M2-041 SDS syntax checks for SDS service and xDS/SDS security tests.",
+    "PASSED HXV1-M2-041 focused xDS/SDS security regressions: 11 pass, 0 fail.",
+    "PASSED HXV1-M2-041 focused xDS/SDS, CP5 lifecycle, and CP3 gateway regressions: 72 pass, 0 fail.",
+    "PASSED HXV1-M2-043 syntax checks for SDS service, xDS/SDS security tests, and CP5 lifecycle tests.",
+    "PASSED HXV1-M2-043 focused xDS/SDS, CP5 lifecycle, and CP3 gateway regressions: 72 pass, 0 fail.",
+    "PASSED HXV1-M2-044 syntax checks for SDS service and xDS/SDS security tests.",
+    "PASSED HXV1-M2-044 focused xDS/SDS security regressions: 11 pass, 0 fail.",
+    "PASSED HXV1-M2-045 syntax checks for PKI issuer and CP2 PKI tests.",
+    "PASSED HXV1-M2-045 focused CP2, CP5, xDS/SDS security, and CP3 gateway regressions: 84 pass, 0 fail.",
+    "PASSED lint, format, secret scan, and whitespace validation before implementation commits."
+  ],
+  "regression_results": [
+    "PASSED SDS negative regression: mismatched certificate/key material is rejected before state promotion and prior SDS generation remains active.",
+    "PASSED SDS negative regression: wrong DNS SAN material is rejected before state promotion.",
+    "PASSED SDS negative regression: private key mode 0644 is rejected before state promotion.",
+    "PASSED SDS negative regression: symlinked certificate material is rejected before state promotion.",
+    "PASSED SDS negative regression: material outside the allowed PKI root is rejected before state promotion.",
+    "PASSED SDS positive regression: valid certificate/key material under the allowed root promotes exactly one new SDS generation and pushes one stream update.",
+    "PASSED CP5 renewed SDS control regression: renewed certificate rotation works with an explicit allowed PKI root and reads the served serial from a PEM chain.",
+    "PASSED SDS positive regression: valid gateway and trust-bundle rotations store validated generation manifests with safe digests and no private-key bytes.",
+    "PASSED SDS durability regression: durable-state failure after validation restores the prior generation/current version and pushes no stream response.",
+    "PASSED SDS negative regression: client-only EKU certificate material is rejected before state promotion.",
+    "PASSED SDS negative regression: wrong-chain certificate material is rejected before state promotion when a trust bundle is configured.",
+    "PASSED SDS positive regression: trusted serverAuth certificate material promotes with safe trust-bundle digest metadata in the generation manifest.",
+    "PASSED SDS negative regression: configured wrong owner UID policy is rejected before state promotion.",
+    "PASSED SDS negative regression: malformed owner UID policy fails closed before state promotion.",
+    "PASSED SDS positive regression: current-owner policy validates and records safe owner-policy digest metadata in the generation manifest.",
+    "PASSED PKI negative regression: a simulated stop after staging and before live runtime promotion preserves the previous live key/certificate contents, inodes, and modes, and cleans the staging directory.",
+    "PASSED PKI positive regression: live runtime artifact publication writes a complete staged key/certificate bundle before promotion and preserves final 0600 key and 0644 certificate modes."
+  ],
+  "residual_risk": "Finding remains FIXING, not closed. SDS material validation, optional owner UID validation, serverAuth EKU validation, optional configured trust-chain validation, SDS generation manifests, SDS persistence-failure rollback, PKI validation ordering, PKI request/trust atomic file writes, and live runtime pre-promotion staging preservation are locally implemented and tested. Closure still requires production custody-provider validation, concurrent reader old-or-new set proof, crash proof after first final-path rename or a stronger generation-pointer design, independent retest, QA/UAT, and production approval.",
+  "external_blockers": [],
+  "verified_at": "2026-08-06T05:31:06Z",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-05T20:50:57Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused local SDS tests reproduced acceptance risk for mismatched, wrong-SAN, unsafe-mode, symlinked, and outside-root certificate material before state promotion."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T20:50:58Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "SDS previously promoted controller-supplied certificate/key paths after existence checks only, and PKI issuance validated material after live artifact publication."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T20:50:59Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Scoped local remediation to validate issued certificates before publication and validate SDS material path custody, key/certificate pairing, SAN, validity, and trust-bundle parse before state promotion."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T20:51:00Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-038 commit d40b6b20225f8e7789e9f8d5def24b835c538313 implements pre-promotion SDS material validation and PKI pre-publication validation; HXV1-M2-041 commit faa4204a71329cf711ae9ff53939b224ed0c9c83 adds validated SDS generation manifests and proves SDS persistence-failure rollback before stream push; HXV1-M2-043 commit 7cc89119f76d3dc3410b0eda03c2bf2c7cf7b0a6 adds SDS serverAuth EKU and configured trust-chain validation before promotion; HXV1-M2-044 commit 6b5d6ed50292c181fc504a37c6305b3e9a337eca adds optional required-owner UID validation before SDS promotion; HXV1-M2-045 commit e5bc062eb0e1d150a87641627190b4a0de4b7b68 adds PKI request/trust atomic file writes plus live runtime artifact staging and pre-promotion failure preservation proof. The finding remains open for production custody-provider validation, concurrent reader old-or-new set proof, crash proof after first final-path rename or a stronger generation-pointer design, independent QA/UAT, and production approval."
+    }
+  ]
+}

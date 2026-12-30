@@ -1,0 +1,23 @@
+{
+  "authoritativeVerification": "observed",
+  "auditEvidenceReference": "zone_change_set:c78b6873-fecc-4f11-8e94-dcefbdd887c2",
+  "changeId": "c78b6873-fecc-4f11-8e94-dcefbdd887c2",
+  "contractVersion": "hexdns-hexshield-application-record-v1",
+  "convergenceState": "CONVERGED",
+  "driftResult": "NONE",
+  "independentObserverEvidence": {
+    "convergenceState": "CONVERGED",
+    "dnsdistVipResult": "MATCH",
+    "driftState": "NONE",
+    "fqdn": "hexshield-app.acme-agent-1784933509.corp.internal.",
+    "observationSource": "independent-authoritative-observer",
+    "recordType": "A",
+    "rrsetDigest": "684df5cc80b5b1bf2bdc1625556d6c4fb167cee82071b2cd32cc2d9e87be9608",
+    "secondaryTransferState": "CONVERGED",
+    "soaSerial": 2026072503,
+    "values": ["10.20.60.81", "10.20.60.82"]
+  },
+  "observedDigest": "684df5cc80b5b1bf2bdc1625556d6c4fb167cee82071b2cd32cc2d9e87be9608",
+  "observedGeneration": "3",
+  "retryable": false
+}

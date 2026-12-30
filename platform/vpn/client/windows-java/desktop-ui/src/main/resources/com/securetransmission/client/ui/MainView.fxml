@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/25"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.securetransmission.client.ui.MainController"
+            styleClass="app-root">
+    <top>
+        <VBox spacing="14" styleClass="top-area">
+            <HBox alignment="CENTER_LEFT" spacing="16">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Secure Transmission" styleClass="brand-title" />
+                    <Label fx:id="statusText"
+                           text="Checking protection..."
+                           wrapText="true"
+                           styleClass="status-message" />
+                </VBox>
+                <ProgressIndicator fx:id="busyIndicator"
+                                   prefHeight="22"
+                                   prefWidth="22"
+                                   visible="false"
+                                   managed="false" />
+                <Label fx:id="hybridPqcBadge"
+                       text="Hybrid-PQC connection verified"
+                       visible="false"
+                       managed="false"
+                       styleClass="protection-badge,badge-hybrid" />
+                <Label fx:id="capabilityPqcBadge"
+                       text="Hybrid-PQC capability verified"
+                       visible="false"
+                       managed="false"
+                       styleClass="protection-badge,badge-capability" />
+                <Button fx:id="pqcInfoButton"
+                        text="PQC-grade architecture"
+                        onAction="#togglePqcDrawer"
+                        accessibleText="PQC-grade architecture. Open information drawer."
+                        styleClass="info-badge" />
+                <Button text="_Help"
+                        mnemonicParsing="true"
+                        onAction="#reopenWalkthrough"
+                        accessibleText="Open the first-run help walkthrough"
+                        styleClass="secondary-button,compact-button" />
+                <Label fx:id="protectionBadge"
+                       text="Checking"
+                       styleClass="protection-badge,badge-warning" />
+            </HBox>
+            <Separator />
+        </VBox>
+    </top>
+    <center>
+        <StackPane>
+            <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="main-tabs">
+            <tabs>
+                <Tab text="Home">
+                    <ScrollPane fitToWidth="true" styleClass="tutorial-scroll">
+                        <content>
+                            <VBox spacing="22" styleClass="page,tutorial-page">
+                        <Label text="Connection" styleClass="section-title" />
+                        <GridPane hgap="18" vgap="10" styleClass="status-grid">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="140" prefWidth="170" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                                <ColumnConstraints minWidth="140" prefWidth="170" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <Label text="Protection" styleClass="metric-label" />
+                            <Label fx:id="protectionValue" GridPane.columnIndex="1" text="Checking" styleClass="metric-value" />
+                            <Label text="VPN connection" GridPane.columnIndex="2" styleClass="metric-label" />
+                            <Label fx:id="connectionValue" GridPane.columnIndex="3" text="Checking" styleClass="metric-value" />
+                            <Label text="Sign-in" GridPane.rowIndex="1" styleClass="metric-label" />
+                            <Label fx:id="authenticationValue" GridPane.columnIndex="1" GridPane.rowIndex="1" text="Checking" styleClass="metric-value" />
+                            <Label text="Policy version" GridPane.columnIndex="2" GridPane.rowIndex="1" styleClass="metric-label" />
+                            <Label fx:id="policyValue" GridPane.columnIndex="3" GridPane.rowIndex="1" text="-" styleClass="metric-value" />
+                            <Label text="Application tunnel" GridPane.rowIndex="2" styleClass="metric-label" />
+                            <Label fx:id="activeApplicationValue" GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.columnSpan="3" text="None" wrapText="true" styleClass="metric-value" />
+                            <Label text="Support code" GridPane.rowIndex="3" styleClass="metric-label" />
+                            <Label fx:id="safeCodeValue" GridPane.columnIndex="1" GridPane.rowIndex="3" GridPane.columnSpan="3" text="checking" styleClass="code-value" />
+                        </GridPane>
+                        <VBox spacing="10" styleClass="guidance-card">
+                            <Label text="What this means" styleClass="guidance-title" />
+                            <Label fx:id="statusDetailsText"
+                                   text="Waiting for verified status from the Windows VPN service."
+                                   wrapText="true"
+                                   styleClass="guidance-copy" />
+                            <Separator />
+                            <Label text="What to do next" styleClass="guidance-title" />
+                            <Label fx:id="statusGuidanceText"
+                                   text="Wait for the status check to finish."
+                                   wrapText="true"
+                                   styleClass="guidance-copy" />
+                            <Label fx:id="safeCodeHelpText"
+                                   text="The support code is a safe identifier you can share with support."
+                                   wrapText="true"
+                                   styleClass="support-code-help" />
+                        </VBox>
+                        <HBox spacing="10">
+                            <Button fx:id="primaryActionButton"
+                                    text="Refresh status"
+                                    onAction="#executePrimaryAction"
+                                    styleClass="primary-button" />
+                            <Button fx:id="disconnectButton"
+                                    text="Disconnect"
+                                    onAction="#disconnect"
+                                    styleClass="secondary-button" />
+                            <Button fx:id="signOutButton"
+                                    text="Sign out"
+                                    onAction="#signOut"
+                                    accessibleText="Sign out, disconnect the tunnel, clear applications, and open the access portal"
+                                    styleClass="secondary-button" />
+                            <Button fx:id="refreshButton"
+                                    text="Refresh"
+                                    onAction="#refreshAll"
+                                    styleClass="secondary-button" />
+                        </HBox>
+                        <Label text="Passwords and authenticator codes are entered only in the system browser. The client never requests a certificate bundle password, PFX, or private key."
+                               wrapText="true"
+                               styleClass="status-message" />
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </Tab>
+                <Tab text="Getting started">
+                    <ScrollPane fitToWidth="true" styleClass="tutorial-scroll">
+                        <content>
+                            <VBox spacing="18" styleClass="page,tutorial-page">
+                                <VBox spacing="6">
+                                    <HBox alignment="CENTER_LEFT" spacing="12">
+                                        <Label text="Connect safely in three steps"
+                                               HBox.hgrow="ALWAYS"
+                                               styleClass="section-title" />
+                                        <Button text="_Open walkthrough"
+                                                mnemonicParsing="true"
+                                                onAction="#reopenWalkthrough"
+                                                accessibleText="Open the first-run walkthrough"
+                                                styleClass="secondary-button" />
+                                    </HBox>
+                                    <Label text="Use this desktop app as your normal Windows user. The protected Windows service handles system-level network changes."
+                                           wrapText="true"
+                                           styleClass="status-message" />
+                                </VBox>
+                                <VBox spacing="8" styleClass="tutorial-card">
+                                    <Label text="1  Check protection" styleClass="tutorial-step-title" />
+                                    <Label fx:id="tutorialProtectionState"
+                                           text="Waiting for verified status"
+                                           wrapText="true"
+                                           styleClass="tutorial-state" />
+                                    <Label text="Wait for the top badge to say Protected. This means the service has verified the required Windows network safeguards; it does not yet mean the VPN is connected. If you see Action required, select Refresh and use the support code when contacting support."
+                                           wrapText="true"
+                                           styleClass="guidance-copy" />
+                                </VBox>
+                                <VBox spacing="8" styleClass="tutorial-card">
+                                    <Label text="2  Sign in using your browser" styleClass="tutorial-step-title" />
+                                    <Label fx:id="tutorialAuthenticationState"
+                                           text="Waiting for verified status"
+                                           wrapText="true"
+                                           styleClass="tutorial-state" />
+                                    <Label text="On Home, select Sign in. Enter your password and authenticator code only in the system browser, then return to this app. The desktop client never asks for passwords, certificate bundles, PFX files, or private keys."
+                                           wrapText="true"
+                                           styleClass="guidance-copy" />
+                                </VBox>
+                                <VBox spacing="8" styleClass="tutorial-card">
+                                    <Label text="3  Connect and open an application" styleClass="tutorial-step-title" />
+                                    <Label fx:id="tutorialConnectionState"
+                                           text="Waiting for verified status"
+                                           wrapText="true"
+                                           styleClass="tutorial-state" />
+                                    <Label text="Open Applications and select Connect &amp; open. When that same application is connected, its button says Open. Another application says Switch &amp; open because this client keeps only one application-bound tunnel active at a time. The application opens only after the client verifies the selected application binding. Select Disconnect when you are finished."
+                                           wrapText="true"
+                                           styleClass="guidance-copy" />
+                                </VBox>
+                                <VBox spacing="8" styleClass="guidance-card">
+                                    <Label text="How to read the screen" styleClass="guidance-title" />
+                                    <Label text="Protected — required local network safeguards are verified.&#10;Connected — the VPN tunnel is established and verified.&#10;Signed in — browser sign-in succeeded for this Windows session.&#10;Support code — a safe identifier to give support; it is not a password or secret."
+                                           wrapText="true"
+                                           styleClass="guidance-copy" />
+                                </VBox>
+                                <VBox spacing="8" styleClass="guidance-card">
+                                    <Label text="If something does not work" styleClass="guidance-title" />
+                                    <Label text="Wait a few seconds and select Refresh once. For browser problems, check that Windows has a default browser. If protection, sign-in, connection, or an application stays unavailable, contact support with the displayed support code. Do not disable Windows firewall or DNS safeguards, and do not run this app as administrator."
+                                           wrapText="true"
+                                           styleClass="guidance-copy" />
+                                </VBox>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </Tab>
+                <Tab fx:id="applicationsTab"
+                     text="Applications"
+                     onSelectionChanged="#applicationsTabSelectionChanged">
+                    <VBox spacing="14" styleClass="page">
+                        <Label text="Approved applications" styleClass="section-title" />
+                        <Label fx:id="emptyApplications"
+                               text="No approved applications"
+                               visible="false"
+                               managed="false"
+                               styleClass="empty-state" />
+                        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="application-scroll">
+                            <content>
+                                <FlowPane fx:id="applicationsPane" hgap="12" vgap="12" prefWrapLength="720" />
+                            </content>
+                        </ScrollPane>
+                    </VBox>
+                </Tab>
+                <Tab text="Diagnostics">
+                    <VBox spacing="14" styleClass="page">
+                        <HBox alignment="CENTER_LEFT">
+                            <Label text="Client diagnostics" styleClass="section-title" />
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button text="Copy" onAction="#copyDiagnostics" styleClass="secondary-button" />
+                        </HBox>
+                        <TextArea fx:id="diagnosticsText"
+                                  editable="false"
+                                  wrapText="false"
+                                  text="Waiting for service status..."
+                                  VBox.vgrow="ALWAYS"
+                                  styleClass="diagnostics-area" />
+                    </VBox>
+                </Tab>
+                <Tab text="About">
+                    <VBox spacing="12" styleClass="page">
+                        <Label text="Secure Transmission" styleClass="section-title" />
+                        <GridPane hgap="18" vgap="10">
+                            <Label text="Client" styleClass="metric-label" />
+                            <Label text="JavaFX Windows client" GridPane.columnIndex="1" styleClass="metric-value" />
+                            <Label text="Protocol" GridPane.rowIndex="1" styleClass="metric-label" />
+                            <Label text="IPC v1" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="metric-value" />
+                            <Label text="Support code" GridPane.rowIndex="2" styleClass="metric-label" />
+                            <Label text="ST-JAVA-CLIENT" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="code-value" />
+                        </GridPane>
+                    </VBox>
+                </Tab>
+                </tabs>
+            </TabPane>
+            <Region fx:id="walkthroughScrim"
+                    visible="true"
+                    managed="true"
+                    focusTraversable="false"
+                    styleClass="walkthrough-scrim" />
+            <VBox fx:id="walkthroughPane"
+                  spacing="14"
+                  maxWidth="620"
+                  maxHeight="430"
+                  focusTraversable="true"
+                  onKeyPressed="#walkthroughKeyPressed"
+                  accessibleText="First-run walkthrough"
+                  styleClass="walkthrough-pane">
+                <Label fx:id="walkthroughProgress"
+                       text="Step 1 of 6"
+                       styleClass="walkthrough-progress" />
+                <Label fx:id="walkthroughTitle"
+                       text="Start with verified protection"
+                       wrapText="true"
+                       styleClass="walkthrough-title" />
+                <Label fx:id="walkthroughState"
+                       text="Waiting for verified service status"
+                       wrapText="true"
+                       styleClass="walkthrough-state" />
+                <Label fx:id="walkthroughBody"
+                       text="Wait for verified protection before connecting."
+                       wrapText="true"
+                       VBox.vgrow="ALWAYS"
+                       styleClass="walkthrough-body" />
+                <Label text="Keyboard: Tab moves between controls, Left/Right changes steps, and Esc skips."
+                       wrapText="true"
+                       styleClass="walkthrough-keyboard-help" />
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Button fx:id="walkthroughPreviousButton"
+                            text="_Previous"
+                            mnemonicParsing="true"
+                            onAction="#walkthroughPrevious"
+                            accessibleText="Previous walkthrough step"
+                            styleClass="secondary-button" />
+                    <Button text="_Skip tutorial"
+                            mnemonicParsing="true"
+                            onAction="#skipWalkthrough"
+                            accessibleText="Skip the first-run walkthrough for this app session"
+                            styleClass="secondary-button" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="walkthroughNextButton"
+                            text="_Next"
+                            mnemonicParsing="true"
+                            onAction="#walkthroughNext"
+                            accessibleText="Next walkthrough step"
+                            styleClass="primary-button" />
+                </HBox>
+            </VBox>
+        </StackPane>
+    </center>
+    <right>
+        <VBox fx:id="pqcDrawer"
+              spacing="14"
+              prefWidth="310"
+              visible="false"
+              managed="false"
+              styleClass="pqc-drawer">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="How PQC-grade protection is delivered"
+                       wrapText="true"
+                       HBox.hgrow="ALWAYS"
+                       styleClass="drawer-title" />
+                <Button text="Close"
+                        onAction="#closePqcDrawer"
+                        accessibleText="Close PQC-grade protection information drawer"
+                        styleClass="secondary-button,compact-button" />
+            </HBox>
+            <Label text="The target/readiness architecture is designed to combine X25519 with an ML-KEM-768 additional key exchange, protect traffic with AES-256-GCM, record rekey evidence, and apply a fail-closed downgrade policy. The current connection must be treated as classical unless the Hybrid-PQC connection badge independently verifies the exact live negotiation and downgrade-rejection evidence."
+                   wrapText="true"
+                   styleClass="drawer-copy" />
+            <Separator />
+            <Label text="Verified capability evidence" styleClass="drawer-heading" />
+            <Label fx:id="pqcCapabilitySummary"
+                   text="Fresh hash-bound capability evidence is shown after authenticated catalog refresh."
+                   wrapText="true"
+                   styleClass="drawer-copy" />
+            <Separator />
+            <Label text="Active connection telemetry" styleClass="drawer-heading" />
+            <Label fx:id="pqcAlgorithmSummary"
+                   text="Connection telemetry appears after tunnel establishment."
+                   wrapText="true"
+                   styleClass="code-value,drawer-copy" />
+            <Label fx:id="pqcVerificationSummary"
+                   text="The hybrid connection badge activates only from exact ML-KEM-768 negotiation, the approved proposal, and a positive downgrade-rejection record."
+                   wrapText="true"
+                   styleClass="drawer-copy" />
+            <Separator />
+            <Label text="Production key integration" styleClass="drawer-heading" />
+            <Label text="External QRNG, CA, and HSM providers supply key-generation and custody contracts. ML-DSA signing providers, offline trust roots, audited rotation, and fail-closed downgrade controls complete the production trust lifecycle."
+                   wrapText="true"
+                   styleClass="drawer-copy" />
+        </VBox>
+    </right>
+    <padding>
+        <Insets top="0" right="24" bottom="20" left="24" />
+    </padding>
+</BorderPane>

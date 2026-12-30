@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "kind": "hexshield-threat-model-review",
+  "slice": "S17B",
+  "gate_id": "GA-001",
+  "status": "QA_PENDING",
+  "qa_full_claimed": false,
+  "security_owner_signoff": false,
+  "review_scope": [
+    "config policy",
+    "HTTPS/TLS and mTLS enforcement",
+    "private CA and step-ca private ACME",
+    "HexDNS DNS-01 Manager API adapter",
+    "certificate material handling",
+    "proxy and native TLS renderers",
+    "device identity and targeted denylist",
+    "audit and redaction evidence",
+    "offline and air-gap packaging",
+    "GA evidence handling"
+  ],
+  "evidence_files": [
+    "docs/ga/THREAT_MODEL.md",
+    "docs/ga/RESIDUAL_RISK_REGISTER.md",
+    "docs/ga/GA_READINESS_GATES.md",
+    "evidence/ga-readiness/ga-readiness.template.json"
+  ],
+  "tracked_p0_p1_risks": [
+    "RR-001",
+    "RR-002",
+    "RR-003",
+    "RR-004",
+    "RR-005",
+    "RR-006",
+    "RR-007",
+    "RR-008"
+  ],
+  "untracked_p0_p1_risks": [],
+  "required_security_owner_checks": [
+    "confirm trust boundaries match production deployment",
+    "confirm no P0/P1 threat is accepted without owner and mitigation",
+    "confirm HexDNS integration remains Manager API-only",
+    "confirm dns01 scopes and zone allow-lists for DNS-01 automation",
+    "confirm private keys and DNS-01 TXT values are absent from evidence",
+    "confirm production traffic requires HTTPS/TLS or mTLS",
+    "confirm live S17D E2E evidence is required before GA"
+  ],
+  "security_invariants_confirmed": [
+    "Manager API-only HexDNS integration documented",
+    "no direct PowerDNS access allowed",
+    "no direct HexDNS PostgreSQL access allowed",
+    "no zone-file writes allowed",
+    "raw ACME DNS-01 TXT values must be redacted",
+    "tokens, passwords, and private keys must be redacted",
+    "production traffic must use HTTPS/TLS or mTLS"
+  ],
+  "remaining_work": [
+    "security owner signoff",
+    "production readiness review",
+    "live HexDNS plus step-ca DNS-01 E2E proof",
+    "documentation QA",
+    "client/UI evidence-display review"
+  ]
+}

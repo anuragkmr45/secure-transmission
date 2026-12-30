@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 1m
+
+route:
+  receiver: hexshield-local-webhook
+  group_by:
+    - alertname
+  group_wait: 1s
+  group_interval: 1s
+  repeat_interval: 1m
+
+receivers:
+  - name: hexshield-local-webhook
+    webhook_configs:
+      - url: http://hexshield-alert-webhook:8087/alertmanager/webhook
+        send_resolved: true

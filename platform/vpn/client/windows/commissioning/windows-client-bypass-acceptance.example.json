@@ -1,0 +1,63 @@
+{
+  "kind": "secure-transmission.windows-client-bypass-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "releaseCandidate": "CHANGE_ME_WINDOWS_CLIENT_RELEASE",
+  "targetMatrixRequired": {
+    "supportedWindowsBuildsEnumerated": true,
+    "supportedHardwareModelsEnumerated": true,
+    "tpmAndSecureBootPostureRecorded": true,
+    "localAdminAndStandardUserProfilesCovered": true,
+    "multiSessionWtsProfilesCovered": true,
+    "wirelessWiredAndDockingAdapterProfilesCovered": true
+  },
+  "wfpAndNetworkBypassRequired": {
+    "earlyBootBfeDownFailsClosed": true,
+    "ipv4LeakDenied": true,
+    "ipv6LeakDenied": true,
+    "routeTableTamperDenied": true,
+    "adapterEnableDisableBypassDenied": true,
+    "dnsBootstrapToProtectedDnsTransitionVerified": true,
+    "dohDotDoqQuicDeniedUnlessExplicitlyAllowed": true,
+    "sleepResumeMaintainsDenyBeforeTunnel": true,
+    "processKillAndServiceRestartFailsClosed": true,
+    "localAdminBypassAttemptsAuditedAndDenied": true,
+    "hostileDriverOrUnsupportedKernelTamperHandledByPolicy": true,
+    "disconnectAndGatewayFailoverRemainFailClosed": true
+  },
+  "identityCertificateTunnelRequired": {
+    "noPfxNoPasswordEnrollment": true,
+    "tpmNonExportableKeyProof": true,
+    "oidcMfaFreshnessProof": true,
+    "ikev2IpsecExactGatewayBindingProof": true,
+    "clientCertificateRenewRevokeProof": true,
+    "protectedDnsOnlyAfterTunnelProof": true
+  },
+  "installerAndOperationsRequired": {
+    "signedMsiPublisherAndDigestApproved": true,
+    "executableInventoryMatchesWfpRules": true,
+    "signedUpdateRollbackUninstallProof": true,
+    "siemWormCorrelationProof": true,
+    "emergencyContainmentOnHealthFailureProof": true,
+    "customerSecurityOwnerAcceptanceSigned": true
+  },
+  "retainedEvidence": {
+    "supportedWindowsHardwareMatrix": "windows-client-supported-hardware-matrix.json",
+    "signedExecutableInventoryAndAuthenticodeReport": "windows-client-signed-executable-inventory-authenticode-report.json",
+    "tpmSecureBootAndNonExportableKeyReport": "windows-client-tpm-secure-boot-non-exportable-key-report.json",
+    "noPfxNoPasswordEnrollmentReport": "windows-client-no-pfx-password-enrollment-denial-report.json",
+    "oidcMfaBrokerFreshnessReport": "windows-client-oidc-mfa-broker-freshness-report.json",
+    "wfpEarlyBootBfeDownReport": "windows-client-wfp-early-boot-bfe-down-report.json",
+    "ipv4Ipv6LeakDenialReport": "windows-client-ipv4-ipv6-leak-denial-report.json",
+    "dnsBootstrapProtectedTransitionReport": "windows-client-dns-bootstrap-protected-transition-report.json",
+    "dohDotDoqQuicDenialReport": "windows-client-doh-dot-doq-quic-denial-report.json",
+    "routeAdapterTamperReport": "windows-client-route-adapter-tamper-report.json",
+    "sleepResumeAndProcessKillReport": "windows-client-sleep-resume-process-kill-report.json",
+    "localAdminAndHostileDriverBypassReport": "windows-client-local-admin-hostile-driver-bypass-report.json",
+    "multiSessionWtsIsolationReport": "windows-client-multi-session-wts-isolation-report.json",
+    "ikev2IpsecGatewayBindingReport": "windows-client-ikev2-ipsec-gateway-binding-report.json",
+    "certificateLifecycleRevocationReport": "windows-client-certificate-lifecycle-revocation-report.json",
+    "signedUpdateRollbackUninstallReport": "windows-client-signed-update-rollback-uninstall-report.json",
+    "siemWormCorrelationReport": "windows-client-siem-worm-correlation-report.json",
+    "signedCustomerSecurityAcceptance": "windows-client-signed-customer-security-acceptance.pdf"
+  }
+}

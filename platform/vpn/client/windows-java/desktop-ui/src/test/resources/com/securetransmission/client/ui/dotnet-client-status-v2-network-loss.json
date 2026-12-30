@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "displayStatus": "Approved network connection lost; the previous sign-in was cleared and access remains protected.",
+  "protectionActive": true,
+  "protectionStatusCode": "ok",
+  "protectionCheckedAt": "2026-08-08T12:00:00+00:00",
+  "policyGeneration": 42,
+  "observedPolicyGenerations": [42],
+  "connectionState": "DisconnectedProtected",
+  "authenticationState": "Failed",
+  "authenticationExpiresAt": null,
+  "lastSignInFailure": "network_connection_lost_sign_in_required",
+  "activeApplicationId": null,
+  "primaryAction": "wait",
+  "connectionSecurity": {
+    "state": "disconnected",
+    "primaryKeyExchange": null,
+    "additionalKeyExchange": null,
+    "trafficCipher": null,
+    "approvedProposalMatched": false,
+    "downgradeRejectionRecorded": false,
+    "hybridPqcConnectionVerified": false
+  },
+  "pqcArchitectureLabel": "PQC-grade architecture"
+}

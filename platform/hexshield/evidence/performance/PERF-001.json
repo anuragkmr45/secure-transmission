@@ -1,0 +1,38 @@
+{
+  "finding_id": "PERF-001",
+  "classification": "CONFIRMED_PERFORMANCE_BOTTLENECK",
+  "severity": "P2_MEDIUM",
+  "original_reproduction": "At 1e67ce8, benchmark activation and dashboard reads with approximately 2000 applications.",
+  "original_result": "Activation p95 was 2183.29 ms at 0.98 RPS; dashboard p95 was 2320.84 ms with a 3.23 MB response.",
+  "root_cause": "Activation performed per-application event queries and dashboard embedded unbounded application state.",
+  "files_changed": ["internal/control-plane/activation.js", "internal/control-plane/application-registry.js", "services/api/server.js", "migrations/011_performance_indexes.sql"],
+  "tests_added": ["test/security-performance.test.js"],
+  "verification_commands": ["npm run qa:sp:m3", "npm run benchmark:api", "npm run benchmark:dashboard"],
+  "verification_results": [
+    "PASS: set-based activation and cursor pagination correctness tests",
+    "PASS: current-commit API benchmark at 10000 applications and 100000 outbox events returned activation p95 32.959 ms with 0 errors.",
+    "PASS: current-commit dashboard benchmark at 10000 applications returned dashboard p95 144.096 ms, 189708-byte maximum response, and 0 errors.",
+    "PASS: default 30-minute bounded soak returned 27835 requests, 0 errors, p95 12.103 ms, and RSS growth 8.685 percent below the 10 percent provisional threshold."
+  ],
+  "benchmark_before": {
+    "activation_2000": {"p95_ms": 2183.29, "requests_per_second": 0.98, "errors": 0},
+    "dashboard_2000": {"p95_ms": 2320.84, "response_bytes": 3230000, "errors": 0}
+  },
+  "benchmark_after": {
+    "activation_10000": {"p50_ms": 26.711, "p95_ms": 32.959, "p99_ms": 35.152, "requests_per_second": 726.303, "response_bytes": 57345, "errors": 0},
+    "dashboard_10000": {"p50_ms": 100.103, "p95_ms": 144.096, "p99_ms": 151.578, "requests_per_second": 180.489, "response_bytes": 189708, "errors": 0},
+    "soak_30_minute": {"duration_seconds": 1800, "requests": 27835, "p95_ms": 12.103, "rss_growth_percent": 8.685, "errors": 0}
+  },
+  "accepted_thresholds": {"max_errors": 0, "p95_ms_max": 500, "response_bytes_max": 512000, "approval": "PRODUCT_SRE_PENDING"},
+  "security_regression": "PASSED: lifecycle and authorization fields remain present",
+  "failure_regression": "PASSED: invalid cursors and lifecycle blockers fail safely",
+  "performance_regression": "PASSED: current-commit API, dashboard, and default 30-minute soak benchmarks met provisional thresholds with zero errors",
+  "known_limitations": ["Performance objectives remain provisional until Product/SRE approval."],
+  "external_blockers": ["PRODUCT_SRE_TARGET_APPROVAL"],
+  "commit_shas": ["efb5425", "3eccc62"],
+  "verified_at": "2026-07-24T16:30:09Z",
+  "status": "CLOSED",
+  "evidence_scope": "LOCAL_DOCKER_RUNTIME",
+  "contains_production_evidence": false,
+  "contains_human_signoff": false
+}

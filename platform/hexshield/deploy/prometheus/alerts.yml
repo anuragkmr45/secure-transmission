@@ -1,0 +1,39 @@
+groups:
+  - name: hexshield.operations
+    rules:
+      - alert: HexShieldOutboxPending
+        expr: hexshield_outbox_pending_total > 0
+        for: 5m
+        labels:
+          severity: warning
+          evidence_kind: local_docker_runtime
+        annotations:
+          summary: HexShield control-plane outbox has pending work
+          description: Pending outbox events require worker health and retry inspection.
+      - alert: HexShieldMetricsMissing
+        expr: absent(hexshield_metrics_info)
+        for: 2m
+        labels:
+          severity: critical
+          evidence_kind: local_docker_runtime
+        annotations:
+          summary: HexShield API metrics are missing
+          description: Prometheus cannot observe the HexShield API metrics endpoint.
+      - alert: HexShieldProductionReadyClaim
+        expr: hexshield_metrics_info{production_ready_claim="true"} > 0
+        for: 1m
+        labels:
+          severity: critical
+          evidence_kind: local_docker_runtime
+        annotations:
+          summary: HexShield metrics contain a production-ready claim
+          description: Production readiness must not be claimed while external and human gates remain open.
+      - alert: HexShieldAlertDeliverySmoke
+        expr: hexshield_metrics_info == 1
+        for: 0s
+        labels:
+          severity: info
+          evidence_kind: local_docker_runtime
+        annotations:
+          summary: HexShield local alert delivery smoke is firing
+          description: This local-only alert verifies Prometheus to Alertmanager to webhook delivery.

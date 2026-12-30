@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SecureTransmission.Client</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecureTransmission.Client.Platform.Windows" />
+    <InternalsVisibleTo Include="SecureTransmission.Client.Tests" />
+    <InternalsVisibleTo Include="SecureTransmission.VpnClient.Service" />
+  </ItemGroup>
+</Project>

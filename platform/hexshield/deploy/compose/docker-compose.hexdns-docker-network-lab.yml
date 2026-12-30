@@ -1,0 +1,32 @@
+# Optional same-host Docker lab overlay for a running HexDNS Compose stack.
+# Use this when HexDNS is on an external Docker network such as lab_lab and
+# HexShield should reach the Manager API by service alias, for example
+# http://manager-api:8080, while step-ca validates DNS-01 through pdns-auth:53.
+
+services:
+  hexshield-api:
+    networks:
+      - hexshield-data
+      - hexshield-control
+      - hexdns-docker-lab
+
+  hexshield-worker:
+    networks:
+      - hexshield-data
+      - hexshield-pki
+      - hexshield-control
+      - hexdns-docker-lab
+
+  hexshield-step-ca:
+    dns: !override
+      - ${HEXSHIELD_HEXDNS_AUTHORITATIVE_DNS:-172.28.53.10}
+    networks:
+      hexshield-pki:
+        aliases:
+          - step-ca.hexshield.test
+      hexdns-docker-lab: {}
+
+networks:
+  hexdns-docker-lab:
+    external: true
+    name: ${HEXSHIELD_HEXDNS_LAB_NETWORK:-lab_lab}

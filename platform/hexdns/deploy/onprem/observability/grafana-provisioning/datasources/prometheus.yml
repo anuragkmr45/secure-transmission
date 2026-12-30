@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: https://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      tlsAuth: true
+      tlsAuthWithCACert: true
+      serverName: prometheus.hexdns.internal
+    secureJsonData:
+      tlsCACert: $__file{/telemetry-tls/ca.crt}
+      tlsClientCert: $__file{/telemetry-tls/client.crt}
+      tlsClientKey: $__file{/telemetry-tls/client.key}

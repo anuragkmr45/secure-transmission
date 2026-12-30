@@ -1,0 +1,76 @@
+# Optional local integration overlay for a running HexDNS Docker lab.
+# It keeps the default fixture topology intact and only redirects HexDNS
+# Manager/API and DNS-01 validation traffic when this file is explicitly used.
+
+services:
+  hexshield-api:
+    user: "101:101"
+    environment:
+      HEXDNS_APPLICATION_RECORDS_ENABLED: ${HEXDNS_APPLICATION_RECORDS_ENABLED:-true}
+      HEXDNS_APPLICATION_RECORD_CONTRACT_VERSION: ${HEXDNS_APPLICATION_RECORD_CONTRACT_VERSION:-hexdns-hexshield-application-record-v1}
+      HEXDNS_MANAGER_API_URL: ${HEXDNS_MANAGER_API_URL:-https://manager-api:8443}
+      HEXDNS_SCOPED_TOKEN_FILE: ${HEXDNS_SCOPED_TOKEN_FILE:-/run/hexdns-lab/hexshield-scoped-token}
+      HEXDNS_APPLICATION_RECORD_SCOPED_TOKEN_FILE: ${HEXDNS_APPLICATION_RECORD_SCOPED_TOKEN_FILE:-/run/hexdns-lab/hexshield-scoped-token}
+      HEXSHIELD_HEXDNS_DNS01_MANAGER_URL: ${HEXSHIELD_HEXDNS_DNS01_MANAGER_URL:-https://manager-api:8443}
+      HEXSHIELD_HEXDNS_DNS01_ALLOW_HTTP: ${HEXSHIELD_HEXDNS_DNS01_ALLOW_HTTP:-false}
+      HEXSHIELD_HEXDNS_DNS01_TOKEN_FILE: ${HEXSHIELD_HEXDNS_DNS01_TOKEN_FILE:-/run/hexdns-lab/acme-dns01-scoped-token}
+      HEXSHIELD_HEXDNS_DNS01_CA_FILE: ${HEXSHIELD_HEXDNS_DNS01_CA_FILE:-/run/hexdns-lab/manager-ca.crt}
+      HEXSHIELD_HEXDNS_DNS01_ZONE: ${HEXSHIELD_HEXDNS_DNS01_ZONE:-hexshield.test}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP:-false}
+      HEXDNS_MANAGER_CA_FILE: ${HEXDNS_MANAGER_CA_FILE:-/run/hexdns-lab/manager-ca.crt}
+      HEXSHIELD_POLICY_MODE: fixture
+      HEXSHIELD_POLICY_FIXTURE_VERSION: ${HEXSHIELD_POLICY_FIXTURE_VERSION:-fixture-policy-v2026080801}
+    volumes:
+      - hexdns-live-lab-material:/run/hexdns-lab:ro
+    networks:
+      - hexdns-live-lab
+
+  hexshield-worker:
+    environment:
+      HEXSHIELD_CP2_ISSUANCE_ENABLED: ${HEXSHIELD_CP2_ISSUANCE_ENABLED:-true}
+      HEXSHIELD_CP5_RENEWALS_ENABLED: ${HEXSHIELD_CP5_RENEWALS_ENABLED:-true}
+      HEXSHIELD_CP5_RENEWAL_SDS_DEPLOYMENT_ENABLED: ${HEXSHIELD_CP5_RENEWAL_SDS_DEPLOYMENT_ENABLED:-true}
+      HEXSHIELD_HEXDNS_DNS01_MANAGER_URL: ${HEXSHIELD_HEXDNS_DNS01_MANAGER_URL:-https://manager-api:8443}
+      HEXSHIELD_HEXDNS_DNS01_ALLOW_HTTP: ${HEXSHIELD_HEXDNS_DNS01_ALLOW_HTTP:-false}
+      HEXSHIELD_HEXDNS_DNS01_TOKEN_FILE: ${HEXSHIELD_HEXDNS_DNS01_TOKEN_FILE:-/run/hexdns-lab/acme-dns01-scoped-token}
+      HEXSHIELD_HEXDNS_DNS01_CA_FILE: ${HEXSHIELD_HEXDNS_DNS01_CA_FILE:-/run/hexdns-lab/manager-ca.crt}
+      HEXSHIELD_HEXDNS_DNS01_ZONE: ${HEXSHIELD_HEXDNS_DNS01_ZONE:-hexshield.test}
+      HEXDNS_MANAGER_API_URL: ${HEXDNS_MANAGER_API_URL:-https://manager-api:8443}
+      HEXDNS_MANAGER_CA_FILE: ${HEXDNS_MANAGER_CA_FILE:-/run/hexdns-lab/manager-ca.crt}
+      HEXDNS_APPLICATION_RECORDS_ENABLED: ${HEXDNS_APPLICATION_RECORDS_ENABLED:-true}
+      HEXDNS_APPLICATION_RECORD_CONTRACT_VERSION: ${HEXDNS_APPLICATION_RECORD_CONTRACT_VERSION:-hexdns-hexshield-application-record-v1}
+      HEXDNS_SCOPED_TOKEN_FILE: ${HEXDNS_SCOPED_TOKEN_FILE:-/run/hexdns-lab/hexshield-scoped-token}
+      HEXDNS_APPLICATION_RECORD_SCOPED_TOKEN_FILE: ${HEXDNS_APPLICATION_RECORD_SCOPED_TOKEN_FILE:-/run/hexdns-lab/hexshield-scoped-token}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP:-false}
+      HEXSHIELD_GATEWAY_RUNTIME_DELIVERY_ENABLED: "true"
+      HEXSHIELD_GATEWAY_RUNTIME_CA: /var/lib/hexshield/pki/trust/root_ca.crt
+      HEXSHIELD_GATEWAY_RUNTIME_CLIENT_CERT: /var/lib/hexshield/pki/live/control-plane.hexshield.test/control-plane-client.crt
+      HEXSHIELD_GATEWAY_RUNTIME_CLIENT_KEY: /var/lib/hexshield/pki/live/control-plane.hexshield.test/control-plane-client.key
+      HEXSHIELD_XDS_GATEWAY_DEPLOYMENT_URL: https://hexshield-xds:8083/gateway-deployment
+      HEXSHIELD_XDS_GATEWAY_SERVERNAME: xds.hexshield.test
+      HEXSHIELD_SDS_GATEWAY_DEPLOYMENT_URL: https://hexshield-sds:8087/gateway-deployment
+      HEXSHIELD_SDS_GATEWAY_SERVERNAME: sds.hexshield.test
+      HEXSHIELD_PROBE_RUN_ENABLED: ${HEXSHIELD_PROBE_RUN_ENABLED:-true}
+      HEXSHIELD_PROBE_RUN_ALLOW_HTTP: "true"
+      HEXSHIELD_PROBE_RUN_URL: http://hexshield-probe:8084/run-once
+    volumes:
+      - hexdns-live-lab-material:/run/hexdns-lab:ro
+    networks:
+      - hexshield-control
+      - hexdns-live-lab
+
+  hexshield-step-ca:
+    dns: !override
+      - ${HEXSHIELD_HEXDNS_AUTHORITATIVE_DNS:-172.28.53.57}
+    networks:
+      - hexdns-live-lab
+
+volumes:
+  hexdns-live-lab-material:
+    external: true
+    name: ${HEXSHIELD_HEXDNS_LAB_MATERIAL_VOLUME:?set HEXSHIELD_HEXDNS_LAB_MATERIAL_VOLUME}
+
+networks:
+  hexdns-live-lab:
+    external: true
+    name: ${HEXSHIELD_HEXDNS_LAB_NETWORK:-lab_lab}

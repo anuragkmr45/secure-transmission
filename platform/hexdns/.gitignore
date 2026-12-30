@@ -1,0 +1,63 @@
+# HexDNS generated artifacts
+.hexdns-airgap-bundles/
+.hexdns-airgap-work/
+.hexdns-rc-bundles/
+.hexdns-backups/
+.hexdns-support/
+.hexdns-agent/
+.hexdns-agent-state/
+.hexdns-lab/
+deploy/onprem/.local/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.local
+*.pem
+*.key
+*.p8
+*.p12
+*.crt.key
+*private-key*
+*signing-key*
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+*.tmp
+.bruno-reports/
+
+# Build outputs and dependency caches
+bin/
+dist/
+build/
+node_modules/
+coverage/
+
+# Browser E2E generated outputs
+hexdns-console/playwright-report/
+hexdns-console/test-results/
+hexdns-console/.playwright/
+hexdns-console/e2e/artifacts/
+hexdns-console/**/*.webm
+hexdns-console/**/*.trace.zip
+hexdns-console/**/*.png
+
+# Go local artifacts
+*.test
+*.out
+
+# Python local artifacts
+__pycache__/
+*.pyc
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo

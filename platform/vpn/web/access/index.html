@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#123d35">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'none'; connect-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; script-src 'self'; style-src 'self'; worker-src 'none'"
+    >
+    <meta name="referrer" content="no-referrer">
+    <title>Secure Transmission Access</title>
+    <link rel="stylesheet" href="../styles.css">
+    <script type="module" src="../js/access.js"></script>
+  </head>
+  <body class="access-body">
+    <a class="skip-link" href="#access-main">Skip to access setup</a>
+    <noscript><div class="noscript-notice" role="alert">JavaScript is required to commission or sign in to this device.</div></noscript>
+    <div id="access-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="access-header">
+      <a class="brand brand--inverse" href="./" aria-label="Secure Transmission access home">
+        <span class="brand__mark" aria-hidden="true">ST</span>
+        <span class="brand__name">Secure Transmission</span>
+      </a>
+      <span id="access-pqc-badge"></span>
+    </header>
+
+    <main id="access-main" class="access-layout" tabindex="-1">
+      <section class="access-story" aria-labelledby="access-story-title">
+        <p class="eyebrow eyebrow--light">Enrolled-device access</p>
+        <h1 id="access-story-title">Set up this computer in four simple steps.</h1>
+        <p>Activate the computer, bind your account, confirm MFA, and install the assigned Windows client.</p>
+        <ol class="access-steps" aria-label="Commissioning steps">
+          <li><span>1</span><strong>Activation</strong><small>One-time code</small></li>
+          <li><span>2</span><strong>Identity</strong><small>Named account</small></li>
+          <li><span>3</span><strong>MFA</strong><small>Authenticator bound</small></li>
+          <li><span>4</span><strong>Client</strong><small>Windows app</small></li>
+        </ol>
+      </section>
+
+      <section class="access-card" aria-labelledby="access-title">
+        <div class="access-card__heading">
+          <p class="eyebrow">Secure access setup</p>
+          <h2 id="access-title">Activate this device</h2>
+          <p id="access-description">Administrator-issued one-time code.</p>
+        </div>
+        <nav class="access-tabs" aria-label="Access options">
+          <button id="show-activation" type="button" aria-current="page">Set up this computer</button>
+          <button id="show-signin" type="button">Sign in</button>
+        </nav>
+        <div id="access-error" class="inline-alert inline-alert--danger" role="alert" hidden></div>
+        <div id="access-content"></div>
+        <p class="access-footnote">Codes expire automatically. Credentials are not stored in this browser.</p>
+      </section>
+    </main>
+  </body>
+</html>

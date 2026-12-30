@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-017",
+  "slice_id": "HXV1-M2",
+  "feature": "step-ca patched-Go approved rebuild gate",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-08-05T20:32:44+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "14b45000c214ba39ce3334ef05ffb3fb3d088645",
+  "implemented": [
+    "Changed the reference step-ca image to `hexshield/step-ca:0.30.2-go1.26.2-s17c` built from a pinned `golang:1.26.2-alpine` builder and the pinned `smallstep/step-ca:0.30.2` runtime base.",
+    "Rebuilt both `/usr/local/bin/step-ca` and `/usr/local/bin/step` from pinned upstream modules so the runtime image does not keep the old Go-built binaries.",
+    "Extended `npm run qa:step-ca-advisory` to validate the internal-only listener, pinned builder/runtime bases, pinned source module versions, and builder-to-runtime binary replacement.",
+    "Added `npm run qa:step-ca-advisory:runtime` to build the image, copy the runtime binaries to an owner-only temporary workspace, and inspect Go module metadata with the pinned Go image.",
+    "Updated `npm run qa:supply-chain` so approved local images are accepted only when their backing Dockerfile exists and every Dockerfile `FROM` reference remains tag-plus-digest pinned."
+  ],
+  "tests": [
+    {
+      "command": "npm run qa:step-ca-advisory:runtime",
+      "result": "passed",
+      "evidence": "Returned APPROVED_REBUILD_VERSION_ASSERTION_PASSED for `hexshield/step-ca:0.30.2-go1.26.2-s17c`; built image `sha256:9eac2fb4a4850e6f942d4e32ef4f695e04946cb87ee2d459233eea1674c7f38b`; `step-ca` metadata reported `go1.26.2`, module `github.com/smallstep/certificates` `v0.30.2`; `step` metadata reported `go1.26.2`, module `github.com/smallstep/cli` `v0.30.2`; temporary workspace and inspection container were removed."
+    },
+    {
+      "command": "HEXSHIELD_CP2_SMOKE_ID=hxv1-m2-017 npm run cp2:compose-smoke",
+      "result": "passed",
+      "evidence": "Dedicated Docker project `hexshield-stepca017` issued one local certificate, replayed idempotently with request `a6785cb6-b896-4b4c-8fe0-bd923a8d7cac`, returned certificate `85008223-04a6-4799-9c20-e39d176f4cfe` as ISSUED, rejected the invalid profile with HTTP 400, showed the dashboard, and left zero DNS-01 fixture records."
+    },
+    {
+      "command": "restart hexshield-step-ca and hexshield-worker, then replay HEXSHIELD_CP2_SMOKE_ID=hxv1-m2-017 npm run cp2:compose-smoke",
+      "result": "passed",
+      "evidence": "The replay after restart returned the same certificate request and certificate IDs with certificate status ISSUED and zero fixture records."
+    },
+    {
+      "command": "node --test test/step-ca-advisory-gate.test.js",
+      "result": "passed",
+      "pass": 4,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:supply-chain",
+      "result": "passed",
+      "evidence": "The supply-chain gate accepted the local step-ca image only through its pinned Dockerfile inputs and reported zero npm audit vulnerabilities."
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "The reference step-ca listener remains unpublished on the host and reachable only on the internal Compose network.",
+    "Both step-ca and step source module versions are pinned and built with Go 1.26.2, outside the recorded GO-2026-4870 affected Go range.",
+    "The runtime metadata inspection uses a temporary owner-only workspace and removes the copied binaries after the gate returns.",
+    "The local CP2 smoke uses local Docker, local step-ca, and the HexDNS DNS-01 fixture only; it is not live HexDNS evidence.",
+    "No raw secrets, private keys, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, QA_FULL claim, UAT claim, or production-ready claim was added."
+  ],
+  "closure_remaining": [
+    "bounded TLS 1.3 multiple-KeyUpdate negative regression",
+    "renewal regression on the rebuilt image",
+    "scanner rescan and independent retest",
+    "QA/UAT and production approval"
+  ],
+  "evidence_files": [
+    "deploy/docker/step-ca.Dockerfile",
+    "deploy/compose/docker-compose.yml",
+    "scripts/qa/step-ca-advisory-gate.mjs",
+    "scripts/qa/supply-chain.mjs",
+    "test/step-ca-advisory-gate.test.js",
+    "package.json",
+    "evidence/security/findings/HS-SEC-0026.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

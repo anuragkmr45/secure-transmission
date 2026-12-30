@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-015",
+  "slice_id": "HXV1-M2",
+  "feature": "Node runtime package-manager removal and runtime proof",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-08-05T19:38:38+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "2a5123dad90dc628bd88e5ab4423bd6e9cd07e7a",
+  "implemented": [
+    "Added `deploy/docker/node-runtime.Dockerfile`, built from the digest-pinned `node:24-alpine` base used by the previous reference services.",
+    "The HexShield Node runtime image removes npm, npx, yarn, yarnpkg, pnpm, and corepack package-manager entry points and their global npm/corepack/yarn package trees.",
+    "Every reference Compose Node service now uses `hexshield/node-runtime:0.17.2-s17c` with the approved pinned-base Dockerfile build.",
+    "Extended `npm run qa:node-runtime-tooling` to recognize the approved pinned-base runtime build and reject unapproved mutable Node service images.",
+    "Added `npm run qa:node-runtime-tooling:runtime`, which builds the approved runtime image and executes Docker-backed package-manager unavailability probes for every rendered Node service.",
+    "Updated `npm run qa:supply-chain` so the only accepted non-digest Node service tag is the approved HexShield runtime image tied to the pinned-base Dockerfile."
+  ],
+  "tests": [
+    {
+      "command": "npm run qa:node-runtime-tooling",
+      "result": "passed",
+      "evidence": "Returned NODE_RUNTIME_TOOLING_CONTAINMENT_PASSED for 11 Node services using the approved pinned-base runtime build with no package-manager commands and no missing npm-tree tmpfs mounts."
+    },
+    {
+      "command": "npm run qa:node-runtime-tooling:runtime",
+      "result": "passed",
+      "evidence": "Returned NODE_RUNTIME_TOOLING_RUNTIME_CONTAINMENT_PASSED; all 11 rendered Node service runtime probes started and npm, npx, yarn, pnpm, and corepack were unavailable."
+    },
+    {
+      "command": "node --test test/node-runtime-tooling-gate.test.js",
+      "result": "passed",
+      "pass": 8,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:supply-chain",
+      "result": "passed",
+      "evidence": "Returned PASSED with zero npm audit high/critical vulnerabilities and no mutable-image findings after recognizing the approved pinned-base runtime build."
+    },
+    {
+      "command": "npm run cp2:compose-smoke",
+      "result": "passed",
+      "evidence": "Issued the baseline app gateway certificate through the Docker pki stack on the custom Node runtime image before CP3 runtime verification."
+    },
+    {
+      "command": "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke",
+      "result": "passed",
+      "evidence": "Returned IMPLEMENTED_AND_RUNTIME_VERIFIED across Envoy, xDS, SDS, backend mTLS, probe, dashboard, negative certificate/SAN/SPIFFE paths, and outage continuity on the custom Node runtime image."
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "passed",
+      "evidence": "Returned PASSED with zero hardening findings."
+    },
+    {
+      "command": "npm test",
+      "result": "passed",
+      "pass": 438,
+      "fail": 0,
+      "skipped": 2
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Runtime package-manager entry points are removed from the HexShield Node runtime image rather than only hidden by service command policy.",
+    "Every rendered Node service uses an approved pinned-base runtime build and continues to hide the npm tree with noexec tmpfs.",
+    "Docker-backed probes prove npm, npx, yarn, pnpm, and corepack are unavailable in runtime containers for all 11 Node services.",
+    "The CP3 public-interface runtime path still passes on the custom Node runtime image.",
+    "No raw secrets, private keys, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, QA_FULL claim, external scanner-rescan pass, or production-ready claim was added."
+  ],
+  "external_gates": [
+    "runtime_sbom_or_image_rescan",
+    "official_advisory_rematch",
+    "independent_qa",
+    "uat",
+    "production_approval"
+  ],
+  "evidence_files": [
+    "deploy/docker/node-runtime.Dockerfile",
+    "deploy/compose/docker-compose.yml",
+    "scripts/qa/node-runtime-tooling-gate.mjs",
+    "scripts/qa/supply-chain.mjs",
+    "test/node-runtime-tooling-gate.test.js",
+    "package.json",
+    "evidence/security/findings/HS-SEC-0029.json"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": true,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

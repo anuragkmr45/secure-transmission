@@ -1,0 +1,229 @@
+# Reassert the bootstrap baseline as release state. The bootstrap copy protects
+# the pre-install migration hook; these policies protect ongoing drift.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-web-ingress
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  policyTypes: [Ingress]
+  ingress:
+    # Only commissioned L4 load balancers may reach the externally
+    # published TLS sockets. When PROXY v2 is enabled, this is also the exact
+    # NGINX set_real_ip_from trust inventory.
+    - from:
+        {{- range .Values.networkPolicy.ingressAllowedCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - port: 8443
+          protocol: TCP
+        - port: 8446
+          protocol: TCP
+        {{- if .Values.tunnelBroker.enabled }}
+        - port: {{ .Values.tunnelBroker.listenPort }}
+          protocol: TCP
+        {{- end }}
+    # Kubelet/node-local health checks do not need access to either TLS edge.
+    - from:
+        {{- range .Values.networkPolicy.nodeCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-web-egress
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "secure-transmission.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: api
+      ports:
+        - port: 3000
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.dns.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dns.podLabels | nindent 14 }}
+      ports:
+        - port: {{ .Values.networkPolicy.dns.port }}
+          protocol: UDP
+        - port: {{ .Values.networkPolicy.dns.port }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-ingress
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "secure-transmission.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: web
+      ports:
+        - port: 3000
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api-egress
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.database.egressCidr }}
+      ports:
+        - port: {{ .Values.database.port }}
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.dns.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dns.podLabels | nindent 14 }}
+      ports:
+        - port: {{ .Values.networkPolicy.dns.port }}
+          protocol: UDP
+        - port: {{ .Values.networkPolicy.dns.port }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-integration-worker-egress
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration-worker
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: integration-worker
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.database.egressCidr }}
+      ports:
+        - port: {{ .Values.database.port }}
+          protocol: TCP
+    {{- range .Values.integrationWorker.egressRules }}
+    - to:
+        - ipBlock:
+            cidr: {{ .cidr }}
+      ports:
+        - port: {{ .port }}
+          protocol: TCP
+    {{- end }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.dns.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.dns.podLabels | nindent 14 }}
+      ports:
+        - port: {{ .Values.networkPolicy.dns.port }}
+          protocol: UDP
+        - port: {{ .Values.networkPolicy.dns.port }}
+          protocol: TCP
+{{- if .Values.supportAssistant.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-support-assistant-ingress
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: support-assistant
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: support-assistant
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- range .Values.supportAssistant.ingressAllowedCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - port: {{ .Values.supportAssistant.listenPort }}
+          protocol: TCP
+{{- end }}
+{{- if .Values.dataPlane.kubernetesManaged }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ .Values.namespaces.dataPlane }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+{{- end }}

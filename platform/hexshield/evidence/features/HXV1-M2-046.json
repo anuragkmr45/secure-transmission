@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-046",
+  "slice_id": "HXV1-M2",
+  "feature": "Login-time BFF session posture gate",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-08T06:23:37Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "c8fc24dae440765a899a4bc00fcedc9ffe0a2853",
+  "implemented": [
+    "BFF session creation now evaluates account, device, and workload posture before minting session cookies.",
+    "Fixture-login and OIDC-callback paths both fail closed when a posture provider denies access or is unavailable.",
+    "OIDC session-creation denial clears the browser transaction cookie and any stale BFF cookies.",
+    "Fixture-login posture denial clears stale BFF and CSRF cookies while preserving safe input-validation behavior.",
+    "Protected requests continue to re-evaluate account, device, and workload state after session creation."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/identity/bff-session.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check services/api/server.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-runtime-policy.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-external-opa.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/api-authorization-surface.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp4:auth-smoke",
+      "result": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "npm run build",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Session cookies are not minted when account, device, or workload posture checks deny access.",
+    "Posture provider outage paths fail closed before session persistence.",
+    "External posture denial responses do not expose raw identity, bearer token, Authorization header, private key, or raw DNS-01 values.",
+    "Posture enforcement remains local developer evidence and does not claim live Keycloak, production OPA, production device/workload provider evidence, QA_FULL, UAT, or production approval."
+  ],
+  "closure_remaining": [
+    "Live or production Keycloak lifecycle integration evidence",
+    "Production account, device, and workload provider approval",
+    "Browser lifecycle and direct API negative QA",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "internal/identity/bff-session.js",
+    "services/api/server.js",
+    "test/cp4-auth.test.js",
+    "evidence/features/HXV1-M2-046.json",
+    "evidence/security/findings/HS-SEC-0024.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "platform": "linux",
+  "acceptanceMode": true,
+  "deviceId": "10000000-0000-4000-8000-000000000001",
+  "deviceDnsName": "linux01.campus.test",
+  "installationBindingSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "stateDirectory": "/var/lib/secure-transmission/client",
+  "brokerOrigin": "https://broker.campus.test:8447",
+  "enrollmentOrigin": "https://enroll.campus.test:8446",
+  "caPath": "/etc/secure-transmission/site-ca.pem",
+  "deviceCaPath": "/etc/secure-transmission/device-ca.pem",
+  "tlsHosts": {
+    "broker.campus.test": "192.0.2.20",
+    "enroll.campus.test": "192.0.2.20",
+    "idp.campus.test": "192.0.2.21",
+    "gateway01.campus.test": "198.51.100.11"
+  },
+  "oidc": {
+    "issuer": "https://idp.campus.test:8448",
+    "clientId": "secure-transmission-client",
+    "idTokenAudience": "secure-transmission-client",
+    "accessTokenAudience": "secure-transmission-api",
+    "authorizationEndpoint": "https://idp.campus.test:8448/authorize",
+    "tokenEndpoint": "https://idp.campus.test:8448/token",
+    "jwksUri": "https://idp.campus.test:8448/jwks",
+    "callbackPort": 43813,
+    "scope": "openid profile",
+    "mfaMethods": ["totp"],
+    "maximumMfaAgeSeconds": 300
+  },
+  "gateways": [
+    {
+      "id": "gateway-01",
+      "address": "198.51.100.11",
+      "port": 500,
+      "remoteIdentity": "gateway01.campus.test",
+      "admissionOrigin": "https://gateway01.campus.test:9444"
+    }
+  ],
+  "controlEndpoints": [
+    { "address": "192.0.2.20", "port": 8447 },
+    { "address": "192.0.2.20", "port": 8446 },
+    { "address": "192.0.2.21", "port": 8448 },
+    { "address": "198.51.100.11", "port": 9444 }
+  ],
+  "bootstrapDnsServers": ["192.0.2.53"],
+  "dns": { "servers": ["10.80.0.53"], "domains": ["campus.test"] },
+  "tunnelInterface": "stxfrm0",
+  "native": { "userUid": 1000, "resolverUid": 193, "xfrmInterfaceId": 4242, "viciSocketPath": "/run/charon/charon.vici" },
+  "assertionTrust": {
+    "mode": "migration",
+    "ed25519KeyId": "tunnel-assertion-acceptance",
+    "ed25519PublicKeyPath": "/etc/secure-transmission/tunnel-assertion-public.pem"
+  },
+  "monitorIntervalMs": 2000,
+  "requestTimeoutMs": 5000,
+  "leaseSeconds": 10
+}

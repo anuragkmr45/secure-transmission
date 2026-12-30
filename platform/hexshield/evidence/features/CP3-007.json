@@ -1,0 +1,145 @@
+{
+  "row_id": "CP3-007",
+  "slice_id": "CP3",
+  "feature": "Control-plane outage continuity",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "CP3-XDS-SDS-OUTAGE-CONTINUITY",
+    "CP3-LAST-KNOWN-GOOD-DATA-PLANE",
+    "CP3-EXACT-HOSTNAME-DURING-OUTAGE",
+    "CP3-BACKEND-MTLS-DURING-OUTAGE"
+  ],
+  "adr_ids": [
+    "ADR-Envoy xDS/SDS transport",
+    "ADR-Private-key custody"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP2-001",
+    "CP3-001",
+    "CP3-002",
+    "CP3-003",
+    "CP3-004",
+    "CP3-005",
+    "CP3-006"
+  ],
+  "implementation_paths": [
+    "scripts/cp3/outage-smoke.mjs",
+    "package.json",
+    "scripts/secret-scan.js",
+    "test/cp3-gateway.test.js"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "Docker Compose public service control for hexshield-xds and hexshield-sds",
+    "GET /state on hexshield-xds before outage through previous smokes",
+    "GET /state on hexshield-sds before outage through previous smokes",
+    "HTTPS GET app.hexshield.test through envoy-gateway-a before and after outage"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/outage-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/xds-smoke.mjs",
+    "scripts/cp3/sds-smoke.mjs",
+    "scripts/cp3/sds-rotation-smoke.mjs",
+    "scripts/cp3/probe-smoke.mjs",
+    "scripts/secret-scan.js"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "npm run secret-scan",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "npm run cp3:xds-smoke",
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:sds-rotation-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:outage-smoke",
+    "npm run cp3:probe-smoke"
+  ],
+  "developer_test_results": [
+    "Focused CP3 outage-script unit guard passed after implementation",
+    "Docker CP2 and CP3 setup prepared the reference gateway, backend, gateway-client, SDS-server, and rotated gateway-server-v2 certificates with safe output",
+    "Baseline gateway, xDS, SDS, and SDS rotation smokes passed before outage",
+    "Outage smoke stopped only hexshield-xds and hexshield-sds, confirmed xDS and SDS state endpoints unavailable, and kept envoy-gateway-a plus hexshield-test-backend running",
+    "Gateway remained reachable after outage with HTTP 200, backend service hexshield-test-backend, backend mTLS authorized, backend client subject gateway-a.hexshield.test, sanitized identity headers, and the same served certificate serial",
+    "Negative gateway paths remained closed during outage: wrong SNI rejected, missing SNI rejected, wrong Host 404, raw-IP Host 404, suffix Host 404, and direct backend blocked",
+    "Independent probe smoke passed after the control-plane outage"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING; Docker developer black-box smokes passed but no independent QA signoff is claimed"
+  ],
+  "negative_test_results": [
+    "xDS HTTP state endpoint was unavailable after stopping hexshield-xds",
+    "SDS HTTP state endpoint was unavailable after stopping hexshield-sds",
+    "Wrong SNI and missing SNI were rejected by the gateway during control-plane outage",
+    "Wrong Host, raw-IP Host, and suffix Host returned 404 during control-plane outage",
+    "Direct host access to the backend remained blocked during control-plane outage"
+  ],
+  "security_test_results": [
+    "The outage smoke stops only xDS and SDS control-plane services; it does not stop Envoy or the backend.",
+    "Envoy retains and serves the last-good xDS/SDS data-plane state after xDS and SDS are unavailable.",
+    "The served certificate serial is retained during outage; no new key material is printed or copied into evidence.",
+    "Exact SNI/Host enforcement, backend mTLS authorization, and identity-header stripping remain enforced during outage.",
+    "No raw DNS-01 TXT values, tokens, Authorization headers, passwords, private keys, direct PowerDNS, HexDNS PostgreSQL, or zone-file access were added."
+  ],
+  "failure_test_results": [
+    "Stopping xDS and SDS through Docker Compose simulates a local development control-plane outage while leaving data-plane services running.",
+    "Focused static test prevents the outage smoke from stopping envoy-gateway-a or hexshield-test-backend."
+  ],
+  "regression_result": "Focused CP3 tests, lint, secret scan, Docker CP2 issuance smoke, CP3 gateway/xDS/SDS/rotation smokes, outage smoke, and post-outage probe smoke passed before tracker update; full repository regression pending at commit gate",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "README.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This is a Docker development-profile continuity proof for the reference application path, not a production HA claim.",
+    "The smoke stops xDS and SDS after Envoy has already loaded valid resources; cold start during control-plane outage is not claimed.",
+    "SDS still uses local filename data sources backed by file-mounted certificate artifacts in the development PKI volume.",
+    "Envoy still runs as ENVOY_UID=0 in the Docker development gateway profile so it can read generated key artifacts.",
+    "Live HexDNS DNS-01 black-box proof remains BLOCKED_EXTERNAL; this evidence used the Docker HexDNS DNS-01 fixture.",
+    "QA_FULL and production readiness are not claimed."
+  ],
+  "blockers": [
+    "Production non-root key custody approval and implementation remain open",
+    "Live HexDNS DNS-01 endpoint and credentials remain external blockers for live DNS proof",
+    "Independent QA/UAT remains pending"
+  ],
+  "skipped_tests": [
+    "Cold start during xDS/SDS outage",
+    "Production HA failover",
+    "Independent QA/UAT"
+  ],
+  "commit_shas": [
+    "b267a4a9945b652ba147f687d6cfd6bd8d38e056"
+  ],
+  "verified_at": "2026-07-23T21:08:18+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

@@ -1,0 +1,99 @@
+{
+  "row_id": "CP7B-001",
+  "slice_id": "CP7B",
+  "feature": "Live HexDNS QA command preflight",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T06:57:49.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "4a27eae",
+  "requirement_ids": [
+    "Prompt section 6 live HexDNS test commands",
+    "Prompt section 12 anti-hallucination tracker rules",
+    "CP7B-LIVE-HEXDNS-QA-PREFLIGHT"
+  ],
+  "implemented": [
+    "Added the documented npm live HexDNS QA commands for contract, DNS-01, application-record, authoritative, cleanup, and full suites.",
+    "Added a shared preflight gate that refuses to run live suites without explicit opt-in, HTTPS Manager API URL, safe test domain, scoped token file, and suite-appropriate scopes.",
+    "Blocked direct PowerDNS, direct HexDNS database, zone-file, raw-token, broad-scope, and generic application-record CRUD substitute inputs.",
+    "Added public tests, secret-scan coverage, and the live HexDNS QA runbook."
+  ],
+  "tests_run": [
+    "node --test test/hexdns-live-gate.test.js",
+    "npm run qa:hexdns:contract; test $? -eq 2",
+    "npm test",
+    "npm run build",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=hexshield-cp7 --format '{{.Names}} {{.Status}}'",
+    "docker ps -a --filter name=hexshield-cp6 --format '{{.Names}} {{.Status}}'"
+  ],
+  "test_results": [
+    "PASS: node --test test/hexdns-live-gate.test.js returned 4 passing tests.",
+    "PASS: npm run qa:hexdns:contract exited 2 without opt-in and emitted status SKIPPED with skipped_not_passed true.",
+    "PASS: npm test returned 289 passing tests.",
+    "PASS: npm run build, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success.",
+    "PASS: Docker cleanup check found no hexshield-cp6 or hexshield-cp7 containers."
+  ],
+  "prepared_live_commands": [
+    "npm run qa:hexdns:contract",
+    "npm run qa:hexdns:dns01-live",
+    "npm run qa:hexdns:application-record-live",
+    "npm run qa:hexdns:authoritative-live",
+    "npm run qa:hexdns:cleanup-live",
+    "npm run qa:hexdns:full"
+  ],
+  "user_perspective_results": [
+    "Operator can read docs/runbooks/LIVE_HEXDNS_QA.md for exact environment variables, command order, evidence path, and blocked-input rules.",
+    "Without explicit live opt-in, the commands exit as SKIPPED and do not create a pass result.",
+    "Application-record live tests remain BLOCKED_EXTERNAL until HexDNS publishes a dedicated application-record contract."
+  ],
+  "security_test_results": [
+    "Commands refuse raw HEXDNS_TOKEN and HEXDNS_ADMIN_TOKEN environment values and require a scoped token file.",
+    "Commands refuse direct PowerDNS, HexDNS PostgreSQL/database, and zone-file inputs.",
+    "Commands refuse broad DNS scopes and require dns01 or application-records scopes by suite.",
+    "Commands refuse non-test domains unless the operator explicitly sets HEXDNS_ALLOW_NON_TEST_DOMAIN=true.",
+    "Commands do not print private keys, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, or raw token material."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_automated_qa_evidence": true,
+  "contains_dashboard_workflow_evidence": false,
+  "contains_accessibility_evidence": false,
+  "contains_failure_regression_evidence": false,
+  "contains_release_regression_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is prepared live-test command and preflight evidence only.",
+    "No live HexDNS endpoint was contacted and no live HexDNS evidence was produced.",
+    "The application-record suite is still blocked until HexDNS publishes a dedicated application-record contract.",
+    "Human QA signoff, UAT signoff, production custody, and production readiness remain pending."
+  ],
+  "required_to_unblock": [
+    "Provide a real HexDNS Manager API endpoint, trust material, and scoped credential file.",
+    "Run the prepared live DNS-01, authoritative, cleanup, and contract suites with explicit opt-in.",
+    "Provide the dedicated HexDNS application-record contract before running application-record live suites.",
+    "Capture live evidence under evidence/live-hexdns/ and resolve any contract differences.",
+    "Obtain independent QA and UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "manual_dns_called_automated": false,
+    "fixture_called_live_hexdns": false,
+    "generic_record_crud_substitute_allowed": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

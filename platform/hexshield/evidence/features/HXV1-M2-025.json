@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-025",
+  "slice_id": "HXV1-M2",
+  "feature": "Alternate-port runtime preflight for HS-SEC-0020",
+  "status": "BLOCKED",
+  "verification_level": "BLOCKED",
+  "qa_status": "QA_PENDING",
+  "classification": "M2_ALTERNATE_PORT_RUNTIME_PREFLIGHT_BLOCKED_LOCAL_IMAGES_MISSING",
+  "verified_at": "2026-08-06T00:18:00+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "e97cb768f83110626fffe78daf695f9d1a270553",
+  "implemented": [
+    "Adds npm run qa:compose-ports:runtime-preflight as an executable gate before the full alternate-port Docker runtime retest.",
+    "Renders the all-profile Compose model with the documented alternate loopback port environment.",
+    "Checks every host publication remains loopback-bound and uses an approved alternate port value.",
+    "Inspects every exact Compose image reference through docker image inspect without starting services, pulling images, or contacting registries.",
+    "Fails closed when exact pinned local images are missing, keeping HS-SEC-0020 open until runtime and independent retest evidence exist."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/qa/alternate-port-runtime-preflight.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/alternate-port-runtime-preflight.test.js test/compose-port-contract.test.js",
+      "result": "passed",
+      "pass": 5,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:compose-ports",
+      "result": "passed",
+      "evidence": "Returned COMPOSE_PORT_CONTRACT_PASSED for default and override all-profile Compose renderings."
+    },
+    {
+      "command": "HEXSHIELD_M2_ALT_PORT_RUNTIME_PREFLIGHT_EVIDENCE_PATH=evidence/execution/HXV1-M2-025-alternate-port-runtime-preflight.json npm run qa:compose-ports:runtime-preflight",
+      "result": "EXPECTED_BLOCKED_EXTERNAL",
+      "evidence": "Exited 3 with classification M2_ALTERNATE_PORT_RUNTIME_PREFLIGHT_BLOCKED_LOCAL_IMAGES_MISSING."
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "preflight_result": {
+    "artifact": "evidence/execution/HXV1-M2-025-alternate-port-runtime-preflight.json",
+    "classification": "M2_ALTERNATE_PORT_RUNTIME_PREFLIGHT_BLOCKED_LOCAL_IMAGES_MISSING",
+    "status": "BLOCKED_EXTERNAL",
+    "missing_required_images": [
+      "grafana/grafana:11.3.1@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c",
+      "otel/opentelemetry-collector-contrib:0.115.1@sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8",
+      "prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5",
+      "prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3"
+    ],
+    "started_docker_services": false,
+    "contacted_external_services": false,
+    "implicit_image_pulls_allowed": false,
+    "full_runtime_retest_passed": false
+  },
+  "security_checks": [
+    "The preflight uses docker compose config and docker image inspect only; it does not start Docker services or perform implicit pulls.",
+    "All alternate host publications remain bound to 127.0.0.1.",
+    "Approximate local tags are not treated as exact digest-pinned runtime artifacts.",
+    "No raw secrets, raw DNS-01 values, private keys, Authorization headers, live HexDNS proof, QA_FULL, or production-ready claim is recorded."
+  ],
+  "closure_remaining": [
+    "import or build missing exact pinned observability images",
+    "rerun alternate-port runtime preflight from clean source",
+    "run full all-profile alternate-port Docker runtime retest with --pull never",
+    "verify public CP3 and CP6 workflows against alternate ports",
+    "prove project-scoped cleanup removes only HexShield resources",
+    "obtain independent retest before closing HS-SEC-0020"
+  ],
+  "evidence_files": [
+    "scripts/qa/alternate-port-runtime-preflight.mjs",
+    "test/alternate-port-runtime-preflight.test.js",
+    "evidence/execution/HXV1-M2-025-alternate-port-runtime-preflight.json",
+    "evidence/security/findings/HS-SEC-0020.json",
+    "package.json"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "result_digest": "416a2224bb771592004994ed0aa34f90fea91eb2ec25be1ec530ae44ea6b9710",
+  "contains_manual_dns_verification": false
+}

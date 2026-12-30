@@ -1,0 +1,69 @@
+{
+  "kind": "secure-transmission.vpn-ha-traffic-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "commissioningBatch": "CHANGE_ME_BATCH_ID",
+  "topology": {
+    "gatewayFirewallWorkers": 4,
+    "failureDomains": 3,
+    "sessionsPerGatewayWorkerLimit": 100,
+    "requiredConcurrentSessionsBeforeFailure": 300,
+    "failedGatewayWorkersDuringTest": 1,
+    "requiredConcurrentSessionsAfterFailure": 300,
+    "sharedUdpVipAllowed": false,
+    "perGatewayEndpointMappingImmutable": true
+  },
+  "workloadProfile": {
+    "productionEquivalentApplications": "CHANGE_ME_APPLICATION_SET",
+    "minimumProtectedApplications": 2,
+    "minimumApplicationFlowsPerSession": 2,
+    "minimumTestDurationMinutes": 60,
+    "soakDurationHours": 24,
+    "requiresTimerRekeyDuringLoad": true,
+    "requiresReconnectStormAfterGatewayLoss": true,
+    "requiresPolicyRemovalDuringLoad": true,
+    "requiresCertificateRevocationDuringLoad": true
+  },
+  "performanceThresholds": {
+    "maximumP95AddedLatencyMs": "CHANGE_ME_NUMERIC_THRESHOLD",
+    "maximumPacketLossPercent": "CHANGE_ME_NUMERIC_THRESHOLD",
+    "minimumAggregateThroughputMbps": "CHANGE_ME_NUMERIC_THRESHOLD",
+    "maximumGatewayCpuPercent": "CHANGE_ME_NUMERIC_THRESHOLD",
+    "maximumGatewayMemoryPercent": "CHANGE_ME_NUMERIC_THRESHOLD",
+    "maximumFirewallApplyLatencyMs": 5000,
+    "maximumRevocationLatencyMs": 5000,
+    "maximumReconnectObjectiveSeconds": "CHANGE_ME_NUMERIC_THRESHOLD",
+    "maximumPolicyQueueDepth": "CHANGE_ME_NUMERIC_THRESHOLD"
+  },
+  "acceptanceEvidenceRequired": {
+    "controlPlaneAdmitsExactly300AndRejectsOverCapacity": true,
+    "fourGatewayWorkersRetain300SessionsAfterOneLoss": true,
+    "gatewayLossTriggersEndpointWithdrawalBeforeReconnect": true,
+    "freshGatewayBoundAssertionIssuedForEveryFailoverAttempt": true,
+    "reconnectStormStaysWithinConfiguredObjective": true,
+    "timerRekeyCompletesUnder300SessionLoad": true,
+    "applicationPolicyRemovalDropsOnlyRemovedApplicationTuples": true,
+    "deviceOrCertificateRevocationTerminatesAffectedSessions": true,
+    "throughputLatencyPacketLossAndQueueDepthWithinThresholds": true,
+    "cpuMemoryNicDcoAndNftablesHeadroomRecorded": true,
+    "directVipAndBackendAccessDeniedThroughoutLoad": true,
+    "monitoringAndAuditEventsExportedForEveryInjectedFailure": true,
+    "twentyFourToSeventyTwoHourSoakCompletedWithoutLeaks": true
+  },
+  "retainedEvidence": {
+    "loadGeneratorInventory": "load-generator-inventory.json",
+    "trafficProfileDefinition": "production-equivalent-traffic-profile.json",
+    "beforeFailure300SessionReport": "before-failure-300-session-report.json",
+    "gatewayFailureInjectionReport": "gateway-failure-injection-report.json",
+    "afterFailure300SessionReport": "after-failure-300-session-report.json",
+    "reconnectStormReport": "reconnect-storm-report.json",
+    "timerRekeyUnderLoadReport": "timer-rekey-under-load-report.json",
+    "policyRemovalUnderLoadReport": "policy-removal-under-load-report.json",
+    "revocationUnderLoadReport": "revocation-under-load-report.json",
+    "throughputLatencyPacketLossReport": "throughput-latency-packet-loss-report.json",
+    "resourceHeadroomReport": "resource-headroom-report.json",
+    "directNoBypassDuringLoadReport": "direct-no-bypass-during-load-report.json",
+    "monitoringAuditExportReport": "monitoring-audit-export-report.json",
+    "soakReport": "twenty-four-hour-soak-report.json",
+    "signedAcceptanceRecord": "signed-vpn-ha-traffic-acceptance-record.pdf"
+  }
+}

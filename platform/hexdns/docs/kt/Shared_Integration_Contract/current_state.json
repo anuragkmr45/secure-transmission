@@ -1,0 +1,11 @@
+{
+  "date": "2026-06-30",
+  "workspace_root": "/Users/anuragkumar/Desktop/onprem-kit",
+  "hexdns_repo": "/Users/anuragkumar/Desktop/onprem-kit/airgap_dns",
+  "securecommkit_repo": "/Users/anuragkumar/Desktop/onprem-kit/securecommkit",
+  "hexdns_l2": "PASS",
+  "hexdns_l3": "PASS - HTTPS/mTLS lab proof at https://hexdns-manager.lab.internal:8443",
+  "securecommkit_dns01_l3": "PASS_DNS01_L3_READY",
+  "s17d_l4": "BLOCKED_STEPCA_MISSING",
+  "next_action": "Stage offline step-ca artifact and run S17D L4 certificate issuance proof."
+}

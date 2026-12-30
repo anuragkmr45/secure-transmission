@@ -1,0 +1,7 @@
+info:
+  name: group-mapping
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

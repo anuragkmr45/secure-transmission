@@ -1,0 +1,141 @@
+deploymentStage: acceptance
+acceptanceEvidenceId: PENDING_ACCEPTANCE
+acceptanceEvidenceManifestSha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+acceptance:
+  twoHostFunctionalDemo: false
+  demoBootstrap:
+    enabled: false
+    lanCidr: 192.0.2.0/24
+    oidcRedirectUris: [http://127.0.0.1:48731/callback]
+    clientRelease:
+      existingClaim: disabled-acceptance-client-release
+    deviceCertificateAuthority:
+      enabled: false
+      keyId: disabled-acceptance-device-ca
+      leafValidityDays: 90
+      crlValidityHours: 24
+      bootstrapMaximumLifetimeSeconds: 3600
+      attestationVerifier: disabled
+      allowUnattestedDemoIssuance: false
+sitePrerequisites:
+  externalApiLoadBalancerReady: true
+  cniNetworkPolicyEnforcementValidated: true
+  postgresHAReady: true
+  caHAReady: true
+  idpMfaHAReady: true
+  dnsNtpHAReady: true
+  offlineRegistryReady: true
+  noBypassRoutingValidated: true
+images:
+  api: registry.internal.example/secure-transmission/api@sha256:1111111111111111111111111111111111111111111111111111111111111111
+  web: registry.internal.example/secure-transmission/web@sha256:2222222222222222222222222222222222222222222222222222222222222222
+  firewall: registry.internal.example/secure-transmission/firewall@sha256:3333333333333333333333333333333333333333333333333333333333333333
+  gateway: registry.internal.example/secure-transmission/gateway@sha256:4444444444444444444444444444444444444444444444444444444444444444
+  supportAssistant: registry.internal.example/secure-transmission/support-assistant@sha256:5555555555555555555555555555555555555555555555555555555555555555
+existingSecrets:
+  api:
+    name: secure-transmission-api-secrets
+  integration:
+    name: secure-transmission-integration-secrets
+  webTls:
+    name: secure-transmission-web-tls
+existingConfigMaps:
+  supportAssistantKnowledge:
+    name: secure-transmission-support-knowledge
+public:
+  fqdn: control.internal.example
+  baseUrl: https://control.internal.example/
+  metricsAllowCidr: 10.20.30.0/24
+  adminPortalAllowedCidrs:
+    - 10.20.10.0/24
+database:
+  host: postgres-ha.internal.example
+  sslServerName: postgres-ha.internal.example
+  egressCidr: 10.20.40.10/32
+api:
+  trustProxy: 10.244.0.0/16
+  policySigningKeyId: policy-signing-2026-01
+integrationWorker:
+  sources: [hexdns, hexshield]
+  egressRules:
+    - {source: hexdns, cidr: 10.20.70.10/32, port: 8443}
+    - {source: hexshield, cidr: 10.20.70.11/32, port: 443}
+  hexdns:
+    schemaVersion: 1
+    snapshotUrl: https://hexdns.internal.example:8443/api/v1/integrations/secure-transmission/snapshot
+    bootstrapPayloadDigestSha256: dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+    signingKeyIds: [hexdns-signing-2026-01]
+    signingPublicKeySecretKeys:
+      hexdns-signing-2026-01: hexdns-signing-public.pem
+  hexshield:
+    schemaVersion: 2
+    snapshotUrl: https://hexshield.internal.example/api/v1/integrations/secure-transmission/snapshot
+    projectionScopeSha256: b2fb828b918eeba4cd491548e2a7c4d2d63aa705617c0cf837167c7be6ce6821
+    signingKeyIds: [hexshield-snapshot-v2]
+    signingPublicKeySecretKeys:
+      hexshield-snapshot-v2: hexshield-signing-public.pem
+web:
+  clientCrlSha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+supportAssistant:
+  knowledgeDigestSha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  modelVersion: deterministic-no-model
+  modelDigestSha256: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  inferenceHardwareApprovalId: acceptance-deterministic-fallback
+  ingressAllowedCidrs: [10.250.0.0/16]
+tunnelBroker:
+  publicFqdn: broker.internal.example
+  listenPort: 8447
+  publicPort: 443
+  ingress:
+    type: NodePort
+    servicePort: 443
+    nodePort: 32444
+    externalTrafficPolicy: Local
+  signingKeyId: tunnel-assertion-2026-01
+  mtlsProxyCidrs: [10.244.0.0/16]
+  gatewayIds: [gateway-a, gateway-b, gateway-c, gateway-d]
+  gatewayPools:
+    - gateway-a=10.250.0.0/24
+    - gateway-b=10.250.1.0/24
+    - gateway-c=10.250.2.0/24
+    - gateway-d=10.250.3.0/24
+  gatewayEndpoints:
+    - gateway-a=ikev2://10.20.50.11
+    - gateway-b=ikev2://10.20.50.12
+    - gateway-c=ikev2://10.20.50.13
+    - gateway-d=ikev2://10.20.50.14
+  gatewayProtectedNetworks:
+    gateway-a: 10.80.0.0/24
+    gateway-b: 10.80.0.0/24
+    gateway-c: 10.80.0.0/24
+    gateway-d: 10.80.0.0/24
+  gatewayProtectedDnsServers:
+    gateway-a: 10.80.0.53
+    gateway-b: 10.80.0.53
+    gateway-c: 10.80.0.53
+    gateway-d: 10.80.0.53
+  runtimeHeartbeatTtlSeconds: 15
+  devicePostureMaxAgeSeconds: 900
+firewallPolicy:
+  signingKeyId: firewall-policy-2026-01
+networkPolicy:
+  ingressAllowedCidrs: [10.20.60.10/32]
+  nodeCidrs: [10.20.0.0/20]
+accessIngress:
+  type: NodePort
+  servicePort: 443
+  nodePort: 32445
+  externalTrafficPolicy: Local
+edgeProxyProtocol:
+  enabled: true
+  version: v2
+dataPlane:
+  kubernetesManaged: true
+  allowExperimentalKubernetesManagedDataPlane: true
+  nodeResidentSystemdFirewallInstalled: false
+  firewall:
+    enabled: true
+    existingNodeConfigSecret: secure-transmission-firewall-node-config
+  gateway:
+    enabled: true
+    existingNodeConfigSecret: secure-transmission-gateway-node-config

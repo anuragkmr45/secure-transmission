@@ -1,0 +1,443 @@
+{
+  "contract": "hexdns-hexshield-v1",
+  "error_codes": [
+    {
+      "code": "ACME_DNS01_AGENT_REQUIRED",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Fenced Agent publication is required before DNS-01 mutation can proceed."
+    },
+    {
+      "code": "ACME_DNS01_CHALLENGE_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The requested DNS-01 challenge owner is malformed or outside the allowed _acme-challenge shape."
+    },
+    {
+      "code": "ACME_DNS01_CHALLENGE_MISMATCH",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The challenge FQDN does not match the requested certificate FQDN."
+    },
+    {
+      "code": "ACME_DNS01_CLEANUP_INTENT_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not record the durable Agent cleanup intent."
+    },
+    {
+      "code": "ACME_DNS01_CLEANUP_INTENT_ENQUEUE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not enqueue the Agent desired state for DNS-01 cleanup publication."
+    },
+    {
+      "code": "ACME_DNS01_CLEANUP_PROOF_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not record durable cleanup proof after Agent cleanup readback."
+    },
+    {
+      "code": "ACME_DNS01_CLEANUP_READBACK_FAILED",
+      "http_status": 502,
+      "retryable": true,
+      "meaning": "Cleanup absence readback could not be verified."
+    },
+    {
+      "code": "ACME_DNS01_EXPIRY_RECORD_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not record expired DNS-01 intent evidence after propagation failure."
+    },
+    {
+      "code": "ACME_DNS01_FQDN_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The requested certificate FQDN is malformed or outside accepted canonical form."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_CONFLICT",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "A durable DNS-01 intent conflicts with a retained idempotency key or active challenge value."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_CREATE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not create the durable DNS-01 Agent publication intent."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_ENQUEUE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not enqueue the Agent desired state for DNS-01 publication."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_EXPIRED",
+      "http_status": 200,
+      "retryable": false,
+      "meaning": "The retained DNS-01 intent expired before propagation was observed."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_EXPIRY_RECORD_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not record stale retained-intent expiry evidence."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_GET_FAILED",
+      "http_status": 404,
+      "retryable": true,
+      "meaning": "The requested DNS-01 intent could not be read; retry after reconciling the intent identifier."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_ID_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The DNS-01 intent identifier is missing or malformed."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_NOT_CLEANUP_DELIVERED",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Cleanup proof cannot be recorded until the Agent-delivered cleanup intent exists."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_NOT_OBSERVED",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Cleanup requires a matching observed Agent-published challenge intent."
+    },
+    {
+      "code": "ACME_DNS01_INTENT_REPLAY_NOT_PENDING",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "A same-key present replay targeted a retained intent that is no longer pending Agent publication."
+    },
+    {
+      "code": "ACME_DNS01_MALFORMED_AUTOMATION_RECORD",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "Retained automation-owned TXT state is malformed and cleanup fails closed before mutation."
+    },
+    {
+      "code": "ACME_DNS01_MANAGER_ACTIVATION_FAILED",
+      "http_status": 502,
+      "retryable": true,
+      "meaning": "Provider publication was verified but Manager projection activation failed, leaving an uncertain outcome."
+    },
+    {
+      "code": "ACME_DNS01_MANAGER_CLEANUP_FINALIZATION_FAILED",
+      "http_status": 502,
+      "retryable": true,
+      "meaning": "Provider cleanup was verified but Manager cleanup finalization failed, leaving an uncertain outcome."
+    },
+    {
+      "code": "ACME_DNS01_OBSERVATION_RECORD_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not record authoritative DNS-01 observation proof."
+    },
+    {
+      "code": "ACME_DNS01_PENDING_UPDATE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not update retained pending DNS-01 intent metadata."
+    },
+    {
+      "code": "ACME_DNS01_PRESENT_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not create the retained DNS-01 TXT value in compatibility mode."
+    },
+    {
+      "code": "ACME_DNS01_PROPAGATION_NOT_VERIFIED",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Authoritative TXT observation did not yet prove DNS-01 propagation."
+    },
+    {
+      "code": "ACME_DNS01_PROVIDER_READBACK_FAILED",
+      "http_status": 502,
+      "retryable": true,
+      "meaning": "Authoritative provider readback failed while verifying DNS-01 state."
+    },
+    {
+      "code": "ACME_DNS01_PROVIDER_SYNC_FAILED",
+      "http_status": 502,
+      "retryable": true,
+      "meaning": "Authoritative provider synchronization failed for DNS-01 state."
+    },
+    {
+      "code": "ACME_DNS01_RECORD_LOOKUP_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not inspect retained DNS-01 TXT state."
+    },
+    {
+      "code": "ACME_DNS01_STALE_INTENT_CLEANUP_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not record stale durable DNS-01 cleanup intents."
+    },
+    {
+      "code": "ACME_DNS01_STALE_SEARCH_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not search retained DNS-01 automation state for stale cleanup."
+    },
+    {
+      "code": "ACME_DNS01_STALE_THRESHOLD_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The stale-cleanup age threshold is outside accepted bounds."
+    },
+    {
+      "code": "ACME_DNS01_TIMEOUT_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The DNS-01 propagation check timeout is outside accepted bounds."
+    },
+    {
+      "code": "ACME_DNS01_TTL_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "DNS-01 TTL is outside the accepted bounds."
+    },
+    {
+      "code": "ACME_DNS01_VALUE_ENCRYPTION_REQUIRED",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Encrypted challenge-value custody is required before Agent-backed DNS-01 publication can proceed."
+    },
+    {
+      "code": "ACME_DNS01_VALUE_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "DNS-01 TXT value is malformed."
+    },
+    {
+      "code": "ACME_DNS01_VALUE_NOT_AUTOMATION_OWNED",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "The requested TXT value is not owned by DNS-01 automation."
+    },
+    {
+      "code": "ACME_DNS01_ZONE_FORBIDDEN",
+      "http_status": 403,
+      "retryable": false,
+      "meaning": "The API token is not scoped for the requested DNS-01 zone."
+    },
+    {
+      "code": "ACME_DNS01_ZONE_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The DNS-01 zone input is malformed."
+    },
+    {
+      "code": "FORBIDDEN",
+      "http_status": 403,
+      "retryable": false,
+      "meaning": "The actor lacks the required permission."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_APPLY_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not apply the HexShield application-record change set."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_AGENT_ENQUEUE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager recorded the HexShield application-record desired state but could not enqueue Agent delivery."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_APPROVAL_REQUIRED",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The approval context is incomplete."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_CHANGE_SETS_DISABLED",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "The governed zone change-set path is required for HexShield application records."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_CHANGE_GET_FAILED",
+      "http_status": 404,
+      "retryable": true,
+      "meaning": "The requested HexShield application-record change could not be read."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_CNAME_APPROVAL_REQUIRED",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "CNAME records require explicit CNAME approval."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_DESIRED_RRSET_NOT_FOUND",
+      "http_status": 200,
+      "retryable": true,
+      "meaning": "The requested application RRset is not present in desired-state readback."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_DESIRED_STATE_DRIFT",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Stored projection and persisted desired state disagree and need reconciliation."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_DESIRED_STATE_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not read the current zone desired state for HexShield application-record publication."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_DESIRED_STATE_STALE",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "Expected zone generation and desired hash do not match the current desired state."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_EXPIRY_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Request expiry is missing, expired, malformed, or too far in the future."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_FILTER_MISMATCH",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Read filters do not match the retained HexShield application-record binding."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_FQDN_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The requested application FQDN is malformed, uppercase, outside the zone, or wildcarded."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_GATEWAY_VALUE_SCOPE_INVALID",
+      "http_status": 403,
+      "retryable": false,
+      "meaning": "A gateway value cannot be represented by a canonical HexShield scope."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_HASH_FAILED",
+      "http_status": 500,
+      "retryable": true,
+      "meaning": "Manager could not derive the HexShield application-record request identity hash."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_IDEMPOTENCY_CONFLICT",
+      "http_status": 409,
+      "retryable": false,
+      "meaning": "The same idempotency key was reused with a different HexShield application-record request."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_METADATA_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Required HexShield request metadata is missing or contains invalid whitespace/control characters."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_OBSERVED_DRIFT",
+      "http_status": 200,
+      "retryable": true,
+      "meaning": "Independent observed-state evidence has drift or non-convergence."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_OBSERVED_GENERATION_MISMATCH",
+      "http_status": 200,
+      "retryable": true,
+      "meaning": "Independent observed-state evidence is for a different desired generation than the requested HexShield application-record change."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_OBSERVED_INCOMPLETE",
+      "http_status": 200,
+      "retryable": true,
+      "meaning": "Independent observed-state evidence is missing required authoritative gateway/VIP or secondary-transfer proof."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_OBSERVED_RRSET_MISMATCH",
+      "http_status": 200,
+      "retryable": true,
+      "meaning": "Independent observed-state RRset digest does not match desired state."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_PROVIDER_MUTATION_UNRESOLVED",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "An unresolved provider mutation blocks a new HexShield application-record change."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_RRSET_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The requested application RRset is empty or invalid after canonicalization."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_SCOPE_FORBIDDEN",
+      "http_status": 403,
+      "retryable": false,
+      "meaning": "The API token lacks a required HexShield ABAC scope."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_SERVICE_IDENTITY_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "The HexShield service identity is missing or malformed."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_SOA_UNAVAILABLE",
+      "http_status": 409,
+      "retryable": true,
+      "meaning": "The zone SOA desired record set cannot be advanced for Agent publication."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_TTL_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Application-record TTL is outside the HexShield bounds."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_TTL_SCOPE_FORBIDDEN",
+      "http_status": 403,
+      "retryable": false,
+      "meaning": "The API token max-TTL scope does not allow the requested TTL."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_TYPE_FORBIDDEN",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Record type is not allowed for HexShield application records."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_UNAPPROVED_GATEWAY_VALUE",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Requested values do not exactly match approved gateway/VIP values."
+    },
+    {
+      "code": "HEXSHIELD_APP_RECORD_VALUE_INVALID",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Values do not match the requested record type or look like backend literals for another type."
+    },
+    {
+      "code": "IDEMPOTENCY_KEY_CONFLICT",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "Header and request-body idempotency values differ."
+    },
+    {
+      "code": "IDEMPOTENCY_KEY_REQUIRED",
+      "http_status": 400,
+      "retryable": false,
+      "meaning": "A valid idempotency key is required."
+    }
+  ]
+}

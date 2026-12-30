@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-transmission-integration-worker
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: integration-worker
+spec:
+  replicas: {{ .Values.integrationWorker.replicas }}
+  minReadySeconds: 15
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "secure-transmission.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: integration-worker
+  template:
+    metadata:
+      annotations:
+        {{- include "secure-transmission.acceptanceAnnotations" . | nindent 8 }}
+      labels:
+        {{- include "secure-transmission.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: integration-worker
+    spec:
+      serviceAccountName: secure-transmission-integration-worker
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      {{- include "secure-transmission.controlScheduling" . | nindent 6 }}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  {{- include "secure-transmission.selectorLabels" . | nindent 18 }}
+                  app.kubernetes.io/component: integration-worker
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: {{ .Values.scheduling.minimumFailureDomains }}
+          topologyKey: {{ .Values.scheduling.topologyKey }}
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              {{- include "secure-transmission.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: integration-worker
+      containers:
+        - name: integration-worker
+          image: {{ .Values.images.api | quote }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["node", "dist/integration-worker.js"]
+          env:
+            {{- include "secure-transmission.integrationWorkerEnv" . | nindent 12 }}
+          startupProbe:
+            exec:
+              command: ["node", "dist/integration-worker.js", "--healthcheck"]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          livenessProbe:
+            exec:
+              command: ["node", "dist/integration-worker.js", "--healthcheck"]
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 4
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-ec", "sleep 10"]
+          resources:
+            {{- toYaml .Values.integrationWorker.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            appArmorProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: integration-worker-secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: integration-source-secrets
+              mountPath: /run/integration-secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- include "secure-transmission.integrationWorkerSecretVolume" . | nindent 8 }}
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

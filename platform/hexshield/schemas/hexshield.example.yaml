@@ -1,0 +1,35 @@
+hex_shield:
+  version: v1alpha1
+  app_id: signage-api
+  environment: prod
+  profile: mtls-service
+
+  dns:
+    provider: hexdns
+    manager_api_url: https://hexdns-manager.ops.prod.infra.local
+    auth:
+      type: service_account_token
+      token_file: /etc/hexshield/secrets/hexdns-token
+    zones:
+      - prod.infra.local.
+      - signage.prod.infra.local.
+    acme_dns01:
+      ttl_seconds: 60
+      propagation_timeout_seconds: 120
+      cleanup_after_issue: true
+
+  ca:
+    provider: step-ca
+    acme_directory_url: https://ca.security.prod.infra.local/acme/internal/directory
+    trust_bundle_path: /etc/hexshield/trust/onprem-root.pem
+
+  tls_policy:
+    min_version: TLS1.3
+    allow_tls12_fallback: false
+    verify_server_name: true
+    production_http_allowed: false
+
+  mtls:
+    enabled: true
+    client_auth: required
+    verify_client_certificate: true

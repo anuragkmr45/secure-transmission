@@ -1,0 +1,78 @@
+{
+  "kind": "secure-transmission.admin-control-plane-acceptance.v1",
+  "site": {
+    "name": "example-onprem-site",
+    "acceptanceEvidenceId": "EXAMPLE-ADMIN-CONTROL-PLANE-2026-07",
+    "acceptedAtUtc": "2026-07-23T00:00:00Z"
+  },
+  "administratorAccessAcceptanceRequired": {
+    "dedicatedAdminJumpHostsOrManagementVlanOnly": true,
+    "adminPortalSourceCidrsAreExplicitAndNotInternetWide": true,
+    "normalClientVlansDeniedAdminPortal": true,
+    "vpnClientTunnelUsersDeniedAdminPortalUnlessAlsoAdminDevice": true,
+    "adminPortalUsesHttpsTls13Only": true,
+    "adminPortalAndBrokerUseDistinctSniNames": true,
+    "noSniAndUnknownSniRejected": true,
+    "metricsEndpointRestrictedToMonitoringCidr": true,
+    "adminSessionsRequireNamedUserAndMfa": true,
+    "privilegedAdminActionsRequireReauthentication": true,
+    "csrfAndOriginEnforcedForBrowserMutations": true,
+    "allAdminMutationsAuditedAndHashChained": true
+  },
+  "commissionedAdministratorSources": {
+    "adminPortalAllowedCidrs": [
+      "10.20.10.0/24"
+    ],
+    "adminJumpHostIds": [
+      "admin-jump-01"
+    ],
+    "administratorDeviceIds": [
+      "admin-workstation-01",
+      "break-glass-admin-01"
+    ],
+    "sourceCidrsAreCanonicalAndNarrow": true,
+    "sourceCidrsMatchKubernetesSiteValues": true,
+    "sourceCidrsMatchExternalAccessContract": true,
+    "allSourcesHaveRetainedPositiveAndNegativeTests": true
+  },
+  "kubernetesIngressAcceptanceRequired": {
+    "helmValueAdminPortalAllowedCidrsConfigured": true,
+    "chartSchemaRequiresAtLeastOneAdminPortalCidr": true,
+    "webDeploymentInjectsAdminPortalAllowCidrEnv": true,
+    "nginxGeneratesAllowDenyIncludeAtStartup": true,
+    "nginxIncludesAdminAllowListOnPortalServerOnly": true,
+    "brokerMtlsServerDoesNotUseAdminBrowserAllowList": true,
+    "webNetworkPolicyIngressLimitedToCommissionedCidrsAndNodes": true,
+    "apiPodIngressOnlyFromWebPods": true,
+    "apiAndDatabasePortsNotPublishedExternally": true,
+    "renderedProductionValuesRejectBroadAdminCidr": true
+  },
+  "administratorDeviceAcceptanceRequired": {
+    "adminDeviceInventoryRetained": true,
+    "adminDeviceCertificateOrEndpointPostureVerified": true,
+    "adminWorkstationDiskEncryptionAndEdrVerified": true,
+    "adminBrowserTrustStorePinnedToSiteCa": true,
+    "adminBreakGlassDeviceSeparatelyApproved": true,
+    "adminDeviceLossRevocationDrillRetained": true,
+    "adminAccessNegativeTestsFromClientZonesRetained": true,
+    "adminAccessPositiveTestsFromJumpHostRetained": true
+  },
+  "retainedEvidenceArtifacts": [
+    "admin-jump-host-inventory.csv",
+    "admin-portal-allowed-cidrs-change-record.json",
+    "admin-portal-lb-source-ip-preservation-test.json",
+    "normal-client-to-admin-portal-denied.pcap",
+    "vpn-client-to-admin-portal-denied.pcap",
+    "admin-jump-host-to-admin-portal-allowed.pcap",
+    "no-sni-and-unknown-sni-rejection-report.json",
+    "metrics-cidr-negative-test.json",
+    "admin-oidc-mfa-reauthentication-report.json",
+    "csrf-origin-negative-tests.json",
+    "admin-mutation-audit-chain-verification.json",
+    "admin-device-posture-report.json",
+    "admin-device-certificate-or-edr-report.json",
+    "admin-device-loss-revocation-drill.json",
+    "break-glass-admin-device-approval.pdf",
+    "signed-admin-control-plane-acceptance-report.pdf"
+  ]
+}

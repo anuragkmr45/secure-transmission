@@ -1,0 +1,45 @@
+# VM 4: Trust / CA plane.
+# Runs step-ca and a HexShield runner/controller placeholder for private
+# certificate workflows. Keep CA keys and ACME account keys on this VM only.
+
+name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}-vm4-trust-ca
+
+services:
+  step-ca:
+    image: ${STEP_CA_IMAGE:-registry.internal/smallstep/step-ca:REPLACE_ME}
+    environment:
+      DOCKER_STEPCA_INIT_NAME: ${STEP_CA_INIT_NAME:-HexDNS On-Prem CA}
+      DOCKER_STEPCA_INIT_DNS_NAMES: "${STEP_CA_FQDN:-step-ca.ops.prod.internal},${HEXDNS_TRUST_IP:-10.20.10.40}"
+      DOCKER_STEPCA_INIT_REMOTE_MANAGEMENT: "false"
+    ports:
+      - "${HEXDNS_TRUST_IP:-10.20.10.40}:${STEP_CA_PORT:-9000}:9000/tcp"
+    volumes:
+      - step-ca-data:/home/step
+    networks:
+      - trust
+    restart: unless-stopped
+
+  hexshield-runner:
+    image: ${HEXSHIELD_IMAGE:-registry.internal/hexshield/hexshield:REPLACE_ME}
+    environment:
+      HEXDNS_MANAGER_API_URL: "https://${HEXDNS_MANAGER_FQDN:-hexdns-manager.ops.prod.internal}:${HEXDNS_MANAGER_PORT:-8443}"
+      HEXDNS_TLS_CA_FILE: /etc/hexshield/hexdns/ca.crt
+      HEXDNS_TLS_CLIENT_CERT_FILE: /etc/hexshield/hexdns/client.crt
+      HEXDNS_TLS_CLIENT_KEY_FILE: /etc/hexshield/hexdns/client.key
+      STEP_CA_ACME_DIRECTORY_URL: "https://${STEP_CA_FQDN:-step-ca.ops.prod.internal}:${STEP_CA_PORT:-9000}/acme/acme/directory"
+    volumes:
+      - ${HEXSHIELD_CONFIG_DIR:-/etc/hexshield}:/etc/hexshield:ro
+      - hexshield-state:/var/lib/hexshield
+    networks:
+      - trust
+    restart: unless-stopped
+
+volumes:
+  step-ca-data:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_step-ca-data
+  hexshield-state:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_hexshield-state
+
+networks:
+  trust:
+    driver: bridge

@@ -1,0 +1,281 @@
+# VM 1: Management plane.
+# Runs HexDNS Manager API, the Admin Console, and the migration job.
+# Expose only Manager HTTPS/mTLS and the dashboard to trusted admin networks.
+
+name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}-vm1-management
+
+services:
+  manager-migrate:
+    image: ${HEXDNS_MANAGER_IMAGE:-registry.internal/hexdns/manager-api:REPLACE_ME}
+    command: ["migrate"]
+    environment:
+      HEXDNS_DATABASE_URL: "postgresql://${HEXDNS_MANAGER_DB_USER:-hexdns}:${HEXDNS_MANAGER_DB_PASSWORD:-placeholder-manager-db-password}@${HEXDNS_DATABASE_IP:-10.20.10.20}:${HEXDNS_MANAGER_DB_PORT:-5432}/${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}?sslmode=${HEXDNS_MANAGER_DB_SSLMODE:-require}"
+      HEXDNS_DNS_PROVIDER: mock
+    networks:
+      - management
+    restart: "no"
+
+  manager-api:
+    image: ${HEXDNS_MANAGER_IMAGE:-registry.internal/hexdns/manager-api:REPLACE_ME}
+    depends_on:
+      manager-migrate:
+        condition: service_completed_successfully
+    environment:
+      HEXDNS_TLS_ENABLED: "true"
+      HEXDNS_TLS_ADDR: ":8443"
+      HEXDNS_TLS_CERT_FILE: /tls/server.crt
+      HEXDNS_TLS_KEY_FILE: /tls/server.key
+      HEXDNS_TLS_CLIENT_CA_FILE: /tls/ca.crt
+      HEXDNS_TLS_REQUIRE_CLIENT_CERT_FOR_AGENT: ${HEXDNS_MANAGER_TLS_REQUIRE_CLIENT_CERT:-true}
+      HEXDNS_CORS_ENABLED: "true"
+      HEXDNS_CORS_ALLOWED_ORIGINS: ${HEXDNS_CORS_ALLOWED_ORIGINS:-}
+      HEXDNS_DATABASE_URL: "postgresql://${HEXDNS_MANAGER_DB_USER:-hexdns}:${HEXDNS_MANAGER_DB_PASSWORD:-placeholder-manager-db-password}@${HEXDNS_DATABASE_IP:-10.20.10.20}:${HEXDNS_MANAGER_DB_PORT:-5432}/${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}?sslmode=${HEXDNS_MANAGER_DB_SSLMODE:-require}"
+      HEXDNS_DNS_PROVIDER: powerdns
+      HEXDNS_POWERDNS_API_URL: ${HEXDNS_POWERDNS_API_URL:-http://${HEXDNS_DNS_IP:-10.20.10.30}:${HEXDNS_POWERDNS_API_PORT:-8081}}
+      HEXDNS_POWERDNS_API_KEY: ${HEXDNS_POWERDNS_API_KEY:-placeholder-powerdns-api-key}
+      HEXDNS_POWERDNS_SERVER_ID: localhost
+      HEXDNS_POWERDNS_HTTP_TIMEOUT: 5s
+      # Optional CA-validated HTTPS/mTLS to PowerDNS. Leave these empty for
+      # the lab-compatible HTTP profile; production must configure the
+      # matching PowerDNS TLS listener and approved trust material.
+      HEXDNS_POWERDNS_CA_FILE: ${HEXDNS_POWERDNS_CA_FILE:-}
+      HEXDNS_POWERDNS_CLIENT_CERT_FILE: ${HEXDNS_POWERDNS_CLIENT_CERT_FILE:-}
+      HEXDNS_POWERDNS_CLIENT_KEY_FILE: ${HEXDNS_POWERDNS_CLIENT_KEY_FILE:-}
+      HEXDNS_POWERDNS_TLS_SERVER_NAME: ${HEXDNS_POWERDNS_TLS_SERVER_NAME:-}
+      HEXDNS_ALLOW_DIRECT_DNS_APPLY: ${HEXDNS_ALLOW_DIRECT_DNS_APPLY:-false}
+      HEXDNS_ENABLE_ZONE_CHANGE_SETS: ${HEXDNS_ENABLE_ZONE_CHANGE_SETS:-false}
+      HEXDNS_ENABLE_WORKFLOW_DNS_EXECUTION: ${HEXDNS_ENABLE_WORKFLOW_DNS_EXECUTION:-false}
+      HEXDNS_ENABLE_WORKFLOW_SCHEDULER: ${HEXDNS_ENABLE_WORKFLOW_SCHEDULER:-false}
+      HEXDNS_ENABLE_WORKFLOW_SCHEDULER_WORKER: ${HEXDNS_ENABLE_WORKFLOW_SCHEDULER_WORKER:-false}
+      HEXDNS_WORKFLOW_SCHEDULER_POLL_INTERVAL_MS: ${HEXDNS_WORKFLOW_SCHEDULER_POLL_INTERVAL_MS:-1000}
+      HEXDNS_WORKFLOW_SCHEDULER_CLAIM_TTL_SECONDS: ${HEXDNS_WORKFLOW_SCHEDULER_CLAIM_TTL_SECONDS:-30}
+      HEXDNS_WORKFLOW_SCHEDULER_BATCH_SIZE: ${HEXDNS_WORKFLOW_SCHEDULER_BATCH_SIZE:-1}
+      HEXDNS_WORKFLOW_SCHEDULER_RETRY_BASE_SECONDS: ${HEXDNS_WORKFLOW_SCHEDULER_RETRY_BASE_SECONDS:-2}
+      HEXDNS_WORKFLOW_DISPATCH_RECOVERY_AFTER_SECONDS: ${HEXDNS_WORKFLOW_DISPATCH_RECOVERY_AFTER_SECONDS:-60}
+      HEXDNS_PROVIDER_MUTATION_RECOVERY_AFTER_SECONDS: ${HEXDNS_PROVIDER_MUTATION_RECOVERY_AFTER_SECONDS:-60}
+      HEXDNS_ENABLE_WORKFLOW_ROLLBACK: ${HEXDNS_ENABLE_WORKFLOW_ROLLBACK:-false}
+      HEXDNS_ENABLE_OBSERVED_STATE_WORKER: ${HEXDNS_ENABLE_OBSERVED_STATE_WORKER:-false}
+      HEXDNS_ENABLE_RESOLVER_CACHE_INVALIDATION: ${HEXDNS_ENABLE_RESOLVER_CACHE_INVALIDATION:-false}
+      HEXDNS_OBSERVED_STATE_POLL_INTERVAL_MS: ${HEXDNS_OBSERVED_STATE_POLL_INTERVAL_MS:-60000}
+      HEXDNS_OBSERVED_STATE_TIMEOUT_MS: ${HEXDNS_OBSERVED_STATE_TIMEOUT_MS:-2000}
+      HEXDNS_OBSERVED_STATE_ZONE_ID: ${HEXDNS_OBSERVED_STATE_ZONE_ID:-}
+      HEXDNS_OBSERVED_STATE_ZONE_NAME: ${HEXDNS_OBSERVED_STATE_ZONE_NAME:-}
+      HEXDNS_OBSERVED_STATE_FQDN: ${HEXDNS_OBSERVED_STATE_FQDN:-}
+      HEXDNS_OBSERVED_STATE_RECORD_TYPE: ${HEXDNS_OBSERVED_STATE_RECORD_TYPE:-A}
+      HEXDNS_OBSERVED_STATE_EXPECTED_RRSET: ${HEXDNS_OBSERVED_STATE_EXPECTED_RRSET:-}
+      HEXDNS_OBSERVED_STATE_EXPECTED_TTL: ${HEXDNS_OBSERVED_STATE_EXPECTED_TTL:-0}
+      HEXDNS_OBSERVED_STATE_PROBE_TARGETS: ${HEXDNS_OBSERVED_STATE_PROBE_TARGETS:-}
+      HEXDNS_OBSERVED_STATE_WATCHES: ${HEXDNS_OBSERVED_STATE_WATCHES:-}
+      HEXDNS_NODE_CREDENTIAL_TTL_HOURS: ${HEXDNS_NODE_CREDENTIAL_TTL_HOURS:-2160}
+      HEXDNS_NODE_CREDENTIAL_ROTATION_OVERLAP_MINUTES: ${HEXDNS_NODE_CREDENTIAL_ROTATION_OVERLAP_MINUTES:-15}
+      # Production Agent mTLS uses a site-owned external CA. Manager loads the
+      # approved CA key only from this protected mount to issue/renew node
+      # identity certificates; development auto-create is disabled.
+      HEXDNS_PKI_MODE: ${HEXDNS_PKI_MODE:-external-ca}
+      HEXDNS_PKI_CA_CERT_FILE: ${HEXDNS_PKI_CA_CERT_FILE:-/manager-pki/ca.crt}
+      HEXDNS_PKI_CA_KEY_FILE: ${HEXDNS_PKI_CA_KEY_FILE:-/manager-pki/ca.key}
+      HEXDNS_PKI_DEV_AUTO_CREATE: "false"
+      HEXDNS_NODE_CERT_OVERLAP_CLEANUP_INTERVAL_SECONDS: ${HEXDNS_NODE_CERT_OVERLAP_CLEANUP_INTERVAL_SECONDS:-900}
+      # VM 3 requires signed, expiring desired state. The private signing key
+      # is provisioned by the approved trust process and is never mounted on
+      # the Agent VM; a missing or malformed pair must stop Manager startup.
+      HEXDNS_DESIRED_STATE_SIGNING_ENABLED: "true"
+      HEXDNS_DESIRED_STATE_SIGNING_PRIVATE_KEY_FILE: ${HEXDNS_DESIRED_STATE_SIGNING_PRIVATE_KEY_FILE:-/manager-signing/manager-signing.key}
+      HEXDNS_DESIRED_STATE_SIGNING_PUBLIC_KEY_FILE: ${HEXDNS_DESIRED_STATE_SIGNING_PUBLIC_KEY_FILE:-/manager-signing/manager-signing.pub}
+      HEXDNS_DESIRED_STATE_SIGNING_DEV_AUTO_CREATE: "false"
+      # Snapshot signing is a distinct cryptographic purpose. Never reuse the
+      # Agent desired-state key pair or accept an unpinned snapshot reader.
+      HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_ENABLED: "true"
+      HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_PRIVATE_KEY_FILE: ${HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_PRIVATE_KEY_FILE:-/snapshot-signing/snapshot-signing.key}
+      HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_PUBLIC_KEY_FILE: ${HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_PUBLIC_KEY_FILE:-/snapshot-signing/snapshot-signing.pub}
+      HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_DEV_AUTO_CREATE: "false"
+      HEXDNS_SECURE_TRANSMISSION_V2_SECURITY_APPROVED: ${HEXDNS_SECURE_TRANSMISSION_V2_SECURITY_APPROVED:-false}
+      HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_CLIENT_CERT_SHA256: ${HEXDNS_SECURE_TRANSMISSION_SNAPSHOT_CLIENT_CERT_SHA256:-}
+      HEXDNS_DESIRED_STATE_EXPIRY_ENFORCED: "true"
+      HEXDNS_DESIRED_STATE_ENVIRONMENT: ${HEXDNS_DESIRED_STATE_ENVIRONMENT:-production}
+      HEXDNS_DESIRED_STATE_MAX_AGE_SECONDS: ${HEXDNS_DESIRED_STATE_MAX_AGE_SECONDS:-86400}
+      HEXDNS_REQUIRE_AGENT_ZONE_DELIVERY_FENCES: "true"
+      HEXDNS_ENABLE_AGENT_ZONE_RECORD_SETS: "true"
+      # ACME DNS-01 Agent publication stores encrypted challenge values until
+      # the fenced Agent delivery/cleanup lifecycle consumes them. Production
+      # uses an approved file-backed key; development auto-create is disabled.
+      HEXDNS_SECRETS_ENCRYPTION_MODE: ${HEXDNS_SECRETS_ENCRYPTION_MODE:-file-key}
+      HEXDNS_SECRETS_KEY_FILE: ${HEXDNS_SECRETS_KEY_FILE:-/manager-secrets/secrets.key}
+      HEXDNS_SECRETS_KEY_ID: ${HEXDNS_SECRETS_KEY_ID:-manager-primary}
+      HEXDNS_SECRETS_DEV_AUTO_CREATE: "false"
+      # On-prem ACME DNS-01 must not treat provider export alone as serving
+      # truth. Default the independent authoritative TXT probe to VM 3 DNS;
+      # operators may override this to an approved authoritative gateway/VIP.
+      HEXDNS_ACME_DNS01_REQUIRE_AUTHORITATIVE: ${HEXDNS_ACME_DNS01_REQUIRE_AUTHORITATIVE:-true}
+      HEXDNS_ACME_DNS01_AUTHORITATIVE_SERVER: ${HEXDNS_ACME_DNS01_AUTHORITATIVE_SERVER:-${HEXDNS_DNS_IP:-10.20.10.30}}
+      HEXDNS_ACME_DNS01_AUTHORITATIVE_PORT: ${HEXDNS_ACME_DNS01_AUTHORITATIVE_PORT:-53}
+      HEXDNS_ACME_DNS01_AUTHORITATIVE_PROTOCOL: ${HEXDNS_ACME_DNS01_AUTHORITATIVE_PROTOCOL:-tcp}
+      HEXDNS_ACME_DNS01_AUTHORITATIVE_TIMEOUT_MS: ${HEXDNS_ACME_DNS01_AUTHORITATIVE_TIMEOUT_MS:-2000}
+      HEXDNS_ENABLE_RESTORE: ${HEXDNS_ENABLE_RESTORE:-false}
+      HEXDNS_IDENTITY_PROVIDER: ${HEXDNS_IDENTITY_PROVIDER:-local}
+      HEXDNS_OIDC_ENABLED: ${HEXDNS_OIDC_ENABLED:-false}
+      HEXDNS_OIDC_ISSUER_URL: ${HEXDNS_OIDC_ISSUER_URL:-}
+      HEXDNS_OIDC_AUDIENCE: ${HEXDNS_OIDC_AUDIENCE:-}
+      HEXDNS_OIDC_AUTHORIZED_PARTY: ${HEXDNS_OIDC_AUTHORIZED_PARTY:-}
+      HEXDNS_OIDC_JWKS_URL: ${HEXDNS_OIDC_JWKS_URL:-}
+      HEXDNS_OIDC_USERNAME_CLAIM: ${HEXDNS_OIDC_USERNAME_CLAIM:-preferred_username}
+      HEXDNS_OIDC_CA_FILE: ${HEXDNS_OIDC_CA_FILE:-}
+      HEXDNS_OIDC_ALLOW_INSECURE_HTTP: "false"
+      HEXDNS_OIDC_REQUIRED_ACR_VALUES: ${HEXDNS_OIDC_REQUIRED_ACR_VALUES:-}
+      HEXDNS_OIDC_REQUIRED_AMR_VALUES: ${HEXDNS_OIDC_REQUIRED_AMR_VALUES:-}
+      HEXDNS_OIDC_MAX_AUTH_AGE_SECONDS: ${HEXDNS_OIDC_MAX_AUTH_AGE_SECONDS:-900}
+      HEXDNS_ACTION_AUTH_MAX_AGE_SECONDS: ${HEXDNS_ACTION_AUTH_MAX_AGE_SECONDS:-300}
+      HEXDNS_BACKUP_DIR: /var/lib/hexdns/backups
+      HEXDNS_SUPPORT_BUNDLE_DIR: /var/lib/hexdns/support
+      HEXDNS_AUDIT_ANCHOR_DIR: /var/lib/hexdns/audit-anchors
+      HEXDNS_DNS_TELEMETRY_ENABLED: ${HEXDNS_DNS_TELEMETRY_ENABLED:-false}
+      HEXDNS_DNS_TELEMETRY_PROMETHEUS_URL: ${HEXDNS_DNS_TELEMETRY_PROMETHEUS_URL:-https://prometheus:9090}
+      HEXDNS_DNS_TELEMETRY_CA_FILE: ${HEXDNS_DNS_TELEMETRY_CA_FILE:-/telemetry-tls/ca.crt}
+      HEXDNS_DNS_TELEMETRY_CLIENT_CERT_FILE: ${HEXDNS_DNS_TELEMETRY_CLIENT_CERT_FILE:-/telemetry-tls/client.crt}
+      HEXDNS_DNS_TELEMETRY_CLIENT_KEY_FILE: ${HEXDNS_DNS_TELEMETRY_CLIENT_KEY_FILE:-/telemetry-tls/client.key}
+      HEXDNS_DNS_TELEMETRY_TLS_SERVER_NAME: ${HEXDNS_DNS_TELEMETRY_TLS_SERVER_NAME:-prometheus.hexdns.internal}
+      HEXDNS_DNS_TELEMETRY_RETENTION_HOURS: ${HEXDNS_DNS_TELEMETRY_RETENTION_HOURS:-720}
+    ports:
+      - "${HEXDNS_MANAGEMENT_IP:-10.20.10.10}:${HEXDNS_MANAGER_PORT:-8443}:8443/tcp"
+    volumes:
+      - ${HEXDNS_MANAGER_TLS_DIR:-/etc/hexdns/manager-tls}:/tls:ro
+      - ${HEXDNS_MANAGER_SIGNING_KEY_DIR:-/etc/hexdns/manager-signing}:/manager-signing:ro
+      - ${HEXDNS_SNAPSHOT_SIGNING_KEY_DIR:-/etc/hexdns/snapshot-signing}:/snapshot-signing:ro
+      - ${HEXDNS_MANAGER_SECRETS_DIR:-/etc/hexdns/manager-secrets}:/manager-secrets:ro
+      - ${HEXDNS_MANAGER_PKI_DIR:-/etc/hexdns/manager-pki}:/manager-pki:ro
+      - ${HEXDNS_POWERDNS_TLS_DIR:-/etc/hexdns/powerdns-tls}:/pdns-tls:ro
+      - ${HEXDNS_TELEMETRY_CLIENT_TLS_DIR:-/etc/hexdns/telemetry-client-tls}:/telemetry-tls:ro
+      - manager-state:/var/lib/hexdns
+    networks:
+      - management
+    restart: unless-stopped
+
+  prometheus:
+    profiles: ["observability"]
+    image: ${HEXDNS_PROMETHEUS_IMAGE:-registry.internal/prometheus/prometheus:v2.55.1}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.config.file=/etc/prometheus/web.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=${HEXDNS_PROMETHEUS_RETENTION_SIZE:-50GB}
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus-web.yml:/etc/prometheus/web.yml:ro
+      - ./observability/prometheus-targets.json:/etc/prometheus/targets/dns.json:ro
+      - ../observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ../observability/prometheus/dns-query-volume.rules.yml:/etc/prometheus/dns-query-volume.rules.yml:ro
+      - ${HEXDNS_PROMETHEUS_TLS_DIR:-/etc/hexdns/prometheus-tls}:/tls:ro
+      - ${HEXDNS_DNSDIST_WEB_PASSWORD_FILE:-/etc/hexdns/dnsdist-secrets/web-password}:/run/secrets/dnsdist-web-password:ro
+      - prometheus-data:/prometheus
+    expose:
+      - "9090"
+    ports:
+      - "${HEXDNS_MANAGEMENT_IP:-10.20.10.10}:${HEXDNS_PROMETHEUS_PORT:-9090}:9090/tcp"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=16m
+    networks:
+      - management
+    restart: unless-stopped
+
+  alertmanager:
+    profiles: ["observability"]
+    image: ${HEXDNS_ALERTMANAGER_IMAGE:-registry.internal/prometheus/alertmanager:v0.28.0}
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ../observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    expose:
+      - "9093"
+    networks:
+      - management
+    restart: unless-stopped
+
+  grafana:
+    profiles: ["observability"]
+    image: ${HEXDNS_GRAFANA_IMAGE:-registry.internal/grafana/grafana:11.4.0}
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_USER: ${HEXDNS_GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-admin-password
+    volumes:
+      - ./observability/grafana-provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ${HEXDNS_GRAFANA_ADMIN_PASSWORD_FILE:-/etc/hexdns/grafana/admin-password}:/run/secrets/grafana-admin-password:ro
+      - ${HEXDNS_TELEMETRY_CLIENT_TLS_DIR:-/etc/hexdns/telemetry-client-tls}:/telemetry-tls:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${HEXDNS_MANAGEMENT_IP:-10.20.10.10}:${HEXDNS_GRAFANA_PORT:-3000}:3000/tcp"
+    depends_on:
+      - prometheus
+    networks:
+      - management
+    restart: unless-stopped
+
+  admin-console:
+    image: ${HEXDNS_CONSOLE_IMAGE:-registry.internal/hexdns/console:REPLACE_ME}
+    environment:
+      HEXDNS_BFF_MANAGER_URL: "https://${HEXDNS_MANAGER_FQDN:-hexdns-manager.ops.prod.internal}:${HEXDNS_MANAGER_PORT:-8443}"
+      HEXDNS_BFF_PUBLIC_ORIGIN: "https://${HEXDNS_CONSOLE_FQDN:-hexdns-manager.ops.prod.internal}"
+      HEXDNS_BFF_MANAGER_CA_FILE: /tls/ca.crt
+      HEXDNS_BFF_MANAGER_CLIENT_CERT_FILE: ${HEXDNS_BFF_MANAGER_CLIENT_CERT_FILE:-/tls/client.crt}
+      HEXDNS_BFF_MANAGER_CLIENT_KEY_FILE: ${HEXDNS_BFF_MANAGER_CLIENT_KEY_FILE:-/tls/client.key}
+      HEXDNS_BFF_SESSION_ABSOLUTE_TTL_MS: ${HEXDNS_BFF_SESSION_ABSOLUTE_TTL_MS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_SESSION_IDLE_TTL_MS: ${HEXDNS_BFF_SESSION_IDLE_TTL_MS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_MAX_SESSIONS: ${HEXDNS_BFF_MAX_SESSIONS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_LOGIN_RATE_LIMIT_WINDOW_MS: ${HEXDNS_BFF_LOGIN_RATE_LIMIT_WINDOW_MS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_LOGIN_RATE_LIMIT_MAX_ATTEMPTS: ${HEXDNS_BFF_LOGIN_RATE_LIMIT_MAX_ATTEMPTS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_LOGIN_ACCOUNT_RATE_LIMIT_WINDOW_MS: ${HEXDNS_BFF_LOGIN_ACCOUNT_RATE_LIMIT_WINDOW_MS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_LOGIN_ACCOUNT_RATE_LIMIT_MAX_ATTEMPTS: ${HEXDNS_BFF_LOGIN_ACCOUNT_RATE_LIMIT_MAX_ATTEMPTS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_API_RATE_LIMIT_WINDOW_MS: ${HEXDNS_BFF_API_RATE_LIMIT_WINDOW_MS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_API_RATE_LIMIT_MAX_REQUESTS: ${HEXDNS_BFF_API_RATE_LIMIT_MAX_REQUESTS:?set in deploy/onprem/.env}
+      HEXDNS_BFF_RATE_LIMIT_MAX_KEYS_PER_LIMITER: ${HEXDNS_BFF_RATE_LIMIT_MAX_KEYS_PER_LIMITER:?set in deploy/onprem/.env}
+      HEXDNS_BFF_TRUSTED_PROXY_ADDRESSES: ${HEXDNS_BFF_TRUSTED_PROXY_ADDRESSES:-}
+      HEXDNS_BFF_AUTH_MODE: ${HEXDNS_BFF_AUTH_MODE:-local}
+      HEXDNS_BFF_SESSION_STORE: ${HEXDNS_BFF_SESSION_STORE:-postgres}
+      HEXDNS_BFF_DATABASE_URL_FILE: /run/secrets/hexdns-bff-database-url
+      HEXDNS_BFF_SESSION_KEYRING_FILE: /run/secrets/hexdns-bff-session-keyring
+      HEXDNS_BFF_RATE_LIMIT_HASH_KEY_FILE: /run/secrets/hexdns-bff-rate-limit-hash-key
+      HEXDNS_BFF_DATABASE_CA_FILE: /tls/database-ca.crt
+      HEXDNS_BFF_DATABASE_TLS_MODE: ${HEXDNS_BFF_DATABASE_TLS_MODE:-verify-full}
+      HEXDNS_BFF_DATABASE_POOL_MAX: ${HEXDNS_BFF_DATABASE_POOL_MAX:-10}
+      HEXDNS_BFF_DATABASE_CONNECT_TIMEOUT_MS: ${HEXDNS_BFF_DATABASE_CONNECT_TIMEOUT_MS:-5000}
+      HEXDNS_BFF_DATABASE_IDLE_TIMEOUT_MS: ${HEXDNS_BFF_DATABASE_IDLE_TIMEOUT_MS:-30000}
+      HEXDNS_BFF_DATABASE_QUERY_TIMEOUT_MS: ${HEXDNS_BFF_DATABASE_QUERY_TIMEOUT_MS:-15000}
+      HEXDNS_BFF_DATABASE_STATEMENT_TIMEOUT_MS: ${HEXDNS_BFF_DATABASE_STATEMENT_TIMEOUT_MS:-15000}
+      HEXDNS_BFF_DATABASE_LOCK_TIMEOUT_MS: ${HEXDNS_BFF_DATABASE_LOCK_TIMEOUT_MS:-5000}
+      HEXDNS_BFF_DATABASE_IDLE_TRANSACTION_TIMEOUT_MS: ${HEXDNS_BFF_DATABASE_IDLE_TRANSACTION_TIMEOUT_MS:-20000}
+      HEXDNS_BFF_ALLOW_PROCESS_LOCAL_SESSION_STORE: "false"
+      HEXDNS_BFF_ALLOW_INSECURE_DATABASE: "false"
+      HEXDNS_BFF_OIDC_ISSUER: ${HEXDNS_BFF_OIDC_ISSUER:-}
+      HEXDNS_BFF_OIDC_CLIENT_ID: ${HEXDNS_BFF_OIDC_CLIENT_ID:-}
+      HEXDNS_BFF_OIDC_CLIENT_SECRET_FILE: ${HEXDNS_BFF_OIDC_CLIENT_SECRET_FILE:-/run/secrets/hexdns-bff-oidc-client-secret}
+      HEXDNS_BFF_OIDC_CA_FILE: ${HEXDNS_BFF_OIDC_CA_FILE:-}
+      HEXDNS_BFF_OIDC_REQUIRED_ACR_VALUES: ${HEXDNS_BFF_OIDC_REQUIRED_ACR_VALUES:-}
+      HEXDNS_BFF_OIDC_REQUIRED_AMR_VALUES: ${HEXDNS_BFF_OIDC_REQUIRED_AMR_VALUES:-}
+      HEXDNS_BFF_OIDC_MAX_AUTH_AGE_SECONDS: ${HEXDNS_BFF_OIDC_MAX_AUTH_AGE_SECONDS:-900}
+      HEXDNS_BFF_OIDC_STEP_UP_MAX_AGE_SECONDS: ${HEXDNS_BFF_OIDC_STEP_UP_MAX_AGE_SECONDS:-300}
+      HEXDNS_BFF_LOCAL_STEP_UP_MAX_AGE_SECONDS: ${HEXDNS_BFF_LOCAL_STEP_UP_MAX_AGE_SECONDS:-300}
+    ports:
+      - "${HEXDNS_MANAGEMENT_IP:-10.20.10.10}:${HEXDNS_CONSOLE_PORT:-443}:443/tcp"
+    volumes:
+      - ${HEXDNS_CONSOLE_TLS_DIR:-/etc/hexdns/console-tls}:/tls:ro
+      - ${HEXDNS_BFF_SECRETS_DIR:-/etc/hexdns/bff-secrets}:/run/secrets:ro
+    networks:
+      - management
+    restart: unless-stopped
+
+volumes:
+  manager-state:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_manager-state
+  prometheus-data:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_prometheus-data
+  alertmanager-data:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_alertmanager-data
+  grafana-data:
+    name: ${HEXDNS_COMPOSE_PROJECT_PREFIX:-hexdns}_grafana-data
+
+networks:
+  management:
+    driver: bridge

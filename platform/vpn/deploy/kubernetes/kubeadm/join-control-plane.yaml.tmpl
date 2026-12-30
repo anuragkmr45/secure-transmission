@@ -1,0 +1,26 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: JoinConfiguration
+discovery:
+  bootstrapToken:
+    apiServerEndpoint: CHANGE_ME_API_LB_FQDN:6443
+    token: CHANGE_ME_SHORT_LIVED_BOOTSTRAP_TOKEN
+    caCertHashes:
+      - sha256:CHANGE_ME_CA_CERT_HASH
+controlPlane:
+  localAPIEndpoint:
+    advertiseAddress: CHANGE_ME_THIS_CONTROL_PLANE_IP
+    bindPort: 6443
+  certificateKey: CHANGE_ME_TWO_HOUR_CERTIFICATE_KEY
+nodeRegistration:
+  name: CHANGE_ME_THIS_CONTROL_PLANE_NAME
+  criSocket: unix:///run/containerd/containerd.sock
+  imagePullPolicy: Never
+  imagePullSerial: true
+  taints:
+    - key: node-role.kubernetes.io/control-plane
+      effect: NoSchedule
+timeouts:
+  discovery: 5m
+  kubeletHealthCheck: 4m
+  kubernetesAPICall: 2m
+  tlsBootstrap: 5m

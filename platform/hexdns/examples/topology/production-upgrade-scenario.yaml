@@ -1,0 +1,16 @@
+product: HexDNS Airgap
+deploymentName: production-upgrade-scenario
+environment: production
+baseInventory: examples/topology/production-two-site-ha.yaml
+currentVersion: 0.9.0-slice16
+targetVersion: 0.9.0-slice17
+strategy: secondary-resolver-edge-primary
+requiresBackup: true
+requiresSupportBundle: true
+requiresAcceptance: true
+waves:
+  - authoritative-secondaries
+  - resolver-pools
+  - edge-pools
+  - hidden-primary
+  - post-verification

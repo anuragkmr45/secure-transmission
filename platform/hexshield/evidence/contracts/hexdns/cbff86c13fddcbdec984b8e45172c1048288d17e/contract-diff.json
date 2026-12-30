@@ -1,0 +1,90 @@
+{
+  "artifact_type": "hexdns_contract_diff",
+  "classification": "SEMANTIC_CONTRACT_DIFF_FROM_PRIOR_HEXSHIELD_SNAPSHOT",
+  "captured_at": "2026-07-24T13:35:00.000+05:30",
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "previous_hexshield_snapshot": {
+    "commit": "70abd5a612fe6d11d82cbbc686253eb5dced89ca",
+    "version": "0.22.0-rc3",
+    "path": "docs/integrations/hexdns/HEXDNS_CONTRACT_SNAPSHOT.md"
+  },
+  "current_pinned_snapshot": {
+    "commit": "cbff86c13fddcbdec984b8e45172c1048288d17e",
+    "version": "0.22.0-rc3",
+    "path": "docs/integrations/hexdns/HEXDNS_CONTRACT_SNAPSHOT.md"
+  },
+  "external_state_after_snapshot": {
+    "head": "0680e74a2b1a8e8dfa1d2549c387f07e18b79a12",
+    "working_tree_clean": true,
+    "dirty_paths": [],
+    "used_for_this_diff": false,
+    "next_contract_work_requires_repin": true
+  },
+  "semantic_result": {
+    "dns01_manager_api_base_path_changed": false,
+    "dns01_route_set_changed": false,
+    "dns01_request_shape_changed": false,
+    "dns01_response_shape_requires_hexshield_update": true,
+    "dns01_capabilities_status_set_changed": true,
+    "dns01_present_202_intent_recorded_added": true,
+    "dns01_agent_required_error_added": true,
+    "live_hexdns_evidence_added": false,
+    "application_record_contract_added": false
+  },
+  "required_hexshield_updates": [
+    {
+      "status": "IMPLEMENTED",
+      "change": "Normalize HexDNS capabilities responses that report agent_delivery_required, fenced-agent-required mutation mode, and Agent publication blockers without broad scopes."
+    },
+    {
+      "status": "IMPLEMENTED",
+      "change": "Preserve present 202 intent_recorded responses as Agent-publication-pending and explicitly not live HexDNS proof."
+    },
+    {
+      "status": "IMPLEMENTED",
+      "change": "Map ACME_DNS01_AGENT_REQUIRED to a distinct HexShield external-gate error for present, cleanup, and cleanup-stale."
+    },
+    {
+      "status": "IMPLEMENTED",
+      "change": "Create versioned TEST_FIXTURE_ONLY scenario metadata for the pinned HexDNS commit, including Agent DNS-01 publication blockers."
+    },
+    {
+      "status": "BLOCKED_EXTERNAL",
+      "change": "Application-record automation remains disabled until a dedicated HexDNS application-record contract exists."
+    }
+  ],
+  "external_gates": [
+    {
+      "id": "live_hexdns_dns01",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No live HexDNS endpoint, scoped credentials, trust material, or executed live DNS-01 evidence was supplied."
+    },
+    {
+      "id": "hexdns_agent_dns01_publication",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "Pinned HexDNS can record durable present intents when prerequisites exist, but the fenced Agent DNS-01 TXT publication and acceptance lane remains incomplete in the pinned contract."
+    },
+    {
+      "id": "hexdns_application_records",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No dedicated application-record contract was found at the pinned HexDNS commit; generic record CRUD is not allowed as a substitute."
+    },
+    {
+      "id": "human_qa_uat",
+      "status": "QA_SIGNOFF_PENDING",
+      "reason": "No independent QA/UAT signer artifact was supplied."
+    }
+  ],
+  "safety": {
+    "raw_dns01_value_returned": false,
+    "scoped_token_returned": false,
+    "authorization_header_returned": false,
+    "private_key_returned": false,
+    "fixture_called_live_hexdns": false,
+    "generic_record_crud_substitute_allowed": false,
+    "production_readiness_claimed": false
+  }
+}

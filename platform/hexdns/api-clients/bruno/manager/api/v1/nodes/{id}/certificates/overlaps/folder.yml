@@ -1,0 +1,7 @@
+info:
+  name: overlaps
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

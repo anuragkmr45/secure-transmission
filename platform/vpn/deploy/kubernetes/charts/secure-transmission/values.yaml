@@ -1,0 +1,365 @@
+deploymentStage: acceptance
+acceptanceEvidenceId: CHANGE_ME_AFTER_ACCEPTANCE
+acceptanceEvidenceManifestSha256: CHANGE_ME_64_HEX_AFTER_ACCEPTANCE_MANIFEST
+
+acceptance:
+  # This is a deliberately limited two-physical-host functional demonstration.
+  # It never satisfies the production HA gate and must remain false for any
+  # production deployment or three-failure-domain acceptance environment.
+  twoHostFunctionalDemo: false
+  # Disposable identity/enrollment lane for the two-host functional demo only.
+  # Every nested safety switch must be enabled together; the chart rejects
+  # partial, production, or non-two-host combinations.
+  demoBootstrap:
+    enabled: false
+    lanCidr: 192.0.2.0/24
+    oidcRedirectUris:
+      - http://127.0.0.1:48731/callback
+    # A pre-created ReadOnlyMany (or otherwise safely multi-attachable) PVC
+    # containing only the verified generic Windows release tree. The API never
+    # builds or mutates release artifacts at runtime.
+    clientRelease:
+      existingClaim: disabled-acceptance-client-release
+    deviceCertificateAuthority:
+      enabled: false
+      keyId: disabled-acceptance-device-ca
+      leafValidityDays: 90
+      crlValidityHours: 24
+      bootstrapMaximumLifetimeSeconds: 3600
+      attestationVerifier: disabled
+      allowUnattestedDemoIssuance: false
+
+namespaces:
+  control: secure-transmission-control
+  dataPlane: secure-transmission-dataplane
+
+sitePrerequisites:
+  externalApiLoadBalancerReady: false
+  cniNetworkPolicyEnforcementValidated: false
+  postgresHAReady: false
+  caHAReady: false
+  idpMfaHAReady: false
+  dnsNtpHAReady: false
+  offlineRegistryReady: false
+  noBypassRoutingValidated: false
+
+images:
+  pullPolicy: Never
+  api: CHANGE_ME_REGISTRY/secure-transmission-api@sha256:CHANGE_ME
+  web: CHANGE_ME_REGISTRY/secure-transmission-web@sha256:CHANGE_ME
+  firewall: CHANGE_ME_REGISTRY/secure-transmission-firewall@sha256:CHANGE_ME
+  gateway: CHANGE_ME_REGISTRY/secure-transmission-gateway@sha256:CHANGE_ME
+  supportAssistant: CHANGE_ME_REGISTRY/secure-transmission-support-assistant@sha256:CHANGE_ME
+
+existingSecrets:
+  api:
+    name: CHANGE_ME_API_SECRET
+    keys:
+      databasePassword: database-password
+      databaseCa: database-ca.crt
+      sessionSecret: session-secret
+      fieldEncryptionKey: field-encryption-key
+      policySigningPrivateKey: policy-signing-private.pem
+      policySigningPublicKey: policy-signing-public.pem
+      tunnelAssertionPrivateKey: tunnel-assertion-private.pem
+      tunnelAssertionPublicKey: tunnel-assertion-public.pem
+      firewallPolicySigningPrivateKey: firewall-policy-signing-private.pem
+      firewallPolicySigningPublicKey: firewall-policy-signing-public.pem
+      # Mounted only by the explicitly guarded acceptance demo bootstrap lane.
+      demoDeviceCaCertificate: demo-device-ca.crt
+      demoDeviceCaPrivateKey: demo-device-ca.key
+      demoDeviceBootstrapHmacSecret: demo-device-bootstrap-hmac-secret
+  integration:
+    name: CHANGE_ME_INTEGRATION_SECRET
+    keys:
+      hexdnsApiToken: hexdns-api-token
+      hexdnsCa: hexdns-ca.pem
+      hexdnsClientCertificate: hexdns-client.crt
+      hexdnsClientPrivateKey: hexdns-client.key
+      hexshieldApiToken: hexshield-api-token
+      hexshieldCa: hexshield-ca.pem
+      hexshieldClientCertificate: hexshield-client.crt
+      hexshieldClientPrivateKey: hexshield-client.key
+  webTls:
+    name: CHANGE_ME_WEB_TLS_SECRET
+    keys:
+      certificate: tls.crt
+      privateKey: tls.key
+      clientCa: tunnel-client-ca.pem
+      clientCrl: tunnel-client-crl.pem
+
+existingConfigMaps:
+  supportAssistantKnowledge:
+    name: CHANGE_ME_SUPPORT_ASSISTANT_KNOWLEDGE_CONFIGMAP
+    keys:
+      bundle: support-knowledge-bundle.json
+      keyring: support-knowledge-keyring.json
+
+public:
+  fqdn: CHANGE_ME_CONTROL_FQDN
+  baseUrl: https://CHANGE_ME_CONTROL_FQDN/
+  httpsPort: 443
+  metricsAllowCidr: CHANGE_ME_METRICS_CIDR
+  adminPortalAllowedCidrs:
+    - CHANGE_ME_ADMIN_JUMP_HOST_CIDR
+
+database:
+  host: CHANGE_ME_HA_POSTGRES_HOST
+  # Exact DNS name or IP SAN expected in the PostgreSQL server certificate.
+  # This is independently pinned even when it differs from the TCP endpoint.
+  sslServerName: CHANGE_ME_HA_POSTGRES_TLS_SERVER_NAME
+  port: 5432
+  name: secure_transmission
+  user: secure_transmission
+  sslMode: verify-full
+  poolMaxPerApiPod: 20
+  egressCidr: CHANGE_ME_POSTGRES_VIP_CIDR
+
+api:
+  replicas: 3
+  # Acceptance can run the classical readiness lane in development. Promotion
+  # must use production plus commissioned v2 provider commands below.
+  runtimeEnvironment: development
+  logLevel: info
+  trustProxy: CHANGE_ME_WEB_POD_CIDR
+  policySigningKeyId: CHANGE_ME_POLICY_SIGNING_KEY_ID
+  sessionTtlSeconds: 3600
+  externalApplicationRuntime:
+    # Fail closed at catalog, assertion issue/redeem, and gateway-policy
+    # materialization unless both provider projections prove the app live.
+    requireHexShield: true
+    requireHexDns: true
+    maximumSnapshotAgeSeconds: 120
+  releaseArtifactSigning:
+    format: legacy
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 1Gi
+
+integrationWorker:
+  replicas: 3
+  logLevel: info
+  sources:
+    - hexdns
+    - hexshield
+  pollIntervalMs: 30000
+  fenceTtlMs: 90000
+  databasePoolMaxPerPod: 5
+  heartbeatFile: /tmp/secure-transmission-integration-worker-heartbeat.json
+  # One exact network path per enabled source. Keeping CIDR and port in the
+  # same rule prevents the Cartesian-product exposure produced by separate
+  # CIDR and port lists.
+  egressRules:
+    - source: hexdns
+      cidr: CHANGE_ME_HEXDNS_MANAGER_OR_PROXY_CIDR
+      port: 8443
+    - source: hexshield
+      cidr: CHANGE_ME_HEXSHIELD_MANAGER_OR_PROXY_CIDR
+      port: 443
+  hexdns:
+    schemaVersion: 1
+    snapshotUrl: https://CHANGE_ME_HEXDNS_MANAGER_FQDN:8443/api/v1/integrations/secure-transmission/snapshot
+    # Out-of-band approved digest of the exact first signed data projection.
+    bootstrapPayloadDigestSha256: CHANGE_ME_HEXDNS_BOOTSTRAP_PAYLOAD_64_HEX
+    signingKeyIds:
+      - CHANGE_ME_HEXDNS_SIGNING_KEY_ID
+    # Map every allowed signing key ID to its data key in the pre-created
+    # integration Secret. Keep old and new entries during a bounded rotation.
+    signingPublicKeySecretKeys:
+      CHANGE_ME_HEXDNS_SIGNING_KEY_ID: hexdns-signing-public.pem
+    algorithms:
+      - Ed25519
+    requestTimeoutMs: 5000
+    maxBodyBytes: 1048576
+  hexshield:
+    schemaVersion: 2
+    snapshotUrl: https://CHANGE_ME_HEXSHIELD_MANAGER_FQDN/api/v1/integrations/secure-transmission/snapshot
+    # SHA-256 of canonical projectionScope from the separately approved v2 snapshot.
+    projectionScopeSha256: CHANGE_ME_HEXSHIELD_PROJECTION_SCOPE_64_HEX
+    signingKeyIds:
+      - CHANGE_ME_HEXSHIELD_SIGNING_KEY_ID
+    signingPublicKeySecretKeys:
+      CHANGE_ME_HEXSHIELD_SIGNING_KEY_ID: hexshield-signing-public.pem
+    algorithms:
+      - Ed25519
+    requestTimeoutMs: 5000
+    maxBodyBytes: 1048576
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+web:
+  replicas: 2
+  # SHA-256 of the PEM client CRL currently stored in existingSecrets.webTls.
+  # Changing this value is a mandatory pod-template rollout trigger because
+  # NGINX reads ssl_crl only when its configuration is loaded.
+  clientCrlSha256: CHANGE_ME_64_HEX
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+supportAssistant:
+  enabled: false
+  replicas: 3
+  listenPort: 8095
+  knowledgeDigestSha256: CHANGE_ME_64_HEX
+  modelVersion: CHANGE_ME_MODEL_VERSION_OR_DETERMINISTIC_NO_MODEL
+  modelDigestSha256: CHANGE_ME_64_HEX_AFTER_MODEL_APPROVAL
+  inferenceHardwareApprovalId: CHANGE_ME_INFERENCE_HARDWARE_APPROVAL
+  ingressAllowedCidrs:
+    - CHANGE_ME_SUPPORT_ASSISTANT_VPN_CIDR
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+tunnelBroker:
+  enabled: true
+  publicFqdn: CHANGE_ME_TUNNEL_BROKER_FQDN
+  # The broker is a separate NGINX socket and Kubernetes Service. The external
+  # L4 load balancer may still publish the normal HTTPS port and route by SNI.
+  listenPort: 8447
+  publicPort: 443
+  ingress:
+    type: NodePort
+    servicePort: 443
+    nodePort: 32444
+    externalTrafficPolicy: Local
+  signingKeyId: CHANGE_ME_TUNNEL_ASSERTION_KEY_ID
+  assertionSigning:
+    format: legacy
+    acceptanceMode: migration
+  gatewayIds:
+    - CHANGE_ME_GATEWAY_ID
+  gatewayPools:
+    - CHANGE_ME_GATEWAY_ID=10.250.0.0/24
+  gatewayEndpoints:
+    - CHANGE_ME_GATEWAY_ID=ikev2://CHANGE_ME_GATEWAY_IP
+  # Per-gateway protected infrastructure is distinct from each client's
+  # tunnel address pool. The DNS address is a gateway-reachable relay inside
+  # the corresponding protected network; it must not be an unreachable
+  # cross-VLAN backend resolver address.
+  gatewayProtectedNetworks: {}
+  gatewayProtectedDnsServers: {}
+  runtimeHeartbeatTtlSeconds: 15
+  # Reports are emitted every 300 seconds. Keep this at or below the Windows
+  # client's independent fixed 900-second local ceiling.
+  devicePostureMaxAgeSeconds: 900
+  sourceZone: managed_clients
+  trustMtlsProxyHeaders: true
+  mtlsProxyCidrs:
+    - CHANGE_ME_WEB_PROXY_POD_CIDR
+  sessionTtlSeconds: 28800
+  heartbeatLeaseSeconds: 180
+
+firewallPolicy:
+  signingKeyId: CHANGE_ME_FIREWALL_POLICY_SIGNING_KEY_ID
+  snapshotTtlSeconds: 300
+
+scheduling:
+  controlNodeSelector:
+    secure-transmission.io/node-role: control-workload
+  controlToleration:
+    key: secure-transmission.io/control-workload
+    value: "true"
+    effect: NoSchedule
+  topologyKey: topology.kubernetes.io/zone
+  minimumFailureDomains: 3
+
+networkPolicy:
+  dns:
+    namespace: kube-system
+    podLabels:
+      k8s-app: kube-dns
+    port: 53
+  ingressAllowedCidrs:
+    - CHANGE_ME_CONTROL_LB_CIDR
+  nodeCidrs:
+    - CHANGE_ME_NODE_CIDR
+
+controlIngress:
+  type: NodePort
+  servicePort: 443
+  nodePort: 32443
+  externalTrafficPolicy: Local
+
+# Enrolled-device browser, demo OIDC, and first device-certificate enrollment
+# use the access-only NGINX listener. It is deliberately separate from the
+# administrator and mTLS broker sockets even when HAProxy publishes one VIP.
+accessIngress:
+  type: NodePort
+  servicePort: 443
+  nodePort: 32445
+  externalTrafficPolicy: Local
+
+# Enable only when every connection to the administrator and broker NodePorts
+# comes through a commissioned PROXY-v2-capable L4 load balancer. NGINX trusts
+# only networkPolicy.ingressAllowedCidrs as immediate PROXY senders; the
+# administrator allow-list continues to evaluate the restored end-client IP.
+edgeProxyProtocol:
+  enabled: false
+  version: v2
+
+capacity:
+  acceptanceConcurrentSessions: 300
+  minimumGatewayNodes: 4
+  sessionsPerGatewayNode: 100
+  maxConcurrentAuthorizationsPerGateway: 100
+  requireNPlusOne: true
+
+dataPlane:
+  kubernetesManaged: false
+  allowExperimentalKubernetesManagedDataPlane: false
+  nodeResidentSystemdFirewallInstalled: false
+  nodeSelector:
+    secure-transmission.io/node-role: gateway-firewall
+  toleration:
+    key: secure-transmission.io/gateway-firewall
+    value: "true"
+    effect: NoSchedule
+  runtimeHostPath: /run/secure-transmission
+  stateHostPath: /var/lib/secure-transmission/firewall
+  firewall:
+    enabled: false
+    existingNodeConfigSecret: CHANGE_ME_FIREWALL_NODE_CONFIG_SECRET
+    nodeExecutable: /app/bin/firewall-reconciler.mjs
+    maximumUnavailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: "1"
+        memory: 512Mi
+  gateway:
+    enabled: false
+    existingNodeConfigSecret: CHANGE_ME_GATEWAY_NODE_CONFIG_SECRET
+    executable: /usr/local/sbin/secure-transmission-gateway
+    listenPort: 500
+    natTraversalPort: 4500
+    protocol: UDP
+    nodePort: 30500
+    natTraversalNodePort: 31450
+    maximumUnavailable: 1
+    resources:
+      requests:
+        cpu: "2"
+        memory: 1Gi
+      limits:
+        cpu: "4"
+        memory: 2Gi

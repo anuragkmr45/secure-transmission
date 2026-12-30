@@ -1,0 +1,64 @@
+{
+  "finding_id": "REL-007",
+  "classification": "CONFIRMED_RELIABILITY_DEFECT",
+  "severity": "P1_HIGH",
+  "original_reproduction": "Restore an older logical PostgreSQL backup after xDS, SDS, and application generation have advanced, then allow the API or worker to start before reconciliation.",
+  "original_result": "Before this remediation, local backup/restore evidence only proved data reappearance. It did not fail closed while reconciliation was armed, quarantine restored nonterminal outbox work, reject stale xDS/SDS generations, or create a forward application generation beyond the signed checkpoint.",
+  "root_cause": "Restore state lacked a signed checkpoint contract, restore guard, generation watermarks, outbox quarantine disposition, and forward-recovery generation path.",
+  "files_changed": [
+    "internal/control-plane/db.js",
+    "internal/control-plane/restore-reconciliation.js",
+    "internal/control-plane/worker.js",
+    "migrations/012_restore_reconciliation.sql",
+    "scripts/cp6/backup-restore-smoke.mjs",
+    "scripts/qa/restore-runtime-gate.mjs",
+    "scripts/qa/sp-gate.mjs",
+    "services/api/server.js",
+    "services/sds/server.js",
+    "services/sds/state-store.js",
+    "services/xds/state-store.js",
+    "test/restore-reconciliation.test.js"
+  ],
+  "tests_added": [
+    "test/restore-reconciliation.test.js",
+    "scripts/qa/restore-runtime-gate.mjs"
+  ],
+  "verification_commands": [
+    "npm run qa:restore:runtime",
+    "npm run cp6:backup-restore-smoke",
+    "node --test test/cp6-operations.test.js",
+    "npm run qa:sp:m2"
+  ],
+  "verification_results": [
+    "PASS: restore checkpoints reject tamper, untrusted keys, and stale envelopes.",
+    "PASS: restore guard blocks worker execution until reconciliation succeeds.",
+    "PASS: older restored outbox work is quarantined and does not execute.",
+    "PASS: stale xDS and SDS generations are rejected until forward recovery writes generation seven.",
+    "PASS: CP6 Docker backup/restore smoke restored generation four, verified external checkpoint generation six, created forward recovery generation seven, left zero claimable restored events, and removed project volumes.",
+    "PASS: CP6 operations tests expose the project-scoped backup/restore smoke safely.",
+    "PASS: SP-M2 worker, restore, xDS/SDS, CP3, CP5, and secret-scan gate passed."
+  ],
+  "benchmark_before": {},
+  "benchmark_after": {},
+  "security_regression": "PASSED: signed restore checkpoint and trusted-key validation reject tamper and untrusted keys",
+  "failure_regression": "PASSED: older restore quarantine and forward-generation runtime gate",
+  "performance_regression": "NOT_APPLICABLE",
+  "known_limitations": [
+    "Local logical PostgreSQL restore evidence is not production DR/PITR signoff.",
+    "Restore checkpoint signing uses a laboratory key in the smoke path; production checkpoint custody and restore approval remain external."
+  ],
+  "external_blockers": [
+    "PRODUCTION_DR_PITR_SIGNOFF",
+    "PRODUCTION_CHECKPOINT_KEY_CUSTODY",
+    "INDEPENDENT_FAILURE_QA"
+  ],
+  "commit_shas": [
+    "70838eb",
+    "269ccd0"
+  ],
+  "verified_at": "2026-07-24T15:57:15Z",
+  "status": "CLOSED",
+  "evidence_scope": "LOCAL_POSTGRESQL_RUNTIME",
+  "contains_production_evidence": false,
+  "contains_human_signoff": false
+}

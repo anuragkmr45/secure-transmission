@@ -1,0 +1,140 @@
+{
+  "row_id": "CP3-006",
+  "slice_id": "CP3",
+  "feature": "Zero-downtime SDS rotation and NACK retention",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "CP3-SDS-ROTATION",
+    "CP3-SDS-NACK-RETENTION",
+    "CP3-LIVE-SERVED-SERIAL",
+    "CP3-LAST-KNOWN-GOOD-SDS"
+  ],
+  "adr_ids": [
+    "ADR-Envoy xDS/SDS transport",
+    "ADR-Private-key custody"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP2-001",
+    "CP3-001",
+    "CP3-002",
+    "CP3-003",
+    "CP3-004",
+    "CP3-005"
+  ],
+  "implementation_paths": [
+    "services/sds/server.js",
+    "scripts/cp3/sds-rotation-smoke.mjs",
+    "scripts/cp3/prepare-backend-mtls.mjs",
+    "deploy/compose/docker-compose.yml",
+    "test/cp3-gateway.test.js",
+    "package.json"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "POST /rotate on hexshield-sds development control endpoint",
+    "POST /inject-invalid on hexshield-sds development failure-test endpoint",
+    "GET /state on hexshield-sds development evidence endpoint"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/sds-rotation-smoke.mjs",
+    "scripts/cp3/sds-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/probe-smoke.mjs",
+    "scripts/secret-scan.js"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "node scripts/lint-js.mjs",
+    "node scripts/secret-scan.js",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml --profile pki up -d hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml --profile pki --profile gateway up -d hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "npm run cp3:xds-smoke",
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:sds-rotation-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "npm run cp3:probe-smoke"
+  ],
+  "developer_test_results": [
+    "node --test test/cp3-gateway.test.js passed with 10 tests",
+    "lint and secret scan passed before Docker verification",
+    "CP2 public API issuance smoke passed with one issued app certificate and zero HexDNS fixture TXT records after cleanup",
+    "CP3 runtime certificate preparation issued backend-server, gateway-client, sds-server, and app gateway-server-v2 certificates with safe output and without key material",
+    "Docker gateway stack started healthy with hexshield-sds and envoy-gateway-a",
+    "Baseline CP3 gateway, xDS, and SDS smokes passed before rotation",
+    "SDS rotation smoke passed: initial gateway 200, rotated gateway 200, after-invalid gateway 200, initial and rotated serials present, serial changed on valid SDS rotation, serial retained after invalid SDS, initial ACK gateway-a-sds-v1, rotated ACK gateway-a-sds-v2, invalid push gateway-a-sds-bad-v1, NACK rejected version gateway-a-sds-bad-v1, retained ACK/LKG gateway-a-sds-v2",
+    "Gateway and independent probe smokes passed again after invalid SDS push"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING; Docker developer black-box smokes passed but no independent QA signoff is claimed"
+  ],
+  "negative_test_results": [
+    "Live SDS failure test pushed an invalid SDS secret candidate and Envoy NACKed rejected version gateway-a-sds-bad-v1 while retaining last accepted version gateway-a-sds-v2",
+    "Focused tests reject unauthorized SDS node IDs",
+    "Gateway smoke rejected wrong SNI, missing SNI, wrong Host, raw-IP Host, malicious suffix Host, and direct backend access after SDS rotation"
+  ],
+  "security_test_results": [
+    "SDS rotation is pushed over the existing mTLS SDS stream; no Envoy restart was performed for the valid rotation or invalid push.",
+    "Live served certificate serial changed after the valid rotated certificate was ACKed.",
+    "Live served certificate serial stayed on the rotated last-known-good certificate after the invalid SDS response was NACKed.",
+    "SDS state records rejected response nonce/version and retained last-known-good version without exposing private-key bytes.",
+    "No raw DNS-01 TXT values, tokens, Authorization headers, passwords, private keys, direct PowerDNS, HexDNS PostgreSQL, or zone-file access were added."
+  ],
+  "failure_test_results": [
+    "Invalid SDS response used missing certificate/key filenames as a failure-test candidate; Envoy NACKed the response and the gateway continued serving HTTP 200 for app.hexshield.test.",
+    "Focused SDS tests cover synthetic last-known-good behavior and streaming ACK behavior without an ACK/response loop."
+  ],
+  "regression_result": "Focused CP3 tests, lint, secret scan, Docker CP2 issuance smoke, CP3 gateway/xDS/SDS smokes, SDS rotation smoke, and post-failure gateway/probe smokes passed before tracker update; full repository regression pending at commit gate",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "README.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "The SDS rotation controls are development-profile HTTP endpoints for deterministic Docker verification, not production operator APIs.",
+    "Rotated certificate custody remains file-mounted in the development PKI volume.",
+    "Control-plane outage continuity is not implemented.",
+    "Envoy still runs as ENVOY_UID=0 in the Docker development gateway profile so it can read generated key artifacts.",
+    "Live HexDNS DNS-01 black-box proof remains BLOCKED_EXTERNAL; this evidence used the Docker HexDNS DNS-01 fixture.",
+    "QA_FULL and production readiness are not claimed."
+  ],
+  "blockers": [
+    "Production non-root key custody approval and implementation remain open",
+    "Live HexDNS DNS-01 endpoint and credentials remain external blockers for live DNS proof"
+  ],
+  "skipped_tests": [
+    "Control-plane outage continuity",
+    "Independent QA/UAT"
+  ],
+  "commit_shas": [
+    "f9c037bbeea86112eb7f51bd58b469043d170610"
+  ],
+  "verified_at": "2026-07-23T20:59:12+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

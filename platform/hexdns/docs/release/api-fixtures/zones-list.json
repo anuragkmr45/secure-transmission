@@ -1,0 +1,18 @@
+{
+  "data": [
+    {
+      "id": "zone_corp_internal",
+      "name": "corp.internal.",
+      "kind": "native",
+      "status": "active",
+      "description": "Internal air-gapped service zone",
+      "createdAt": "2026-06-10T00:00:00Z",
+      "updatedAt": "2026-06-10T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "fixture-zones-list",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

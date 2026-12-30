@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "gatewayId": "vpn-gw-01",
+  "strongSwan": {
+    "viciSocketPath": "/run/charon.vici",
+    "viciSocketOwnerUid": 0,
+    "admissionSocketPath": "/run/secure-transmission-gateway-agent/admissions.sock",
+    "swanctlPath": "/usr/sbin/swanctl",
+    "xfrmInterfaceName": "stxfrm0",
+    "xfrmInterfaceId": 1001,
+    "classicalSecurityProfileId": "ikev2-classical-p384-aes256gcm-sha384-v1",
+    "pqcSecurityProfileId": "ikev2-hybrid-mlkem768-aes256gcm-sha384-v1",
+    "eventBlockTimeoutMs": 5000,
+    "networkAdmission": {
+      "listenAddress": "0.0.0.0",
+      "listenPort": 9445,
+      "serverIdentity": "vpn-gw-01.campus.internal",
+      "serverCertificateFile": "/run/credentials/secure-transmission-gateway-agent.service/admission-server-cert.pem",
+      "serverKeyFile": "/run/credentials/secure-transmission-gateway-agent.service/admission-server-key.pem",
+      "clientCaFile": "/run/credentials/secure-transmission-gateway-agent.service/admission-client-ca.pem"
+    }
+  },
+  "broker": {
+    "baseUrl": "https://broker.secure-transmission.internal/api/v1/",
+    "serverName": "broker.secure-transmission.internal",
+    "caFile": "/run/credentials/secure-transmission-gateway-agent.service/broker-ca.pem",
+    "clientCertificateFile": "/run/credentials/secure-transmission-gateway-agent.service/broker-client-cert.pem",
+    "clientKeyFile": "/run/credentials/secure-transmission-gateway-agent.service/broker-client-key.pem",
+    "bearerTokenFile": "/run/credentials/secure-transmission-gateway-agent.service/broker-token",
+    "requestTimeoutMs": 5000
+  },
+  "pool": {
+    "cidr": "10.64.1.0/24",
+    "serverIp": "10.64.1.1",
+    "reservedIps": []
+  },
+  "policyDelivery": {
+    "runtimeDirectory": "/run/secure-transmission-gateway-agent",
+    "inboxFile": "/run/secure-transmission-gateway-agent/gateway-policy.json",
+    "pollIntervalMs": 3000,
+    "maxStalenessMs": 120000,
+    "maximumResponseBytes": 20000000,
+    "acknowledgement": {
+      "file": "/run/secure-transmission/firewall-apply-ack.json",
+      "keyringFile": "/run/credentials/secure-transmission-gateway-agent.service/firewall-ack-keyring.json",
+      "pollIntervalMs": 250,
+      "maximumStalenessMs": 5000,
+      "waitTimeoutMs": 5000,
+      "futureClockSkewMs": 1000,
+      "signedEnvelopeV2": {
+        "mode": "ga",
+        "mlDsa65ProviderCommand": "[\"/usr/local/bin/st-ml-dsa65-provider\"]",
+        "acceptedMlDsa65KeyIds": [
+          "vpn-gw-01-firewall-ack-ml-dsa65-2026-a"
+        ],
+        "minimumGenerationExclusive": 0
+      }
+    }
+  },
+  "stateFile": "/var/lib/secure-transmission-gateway-agent/state.json",
+  "runtimeHeartbeat": {
+    "intervalMs": 5000,
+    "maximumLeaseMs": 20000,
+    "maximumSessions": 100
+  },
+  "heartbeatIntervalMs": 30000,
+  "revocationPollIntervalMs": 3000,
+  "revocationMaxStalenessMs": 30000,
+  "revocationPageSize": 250,
+  "maxConcurrentAuthorizations": 100,
+  "establishmentTimeoutMs": 30000
+}

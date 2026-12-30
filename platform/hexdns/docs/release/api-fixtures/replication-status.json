@@ -1,0 +1,23 @@
+{
+  "data": [
+    {
+      "zoneName": "corp.internal.",
+      "sourceNodeId": "node_auth_primary_1",
+      "targetNodeId": "node_auth_secondary_1",
+      "sourceSerial": 2026061001,
+      "targetSerial": 2026061001,
+      "serialMatch": true,
+      "lagSeconds": 0,
+      "status": "healthy",
+      "transferMode": "axfr",
+      "tsigRequired": true,
+      "tsigValidated": true,
+      "lastCheckedAt": "2026-06-10T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "fixture-replication-status",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

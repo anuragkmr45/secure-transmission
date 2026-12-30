@@ -1,0 +1,49 @@
+[Unit]
+Description=Secure Transmission fail-closed gateway firewall
+Documentation=file:/opt/secure-transmission/firewall-reconciler/docs/OPERATIONS.md
+Wants=network-pre.target
+Before=network-pre.target strongswan.service secure-transmission-gateway-agent.service
+After=local-fs.target
+
+[Service]
+Type=simple
+User=root
+Group=st-firewall-ack
+UMask=0077
+ExecStartPre=/usr/bin/test -x /usr/sbin/nft
+ExecStartPre=/usr/bin/test -x /usr/sbin/conntrack
+ExecStartPre=/usr/bin/test -f /etc/secure-transmission/firewall.json
+# Type=simple considers ExecStart active as soon as it is spawned. Commit the
+# durable fail-closed baseline synchronously first so no gateway listener can
+# race the watch process during boot.
+ExecStartPre=/usr/bin/node /opt/secure-transmission/firewall-reconciler/bin/firewall-reconciler.mjs enforce --config /etc/secure-transmission/firewall.json
+# The unprivileged gateway agent atomically publishes signed full snapshots in
+# its own RuntimeDirectory. A missing inbox retains/reasserts the baseline.
+ExecStart=/usr/bin/node /opt/secure-transmission/firewall-reconciler/bin/firewall-reconciler.mjs watch --config /etc/secure-transmission/firewall.json --snapshot /run/secure-transmission-gateway-agent/gateway-policy.json
+LoadCredential=firewall-ack-private-key.pem:/etc/secure-transmission/secrets/firewall-ack-private-key.pem
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+StateDirectory=secure-transmission/firewall
+StateDirectoryMode=0700
+RuntimeDirectory=secure-transmission
+RuntimeDirectoryMode=0750
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ReadWritePaths=/var/lib/secure-transmission/firewall /run/secure-transmission
+ReadOnlyPaths=/etc/secure-transmission /opt/secure-transmission/firewall-reconciler
+ReadOnlyPaths=-/run/secure-transmission-gateway-agent
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,95 @@
+{
+  "row_id": "CP3F-003",
+  "slice_id": "CP3F",
+  "feature": "Dashboard runtime accessibility smoke in Docker gateway profile",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED_PARTIAL_BROWSER",
+  "verified_at": "2026-07-24T00:00:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "18f21eb",
+  "runtime_fix_commit": "c3eb43e",
+  "requirement_ids": [
+    "Prompt section 11 UX verification",
+    "CP3F-DASHBOARD-RUNTIME-ACCESSIBILITY-SMOKE",
+    "CP3F-AGGREGATE-HANDOFF-INCLUSION"
+  ],
+  "implementation_paths": [
+    "scripts/cp3/dashboard-accessibility-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs",
+    "services/api/server.js",
+    "package.json",
+    "test/cp3-gateway.test.js"
+  ],
+  "runtime_commands": [
+    "npm run cp3:probe-smoke",
+    "npm run cp3:dashboard-accessibility-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "developer_test_results": [
+    "PASS: Docker runtime cp3:dashboard-accessibility-smoke returned mode LIVE_OR_DOCKER_RUNTIME, classification RUNTIME_DASHBOARD_ACCESSIBILITY_SMOKE, contains_fixture_evidence false, and dashboard_status 200.",
+    "PASS: Docker runtime smoke verified primary nav, required sections, table labels, manual DNS labels, manual-not-automated disclosure, technical detail labels, visible status text, focus-visible style, responsive rule, no duplicate IDs, and no obvious secret markers.",
+    "PASS: clean CP3 aggregate public-interface harness included dashboard_accessibility after independent_probe_activation and passed before outage continuity.",
+    "PASS: aggregate harness kept qa_status QA_PENDING, qa_full_claimed false, and independent_qa_required true."
+  ],
+  "runtime_evidence": {
+    "dashboard_status": 200,
+    "mode": "LIVE_OR_DOCKER_RUNTIME",
+    "classification": "RUNTIME_DASHBOARD_ACCESSIBILITY_SMOKE",
+    "contains_fixture_evidence": false,
+    "checks": {
+      "status_ok": true,
+      "html_content_type": true,
+      "primary_nav_label": true,
+      "required_navigation": true,
+      "required_sections": true,
+      "table_labels": true,
+      "manual_dns_labels": true,
+      "manual_dns_disclosure": true,
+      "technical_detail_labels": true,
+      "visible_status_text": true,
+      "focus_visible_style": true,
+      "responsive_rule_present": true,
+      "no_duplicate_ids": true,
+      "no_secret_markers": true
+    }
+  },
+  "browser_verification": {
+    "fixture_playwright_verified": true,
+    "runtime_playwright_verified": false,
+    "runtime_html_smoke_verified": true,
+    "notes": [
+      "Playwright desktop/mobile inspection was executed against TEST_FIXTURE_ONLY in CP3F-002.",
+      "Docker runtime verification in CP3F-003 used the public dashboard HTTP route and semantic/accessibility smoke script."
+    ]
+  },
+  "security_test_results": [
+    "Dashboard runtime smoke checks for obvious private-key, Authorization, Bearer, raw DNS-01, and password markers.",
+    "Manual DNS evidence remains manual and independently verified, not automated HexDNS application-record deployment.",
+    "No direct PowerDNS, HexDNS database, zone-file write, broad DNS admin, generic DNS CRUD, production-ready claim, or QA_FULL claim was added."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "Runtime browser automation with Playwright was not executed against Docker; Docker verification used the public HTML accessibility smoke.",
+    "Full browser workflows for invalid input, resume draft, DNS failure, certificate failure, gateway NACK, backend identity failure, OPA failure, session expiry, device revocation, and recovery remain pending or await later feature implementation.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Run full browser workflow regression when the guided wizard and later failure states are implemented.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

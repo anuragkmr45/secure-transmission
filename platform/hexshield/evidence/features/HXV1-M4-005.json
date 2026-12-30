@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M4-005",
+  "slice_id": "HXV1-M4",
+  "feature": "External scanner qualification preflight",
+  "status": "BLOCKED",
+  "verification_level": "BLOCKED",
+  "qa_status": "QA_PENDING",
+  "classification": "BLOCKED_EXTERNAL",
+  "verified_at": "2026-08-05T18:19:40.516Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "95caf3858fbe4c38005b2763aaadc10f9afb166c",
+  "summary": "HXV1-M4-005 adds and executes an M4 external scanner qualification preflight. The command is implemented and developer-tested, but the retained clean-source execution is blocked because Trivy, Grype, OSV Scanner, and Semgrep are not available locally and no exact release-candidate artifacts exist. This evidence explicitly prevents unavailable scanner tooling from being represented as a passed release gate.",
+  "implemented": [
+    "Public M4 scanner preflight command `npm run qa:m4:external-scanners`",
+    "Retained clean-source blocked scanner qualification evidence at `evidence/execution/HXV1-M4-005-external-scanner-qualification.json`",
+    "Required scanner inventory for Trivy, Grype, OSV Scanner, and Semgrep",
+    "Optional Syft availability inventory",
+    "Fail-closed handling for unavailable scanner tooling",
+    "Fail-closed release-candidate artifact prerequisites",
+    "Focused tests and secret-scan coverage for the scanner preflight"
+  ],
+  "blocked_result": {
+    "artifact": "evidence/execution/HXV1-M4-005-external-scanner-qualification.json",
+    "classification": "M4_EXTERNAL_SCANNER_QUALIFICATION_BLOCKED_TOOLING_UNAVAILABLE",
+    "status": "BLOCKED_EXTERNAL",
+    "missing_required_tools": [
+      "trivy",
+      "grype",
+      "osv_scanner",
+      "semgrep"
+    ],
+    "required_release_artifacts": [
+      "exact 1.0.0-rc.N source commit",
+      "release-candidate image digest set",
+      "release-candidate offline import bundle",
+      "release-candidate SBOM or image archive inputs",
+      "approved scanner database freshness metadata"
+    ],
+    "result_digest": "a65d10f465664c47bd72dc05f2406261dcfdc62dd9ec680ff3cab3e522a99ba5"
+  },
+  "tests": [
+    {
+      "command": "node --check scripts/qa/external-scanner-qualification.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test test/external-scanner-qualification.test.js test/release-supply-chain.test.js test/release-readiness.test.js",
+      "result": "PASS",
+      "details": "6/6 tests passed"
+    },
+    {
+      "command": "npm run qa:m4:external-scanners",
+      "result": "EXPECTED_BLOCKED_EXTERNAL",
+      "details": "Exited 3 with classification M4_EXTERNAL_SCANNER_QUALIFICATION_BLOCKED_TOOLING_UNAVAILABLE."
+    },
+    {
+      "command": "HEXSHIELD_M4_EXTERNAL_SCANNER_EVIDENCE_PATH=evidence/execution/HXV1-M4-005-external-scanner-qualification.json npm run qa:m4:external-scanners",
+      "result": "EXPECTED_BLOCKED_EXTERNAL",
+      "details": "Clean-head retained blocker evidence exited 3 and was accepted as the truthful gate result."
+    },
+    {
+      "command": "npm run qa:m4:release-readiness",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run lint",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "security_checks": [
+    "Unavailable scanner tooling is not represented as passed.",
+    "Stale historical scanner output is not promoted to current release-candidate evidence.",
+    "Release-candidate creation remains false.",
+    "Production readiness and production approval remain false.",
+    "QA_FULL remains unclaimed.",
+    "Live HexDNS evidence remains false.",
+    "Human QA and UAT signoff remain false.",
+    "Production hardware custody evidence remains false.",
+    "External scanner reports remain false.",
+    "Raw scanner output is not retained.",
+    "No raw secrets, private keys, tokens, Authorization headers, or raw DNS-01 TXT values are recorded."
+  ],
+  "external_blockers": [
+    "Trivy is unavailable on PATH.",
+    "Grype is unavailable on PATH.",
+    "OSV Scanner is unavailable on PATH.",
+    "Semgrep is unavailable on PATH.",
+    "No exact 1.0.0-rc.N source commit is present.",
+    "No release-candidate image digest set is present.",
+    "No release-candidate offline import bundle is present.",
+    "No approved scanner database freshness metadata is present."
+  ],
+  "user_perspective": [
+    "Release engineer can run `npm run qa:m4:external-scanners` and see the exact scanner tools and release artifacts required before approval.",
+    "Release engineer sees blocked scanner evidence stay blocked rather than being converted into a pass."
+  ],
+  "evidence_files": [
+    "scripts/qa/external-scanner-qualification.mjs",
+    "test/external-scanner-qualification.test.js",
+    "package.json",
+    "scripts/secret-scan.js",
+    "docs/release/HEXSHIELD_V1_RELEASE_READINESS.md",
+    "docs/performance/HEXSHIELD_V1_CAPACITY_AND_LIMITS.md",
+    "docs/README.md",
+    "evidence/execution/HXV1-M4-005-external-scanner-qualification.json"
+  ],
+  "contains_runtime_envoy_evidence": false,
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "release_candidate_creation_allowed": false,
+  "release_candidate_created": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "unavailable_scanner_called_passed": false
+  }
+}

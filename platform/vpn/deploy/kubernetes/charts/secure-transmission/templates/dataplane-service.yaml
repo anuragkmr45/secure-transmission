@@ -1,0 +1,29 @@
+{{- if and .Values.dataPlane.kubernetesManaged .Values.dataPlane.gateway.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-transmission-gateway
+  namespace: {{ .Values.namespaces.dataPlane }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  annotations:
+    secure-transmission.io/advertisement-contract: per-node endpoints only; never one arbitrarily balanced VIP
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    {{- include "secure-transmission.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+  ports:
+    - name: ike
+      port: {{ .Values.dataPlane.gateway.listenPort }}
+      targetPort: ike
+      nodePort: {{ .Values.dataPlane.gateway.nodePort }}
+      protocol: {{ .Values.dataPlane.gateway.protocol }}
+    - name: nat-t
+      port: {{ .Values.dataPlane.gateway.natTraversalPort }}
+      targetPort: nat-t
+      nodePort: {{ .Values.dataPlane.gateway.natTraversalNodePort }}
+      protocol: {{ .Values.dataPlane.gateway.protocol }}
+{{- end }}

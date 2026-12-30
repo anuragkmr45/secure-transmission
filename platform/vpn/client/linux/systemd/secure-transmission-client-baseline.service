@@ -1,0 +1,27 @@
+[Unit]
+Description=Secure Transmission client default-drop network baseline
+Documentation=file:/opt/secure-transmission-client/client/linux/README.md
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target network.target strongswan.service secure-transmission-client.service
+Wants=network-pre.target
+RequiresMountsFor=/opt/secure-transmission-client /etc/secure-transmission /var/lib/secure-transmission
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node /opt/secure-transmission-client/client/linux/bin/linux-native.mjs protect /etc/secure-transmission/linux-bootstrap.json
+RemainAfterExit=yes
+User=root
+Group=root
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/secure-transmission/client
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=network-pre.target

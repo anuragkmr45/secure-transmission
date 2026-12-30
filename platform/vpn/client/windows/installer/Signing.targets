@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <SignToolPath Condition="'$(SignToolPath)' == ''">signtool.exe</SignToolPath>
+    <AuthenticodeTimestampUrl Condition="'$(AuthenticodeTimestampUrl)' == ''">http://timestamp.invalid.local/commissioned-rfc3161-required</AuthenticodeTimestampUrl>
+  </PropertyGroup>
+
+  <Target Name="SecureTransmissionRequireSigningInputs" BeforeTargets="BeforeBuild" Condition="'$(EnableUnsignedInstallerBuild)' != 'true'">
+    <Error Condition="'$(AuthenticodeCertificateThumbprint)' == ''" Text="AuthenticodeCertificateThumbprint is required. Use a site-approved certificate-store or HSM-backed certificate; do not pass PFX/PKCS#12/private-key/password material." />
+    <Error Condition="'$(AuthenticodeTimestampUrl)' == 'http://timestamp.invalid.local/commissioned-rfc3161-required'" Text="AuthenticodeTimestampUrl must be the commissioned internal RFC3161 timestamp service." />
+  </Target>
+
+  <Target Name="SecureTransmissionSignInstallerArtifacts" AfterTargets="Build" Condition="'$(EnableUnsignedInstallerBuild)' != 'true'">
+    <ItemGroup>
+      <SecureTransmissionInstallerArtifacts Include="$(TargetPath)" Condition="Exists('$(TargetPath)')" />
+      <SecureTransmissionInstallerArtifacts Include="$(TargetDir)setup.exe" Condition="Exists('$(TargetDir)setup.exe')" />
+      <SecureTransmissionInstallerArtifacts Include="$(TargetDir)*.msi" />
+    </ItemGroup>
+    <Exec Command="&quot;$(SignToolPath)&quot; sign /fd SHA256 /td SHA256 /tr &quot;$(AuthenticodeTimestampUrl)&quot; /sha1 &quot;$(AuthenticodeCertificateThumbprint)&quot; &quot;%(SecureTransmissionInstallerArtifacts.Identity)&quot;" />
+  </Target>
+</Project>

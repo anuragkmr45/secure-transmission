@@ -1,0 +1,72 @@
+{
+  "kind": "secure-transmission.windows-client-production-promotion.v1",
+  "site": {
+    "siteId": "CHANGE_ME_SITE_ID",
+    "releaseCandidate": "CHANGE_ME_CLIENT_RELEASE_ID",
+    "acceptedAtUtc": "CHANGE_ME_YYYY-MM-DDTHH:MM:SSZ"
+  },
+  "identityAndEnrollmentRequired": {
+    "authoritativeIdpMfaAccepted": true,
+    "oidcClaimsContractSigned": true,
+    "mfaFreshnessAndReauthTested": true,
+    "tpmRaAttestationAcceptedByCa": true,
+    "csrOnlyNoPfxNoPasswordDistributionProven": true,
+    "nonExportableLocalMachineCertificateIssued": true,
+    "renewalRevocationMtlsProofTested": true,
+    "crlOcspBrokerRevocationDenialTested": true
+  },
+  "tunnelAndIpsecRequired": {
+    "ikev2IpsecDriverApproved": true,
+    "classicalOrHybridIkeProfileNegotiated": true,
+    "ipsecXfrmPacketPathCapturedOnTargetHardware": true,
+    "nonIpsecTunnelFallbackRejectedInProduction": true,
+    "gatewayEndpointAndCertificateBindingProven": true,
+    "timerRekeyAndReconnectStormTested": true,
+    "nodeLossFailoverWithoutBypassTested": true,
+    "throughputLatencyLossMeasuredForTargetUsers": true
+  },
+  "wfpDnsNoBypassRequired": {
+    "earlyBootAndBfeDownFailClosedTested": true,
+    "persistentWfpBeforeTunnelReadinessProven": true,
+    "exactAppIdPermitsAndAllProcessBlocksCaptured": true,
+    "protectedDaclRepairAndReadbackCaptured": true,
+    "retainedNativeWfpOperationFaultInjectionCaptured": true,
+    "bootstrapDnsToProtectedDnsAtomicTransitionCaptured": true,
+    "ipv4Ipv6DnsDohDotDoqQuicLeaksDenied": true,
+    "routeAdapterSleepResumeProcessKillTamperDenied": true,
+    "localAdminAndHostileDriverBypassAssessmentAccepted": true
+  },
+  "packageLifecycleRequired": {
+    "signedMsiAndExecutableInventoryApproved": true,
+    "authenticodePublisherThumbprintsApproved": true,
+    "installerTrustAnchorDeliveryPromptFree": true,
+    "signedUpdateRepairRollbackFailClosedTested": true,
+    "elevatedUninstallRemovesAccessAndLeavesNoSecrets": true,
+    "postUninstallAccessDeniedProven": true,
+    "supportBundleRedactionApproved": true,
+    "siemWormLifecycleCorrelationAccepted": true
+  },
+  "operatorAcceptanceRequired": {
+    "windowsClientOwnerSigned": true,
+    "securityOwnerSigned": true,
+    "networkOwnerSigned": true,
+    "identityPkiOwnerSigned": true,
+    "operationsOwnerSigned": true,
+    "customerOwnerSigned": true
+  },
+  "retainedEvidenceArtifacts": [
+    "windows-client-production-promotion.site.json",
+    "signed-msi-and-driver-evidence.tar.zst",
+    "windows-target-ikev2-ipsec-packet-path.tar.zst",
+    "windows-tpm-ra-enrollment-evidence.tar.zst",
+    "windows-wfp-dns-no-bypass-evidence.tar.zst",
+    "windows-wfp-retained-native-operation-evidence.tar.zst",
+    "windows-client-app-guard-dns-evidence.tar.zst",
+    "windows-hardware-bypass-evidence.tar.zst",
+    "windows-idp-mfa-claim-evidence.tar.zst",
+    "windows-crl-ocsp-revocation-evidence.tar.zst",
+    "windows-package-lifecycle-evidence.tar.zst",
+    "windows-siem-worm-lifecycle-evidence.tar.zst",
+    "windows-operator-signed-acceptance.pdf"
+  ]
+}

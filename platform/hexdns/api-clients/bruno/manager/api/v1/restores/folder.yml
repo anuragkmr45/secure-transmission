@@ -1,0 +1,7 @@
+info:
+  name: restores
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

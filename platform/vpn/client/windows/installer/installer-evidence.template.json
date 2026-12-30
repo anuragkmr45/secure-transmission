@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "productName": "Secure Transmission VPN Client",
+  "productVersion": "REPLACE_WITH_SEMVER",
+  "packageSha256": "REPLACE_WITH_64_HEX_PACKAGE_SHA256",
+  "packagePublisherSha256Thumbprint": "REPLACE_WITH_64_HEX_PUBLISHER_CERT_SHA256_THUMBPRINT",
+  "executableInventory": [
+    {
+      "role": "clientService",
+      "executablePath": "C:\\Program Files\\Secure Transmission\\SecureTransmission.VpnClient.Service.exe",
+      "sha256": "REPLACE_WITH_64_HEX_SERVICE_SHA256",
+      "publisherSha256Thumbprints": [
+        "REPLACE_WITH_64_HEX_PUBLISHER_CERT_SHA256_THUMBPRINT"
+      ]
+    },
+    {
+      "role": "tunnelTransport",
+      "executablePath": "C:\\Program Files\\Secure Transmission\\SecureTransmission.IpsecClient.exe",
+      "sha256": "REPLACE_WITH_64_HEX_IPSEC_CLIENT_SHA256",
+      "publisherSha256Thumbprints": [
+        "REPLACE_WITH_64_HEX_IPSEC_CLIENT_PUBLISHER_CERT_SHA256_THUMBPRINT"
+      ]
+    },
+    {
+      "role": "oidcInteractiveBrowser",
+      "executablePath": "C:\\Program Files\\Secure Transmission\\SecureTransmission.VpnClient.Ui.exe",
+      "sha256": "REPLACE_WITH_64_HEX_UI_SHA256",
+      "publisherSha256Thumbprints": [
+        "REPLACE_WITH_64_HEX_UI_PUBLISHER_CERT_SHA256_THUMBPRINT"
+      ]
+    }
+  ],
+  "service": {
+    "serviceName": "Secure Transmission VPN Client",
+    "account": "LocalSystem",
+    "startType": "Automatic",
+    "imagePath": "C:\\Program Files\\Secure Transmission\\SecureTransmission.VpnClient.Service.exe",
+    "runsInSessionZero": true,
+    "failureActionsConfigured": true
+  },
+  "configurationFile": {
+    "path": "C:\\ProgramData\\Secure Transmission\\client-service.json",
+    "inheritanceDisabled": true,
+    "ownerRestrictedToSystemOrAdministrators": true,
+    "mutatingAccessRestrictedToSystemAndAdministrators": true,
+    "rejectsReparsePointsAndAlternateStreams": true
+  },
+  "wfp": {
+    "persistentProviderAndSublayerCreatedBeforeIpcReadiness": true,
+    "providerAndSublayerAclProtected": true,
+    "filterAclProtected": true,
+    "reconcilesBeforeIpcReady": true,
+    "leavesDefaultBlockDuringRepairAndFailedUpdate": true,
+    "removesManagedObjectsOnlyOnSignedElevatedUninstall": true
+  },
+  "update": {
+    "packageSignatureRequired": true,
+    "manifestSignatureRequired": true,
+    "requiresAdminApproval": true,
+    "replacesExecutableInventoryAtomically": true,
+    "rollbackSupported": true,
+    "rollbackKeepsFailClosedUntilPreviousPolicyVerified": true
+  },
+  "uninstall": {
+    "requiresElevatedSignedUninstaller": true,
+    "requiresPerDeviceSixDigitAdministratorKey": true,
+    "storesOnlySaltedUninstallKeyVerifier": true,
+    "validatesKeyBeforeStoppingService": true,
+    "rateLimitsFailedKeyAttempts": true,
+    "revokesTunnelAndClosesIpcBeforeRemovingFilters": true,
+    "resetsIpv4AndIpv6DnsToDhcp": true,
+    "removesManagedIkev2ProfileAndProcesses": true,
+    "verifiesNoManagedWfpObjectsRemain": true,
+    "removesCertificatesKeysAndConfigOnlyAfterTunnelStopped": true,
+    "leavesAuditEvidence": true,
+    "failsClosedOnPartialFailure": true
+  }
+}

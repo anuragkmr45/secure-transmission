@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "classification": "DONE_AUTOMATED_QA",
+  "maturity_state": "DONE_AUTOMATED_QA",
+  "qa_status": "PENDING_INDEPENDENT_QA",
+  "verified_by_role": "Codex Goal Mode automated public-interface QA runner",
+  "source": {
+    "branch": "main",
+    "head": "d17e50c63056944a6ecccc3f0c58204ce8157cc1",
+    "git_status_short": [],
+    "clean_worktree": true,
+    "tracked_modifications": [],
+    "untracked_files": [],
+    "source_archive_sha256": "98b9f40493f4f7702d164985643c2d1a44b466606c8da0e0f16ee49110d235d9",
+    "source_archive_bytes": 6666240,
+    "source_archive_retained": false
+  },
+  "image_metadata": {
+    "ok": true,
+    "source": "docker compose config --format json",
+    "image_count": 18,
+    "images": [
+      {
+        "service": "envoy-gateway-a",
+        "image": "envoyproxy/envoy:v1.38.3@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb",
+        "local_image_available": true,
+        "local_image_id": "sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb",
+        "repo_digests": [
+          "envoyproxy/envoy@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb"
+        ]
+      },
+      {
+        "service": "hexshield-alert-webhook",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-alertmanager",
+        "image": "prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5",
+        "local_image_available": false,
+        "local_image_id": null,
+        "repo_digests": []
+      },
+      {
+        "service": "hexshield-api",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-api-secondary",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-db",
+        "image": "postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
+        "local_image_available": true,
+        "local_image_id": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
+        "repo_digests": [
+          "postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
+        ]
+      },
+      {
+        "service": "hexshield-grafana",
+        "image": "grafana/grafana:11.3.1@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c",
+        "local_image_available": false,
+        "local_image_id": null,
+        "repo_digests": []
+      },
+      {
+        "service": "hexshield-hexdns-fixture",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-otel-collector",
+        "image": "otel/opentelemetry-collector-contrib:0.115.1@sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8",
+        "local_image_available": false,
+        "local_image_id": null,
+        "repo_digests": []
+      },
+      {
+        "service": "hexshield-pki-init",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-probe",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-prometheus",
+        "image": "prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3",
+        "local_image_available": false,
+        "local_image_id": null,
+        "repo_digests": []
+      },
+      {
+        "service": "hexshield-sds",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-step-ca",
+        "image": "hexshield/step-ca:0.30.2-go1.26.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:4845025e5552480e36f51494c07ae41662663940f676b8d3ad00454471ac5bca",
+        "repo_digests": [
+          "hexshield/step-ca@sha256:4845025e5552480e36f51494c07ae41662663940f676b8d3ad00454471ac5bca"
+        ]
+      },
+      {
+        "service": "hexshield-test-backend",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-worker",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-worker-secondary",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      },
+      {
+        "service": "hexshield-xds",
+        "image": "hexshield/node-runtime:0.17.2-s17c",
+        "local_image_available": true,
+        "local_image_id": "sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17",
+        "repo_digests": [
+          "hexshield/node-runtime@sha256:0ee7862ba59ab74c81abf568d927d2a5301a0607fadf2ba3028ade2afa7a6c17"
+        ]
+      }
+    ]
+  },
+  "public_interface_only": true,
+  "imported_internal_modules": false,
+  "source_mutated": false,
+  "writes_separate_qa_evidence": true,
+  "evidence_output": {
+    "written": true,
+    "path": "evidence/execution/HXV1-M3-002-isolated-public-qa.json"
+  },
+  "contains_black_box_qa": true,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false,
+  "gates": [
+    {
+      "id": "committed_source_build",
+      "command": "npm run build",
+      "interfaces": [
+        "CLI"
+      ],
+      "coverage": [
+        "committed source build/lint entrypoint"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 8112,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c build\n> npm run lint\n\n\n> hexshield@0.17.2-s17c lint\n> node scripts/lint-js.mjs",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "public_api_sequence",
+      "command": "npm run api:qa:sequence",
+      "interfaces": [
+        "API",
+        "BFF session",
+        "probe API"
+      ],
+      "coverage": [
+        "OpenAPI agreement",
+        "public API sequencing",
+        "negative API contract"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 579,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c api:qa:sequence\n> node scripts/qa/api-qa-sequence.mjs\n\n{\n  \"ok\": true,\n  \"classification\": \"LOCAL_DEVELOPER_API_SEQUENCE\",\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_ready_claim\": false,\n  \"results\": [\n    {\n      \"id\": \"contract\",\n      \"command\": \"/usr/local/bin/node scripts/qa/api-contract-check.mjs\",\n      \"ok\": true,\n      \"exit_code\": 0,\n      \"signal\": null,\n      \"stdout\": \"{\\n  \\\"ok\\\": true,\\n  \\\"public_path_templates\\\": 24,\\n  \\\"public_operations\\\": 25,\\n  \\\"documented_operations\\\": 25,\\n  \\\"source_missing\\\": [],\\n  \\\"openapi_missing\\\": [],\\n  \\\"openapi_extra\\\": [],\\n  \\\"documentation_missing\\\": [],\\n  \\\"failure_count\\\": 0\\n}\\n\",\n      \"stderr\": \"\"\n    },\n    {\n      \"id\": \"public-api-sequence\",\n      \"command\": \"/usr/local/bin/node --test test/control-plane.test.js test/api-probe-security.test.js test/cp4-auth.test.js test/cp4-runtime-policy.test.js\",\n      \"ok\": true,\n      \"exit_code\": 0,\n      \"signal\": null,\n      \"stdout\": \"✔ probe ingestion requires a fresh signed request and rejects replay cross-application and stale evidence (24.447583ms)\\n✔ activation rejects signed evidence until persisted DNS generation and certificate prerequisites pass (5.729667ms)\\n✔ probe runtime uses the scoped signed target and ingestion APIs (3.274417ms)\\n✔ API applies security headers and route-specific JSON media size and timeout limits (31.584416ms)\\n✔ probe authentication rejects inline secret material and stale signatures (2.119542ms)\\n✔ application registration input accepts the reference app (0.887792ms)\\n✔ application registration rejects unsafe backend URL (0.163833ms)\\n✔ request hash is stable for idempotency checks (0.306584ms)\\n✔ worker outbox no-op returns zero processed events (1.210125ms)\\n✔ independent probe evidence gates ACTIVE status (0.206375ms)\\n✔ manual DNS request generates exact HexDNS operator instruction for approved gateway (0.353208ms)\\n✔ manual DNS request rejects backend targets and unapproved gateway targets (0.132958ms)\\n✔ manual DNS observation requires authoritative exact gateway RRset (0.207125ms)\\n✔ HexDNS application-record API remains disabled by default (3.254166ms)\\n✔ manual DNS public API records request and authoritative observation (23.788959ms)\\n✔ operations metrics endpoint exposes Prometheus counts without secret material (2.747292ms)\\n✔ API readiness and request paths fail closed during restore reconciliation (2.3125ms)\\n✔ dashboard renders persisted activation technical evidence without secret material (0.459208ms)\\n✔ BFF session cookies are secure and do not expose server-side state (0.897125ms)\\n✔ BFF sessions expire revoke and fail closed for missing CSRF (2.513167ms)\\n✔ access policy requires active session role MFA step-up and managed device (0.287709ms)\\n✔ Keycloak OIDC config validates HTTPS issuer secret references and PKCE auth request (0.465917ms)\\n✔ Keycloak rotation validation accepts references and rejects duplicate realm keys (0.427292ms)\\n✔ API auth gate supports fixture login secure cookies CSRF and logout (18.74725ms)\\n✔ OIDC authorization code callback validates signed ID token and creates BFF session (52.057042ms)\\n✔ API auth gate fails closed by default while health remains public (4.846584ms)\\n✔ API auth can only be disabled with explicit lab opt-out (1.490917ms)\\n✔ API fixture auth requires explicit lab profile and loopback bind (3.597583ms)\\n✔ API fails closed when a required external policy runtime mode is unavailable (0.202834ms)\\n✔ runtime signed policy gate allows compliant BFF session and exposes safe policy state (24.571833ms)\\n✔ runtime signed policy gate denies missing role and missing MFA (5.236875ms)\\n✔ runtime signed policy gate denies unmanaged and revoked devices (2.992458ms)\\n✔ runtime policy cannot be required without auth (0.685542ms)\\nℹ tests 33\\nℹ suites 0\\nℹ pass 33\\nℹ fail 0\\nℹ cancelled 0\\nℹ skipped 0\\nℹ todo 0\\nℹ duration_ms 205.902\\n\",\n      \"stderr\": \"\"\n    },\n    ...[truncated]",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "frontend_public_handoff",
+      "command": "npm run api:frontend-handoff",
+      "interfaces": [
+        "browser",
+        "dashboard",
+        "public REST API"
+      ],
+      "coverage": [
+        "frontend boundary",
+        "request rules",
+        "error handling",
+        "browser acceptance"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 168,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c api:frontend-handoff\n> node scripts/qa/api-frontend-handoff-check.mjs\n\n{\n  \"ok\": true,\n  \"path\": \"docs/api/FRONTEND_API_HANDOFF.md\",\n  \"missing_sections\": [],\n  \"missing_terms\": [],\n  \"browser_calls_internal_runtime\": false\n}",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "dashboard_accessibility_and_failure_ux",
+      "command": "npm run cp7:automated-qa-smoke",
+      "interfaces": [
+        "browser",
+        "dashboard",
+        "API",
+        "Keycloak fixture",
+        "OPA fixture",
+        "failure UX"
+      ],
+      "coverage": [
+        "dashboard workflows",
+        "accessibility semantics",
+        "identity/policy denial",
+        "failure regression"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 30676,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c cp7:automated-qa-smoke\n> node scripts/cp7/automated-qa-smoke.mjs\n\n{\n  \"ok\": true,\n  \"classification\": \"IMPLEMENTED_AND_DEV_VERIFIED\",\n  \"verified_by_role\": \"Codex Goal Mode developer verification\",\n  \"qa_status\": \"QA_PENDING\",\n  \"qa_full_claimed\": false,\n  \"contains_automated_qa_evidence\": true,\n  \"contains_dashboard_workflow_evidence\": true,\n  \"contains_accessibility_evidence\": true,\n  \"contains_failure_regression_evidence\": true,\n  \"contains_release_regression_evidence\": true,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_ready_claimed\": false,\n  \"gates\": [\n    {\n      \"id\": \"dashboard_accessibility_fixture\",\n      \"status\": \"PASSED\",\n      \"command\": \"HEXSHIELD_DASHBOARD_FIXTURE=true npm run cp3:dashboard-accessibility-smoke\",\n      \"duration_ms\": 229,\n      \"coverage\": [\n        \"dashboard semantics\",\n        \"status text\",\n        \"manual DNS disclosure\",\n        \"focus style\",\n        \"responsive CSS\"\n      ],\n      \"stdout_excerpt\": \"    \\\"visible_status_text\\\": true,\\n    \\\"focus_visible_style\\\": true,\\n    \\\"responsive_rule_present\\\": true,\\n    \\\"no_duplicate_ids\\\": true,\\n    \\\"no_secret_markers\\\": true\\n  },\\n  \\\"failures\\\": []\\n}\",\n      \"stderr_excerpt\": \"npm warn Unknown env config \\\"always-auth\\\". This will stop working in the next major version of npm.\\nnpm warn Unknown user config \\\"always-auth\\\". This will stop working in the next major version of npm.\"\n    },\n    {\n      \"id\": \"dashboard_workflow_fixture\",\n      \"status\": \"PASSED\",\n      \"command\": \"HEXSHIELD_DASHBOARD_FIXTURE=true npm run cp3:dashboard-workflow-smoke\",\n      \"duration_ms\": 230,\n      \"coverage\": [\n        \"onboarding steps\",\n        \"manual DNS instructions\",\n        \"DNS/certificate/gateway/backend/policy failure states\",\n        \"session expiry and device revocation labels\",\n        \"recovery labels\"\n      ],\n      \"stdout_excerpt\": \"    \\\"no_status_by_color_only\\\": true,\\n    \\\"focus_visible_style\\\": true,\\n    \\\"responsive_rule_present\\\": true,\\n    \\\"no_secret_markers\\\": true,\\n    \\\"no_automated_hexdns_claim\\\": true\\n  },\\n  \\\"failures\\\": []\\n}\",\n      \"stderr_excerpt\": \"npm warn Unknown env config \\\"always-auth\\\". This will stop working in the next major version of npm.\\nnpm warn Unknown user config \\\"always-auth\\\". This will stop working in the next major version of npm.\"\n    },\n    {\n      \"id\": \"identity_auth_policy_api\",\n      \"status\": \"PASSED\",\n      \"command\": \"npm run cp4:auth-smoke\",\n      \"duration_ms\": 399,\n      \"coverage\": [\n        \"BFF session\",\n        \"secure cookie\",\n        \"CSRF\",\n        \"OIDC callback fixture\",\n        \"session revocation\"\n      ],\n      \"stdout_excerpt\": \"ℹ tests 11\\nℹ suites 0\\nℹ pass 11\\nℹ fail 0\\nℹ cancelled 0\\nℹ skipped 0\\nℹ todo 0\\nℹ duration_ms 221.638791\",\n      \"stderr_excerpt\": \"npm warn Unknown env config \\\"always-auth\\\". This will stop working in the next major version of npm.\\nnpm warn Unknown user config \\\"always-auth\\\". This will stop working in the next major version of npm.\"\n    },\n    {\n      \"id\": \"runtime_policy_api\",\n      \"status\": \"PASSED\",\n      \"command\": \"npm run cp4:runtime-policy-smoke\",\n      \"duration_ms\": 295,\n      \"coverage\": [\n        \"role denial\",\n        \"MFA denial\",\n        \"device denial\",\n        \"policy-required startup fail-closed\"\n      ],\n      \"stdout_excerpt\": \"ℹ tests 4\\nℹ suites 0\\nℹ pass 4\\nℹ fail 0\\nℹ cancelled 0\\nℹ skipped 0\\nℹ todo 0\\nℹ duration_ms 124.80375\",\n      \"stderr_excerpt\": \"npm warn Unknown env config \\\"always-auth\\\". This will stop working in the next major version of npm.\\nnpm warn Unknown user config \\\"always-auth\\\". This will stop working in the next major version of npm.\"\n    },\n    {\n      \"id\": \"identity_dashboard_api\",\n      \"status\": \"PASSED\",\n      \"command\": \"npm run cp4:identity-dashboard-smoke\",\n      \"duration_ms\": 230,\n      \"coverage\": [\n        \"identity summary API\",\n        \"access-policy dashboard panel\",\n        \"users/devices dashboard pan...[truncated]",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "human_qa_readiness",
+      "command": "npm run qa:human:readiness",
+      "interfaces": [
+        "QA runbook",
+        "browser QA package",
+        "CLI"
+      ],
+      "coverage": [
+        "human QA handoff readiness",
+        "external gate separation"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 176,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c qa:human:readiness\n> node scripts/qa/human-qa-readiness.mjs\n\n{\n  \"ok\": true,\n  \"checked_documents\": 3,\n  \"qa_full_claimed\": false,\n  \"live_hexdns_claimed\": false,\n  \"production_ready_claimed\": false,\n  \"results\": [\n    {\n      \"path\": \"docs/ga/HUMAN_QA_EXECUTION_RUNBOOK.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/ga/CLIENT_UI_QA_REFLECTION.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/development/NODE_SDK_DEFERRED_SCOPE.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    }\n  ]\n}",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "uat_readiness",
+      "command": "npm run qa:uat:readiness",
+      "interfaces": [
+        "UAT package",
+        "CLI"
+      ],
+      "coverage": [
+        "UAT plan",
+        "UAT script",
+        "acceptance matrix",
+        "pending signoff artifact"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 179,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c qa:uat:readiness\n> node scripts/qa/uat-readiness.mjs\n\n{\n  \"ok\": true,\n  \"classification\": \"UAT_READINESS_PACKAGE_READY_WITH_HUMAN_SIGNOFF_PENDING\",\n  \"checked_documents\": 3,\n  \"qa_full_claimed\": false,\n  \"human_uat_signoff_claimed\": false,\n  \"production_ready_claimed\": false,\n  \"live_hexdns_claimed\": false,\n  \"results\": [\n    {\n      \"path\": \"docs/uat/HEXSHIELD_V1_UAT_PLAN.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/uat/HEXSHIELD_V1_UAT_SCRIPT.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/uat/HEXSHIELD_V1_ACCEPTANCE_MATRIX.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    }\n  ],\n  \"signoff\": {\n    \"path\": \"evidence/approvals/uat-signoff.json\",\n    \"ok\": true,\n    \"status\": \"PENDING_HUMAN_APPROVAL\",\n    \"uat_approved\": false,\n    \"production_ready_claimed\": false,\n    \"contains_human_uat_signoff\": false\n  }\n}",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "evidence_readiness",
+      "command": "npm run cp7:evidence-readiness-smoke",
+      "interfaces": [
+        "evidence",
+        "tracker"
+      ],
+      "coverage": [
+        "anti-hallucination evidence flags",
+        "human/external gate boundaries"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 4478,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c cp7:evidence-readiness-smoke\n> node scripts/cp7/evidence-readiness-smoke.mjs\n\n{\n  \"ok\": true,\n  \"classification\": \"IMPLEMENTED_AND_DEV_VERIFIED\",\n  \"qa_status\": \"QA_PENDING\",\n  \"qa_full_claimed\": false,\n  \"production_ready_claimed\": false,\n  \"contains_automated_qa_evidence\": true,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"contains_manual_dns_verification\": true,\n  \"contains_human_uat_signoff\": false,\n  \"contains_production_hardware_custody_evidence\": false,\n  \"manifest_count\": 123,\n  \"production_gate_eligible_manifest_count\": 0,\n  \"gates\": [\n    {\n      \"id\": \"tracker_schema_and_mirrors\",\n      \"status\": \"PASSED\",\n      \"rows\": 245,\n      \"issues\": []\n    },\n    {\n      \"id\": \"feature_manifest_evidence_flags\",\n      \"status\": \"PASSED\",\n      \"missing_manifest_count\": 0,\n      \"required_flags\": [\n        \"contains_fixture_evidence\",\n        \"contains_live_hexdns_evidence\",\n        \"contains_runtime_envoy_evidence\",\n        \"contains_black_box_qa\",\n        \"contains_human_qa_signoff\",\n        \"contains_manual_dns_verification\",\n        \"contains_human_uat_signoff\",\n        \"contains_production_hardware_custody_evidence\",\n        \"production_gate_eligible\"\n      ]\n    },\n    {\n      \"id\": \"manual_dns_evidence_boundary\",\n      \"status\": \"PASSED\",\n      \"manifest_count\": 7,\n      \"reason\": \"At least one manifest must explicitly identify manual DNS verification evidence when manual mode exists.\"\n    },\n    {\n      \"id\": \"human_uat_and_custody_boundary\",\n      \"status\": \"PASSED\",\n      \"human_uat_manifest_count\": 0,\n      \"production_custody_manifest_count\": 0,\n      \"reason\": \"Human UAT and production hardware custody remain external gates in this repository state.\"\n    },\n    {\n      \"id\": \"production_ready_claim_guard\",\n      \"status\": \"PASSED\",\n      \"violating_manifest_count\": 0\n    }\n  ],\n  \"external_gates\": [\n    {\n      \"id\": \"live_hexdns\",\n      \"status\": \"BLOCKED_EXTERNAL\",\n      \"reason\": \"Live HexDNS endpoint, scoped credentials, trust material, safe live test domain, gateway target, Agent DNS-01 publication proof, and executed live evidence are not present in this repository state.\",\n      \"prepared_commands\": [\n        \"npm run qa:hexdns:contract\",\n        \"npm run qa:hexdns:dns01-live\",\n        \"npm run qa:hexdns:application-record-live\",\n        \"npm run qa:hexdns:authoritative-live\",\n        \"npm run qa:hexdns:cleanup-live\",\n        \"npm run qa:hexdns:full\"\n      ]\n    },\n    {\n      \"id\": \"production_key_custody\",\n      \"status\": \"BLOCKED_EXTERNAL\",\n      \"reason\": \"Production HSM/TPM/PKCS#11/external-secret-store custody validation requires site-approved provider access and signoff.\"\n    }\n  ],\n  \"human_gates\": [\n    {\n      \"id\": \"independent_qa\",\n      \"status\": \"QA_SIGNOFF_PENDING\",\n      \"reason\": \"Independent QA signoff has not been supplied.\"\n    },\n    {\n      \"id\": \"uat\",\n      \"status\": \"QA_SIGNOFF_PENDING\",\n      \"reason\": \"UAT signoff has not been supplied.\"\n    }\n  ],\n  \"limitations\": [\n    \"This is local evidence-readiness validation, not live HexDNS evidence, human QA/UAT signoff, production key-custody approval, or production readiness.\",\n    \"A blocked external or human gate is reported explicitly and is not converted into a passed gate.\"\n  ]\n}",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    },
+    {
+      "id": "production_gate_preflight",
+      "command": "npm run qa:production:preflight",
+      "interfaces": [
+        "release preflight",
+        "custody approval package",
+        "HexDNS gate package"
+      ],
+      "coverage": [
+        "production gate non-claims",
+        "pending approval boundaries"
+      ],
+      "ok": true,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 171,
+      "stdout_excerpt": "> hexshield@0.17.2-s17c qa:production:preflight\n> node scripts/qa/production-readiness-preflight.mjs\n\n{\n  \"schema_version\": 1,\n  \"classification\": \"PASSED\",\n  \"qa_status\": \"QA_PENDING\",\n  \"production_ready_claimed\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"contains_production_hardware_custody_evidence\": false,\n  \"production_gate_eligible\": false,\n  \"codex_owned_preparation_complete\": true,\n  \"document_results\": [\n    {\n      \"path\": \"docs/runbooks/PRODUCTION_QA_READINESS.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/runbooks/IDENTITY_AND_POLICY.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/runbooks/KEY_CUSTODY_QUALIFICATION.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/security/PRODUCTION_KEY_CUSTODY_APPROVAL.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/runbooks/SECURITY_PERFORMANCE_MATURITY.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    },\n    {\n      \"path\": \"docs/ga/HUMAN_QA_EXECUTION_RUNBOOK.md\",\n      \"ok\": true,\n      \"missing_sections\": [],\n      \"missing_terms\": [],\n      \"forbidden_claims\": []\n    }\n  ],\n  \"evidence_results\": [\n    {\n      \"path\": \"evidence/features/PROD-QA-001.json\",\n      \"ok\": true,\n      \"issues\": []\n    },\n    {\n      \"path\": \"evidence/features/HXV1-M1-001.json\",\n      \"ok\": true,\n      \"issues\": []\n    },\n    {\n      \"path\": \"evidence/features/HXV1-M2-001.json\",\n      \"ok\": true,\n      \"issues\": []\n    },\n    {\n      \"path\": \"evidence/approvals/key-custody-approval.json\",\n      \"ok\": true,\n      \"issues\": []\n    },\n    {\n      \"path\": \"evidence/contracts/hexdns/a926f673518c26b206ea1faa33234d77c5c8e81a/contract-summary.json\",\n      \"ok\": true,\n      \"issues\": []\n    },\n    {\n      \"path\": \"evidence/contracts/hexdns/a926f673518c26b206ea1faa33234d77c5c8e81a/contract-diff.json\",\n      \"ok\": true,\n      \"issues\": []\n    }\n  ],\n  \"external_gates\": [\n    {\n      \"gate\": \"production_key_custody_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_key_provider_runtime\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_keycloak_realm_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_keycloak_tls_ha_governance\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_opa_rollout_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_dr_pitr_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_paging_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_ha_failover_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_release_signing_authority\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"production_provenance_approval\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"live_hexdns_endpoint_credentials\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"live_hexdns_safe_domains\",\n      \"status\": \"BLOCKED_EXTERNAL\"\n    },\n    {\n      \"gate\": \"human_qa_signoff\",\n      \"status\": \"QA_PENDING\"\n    },\n    {\n      \"gate\": \"human_uat_signoff\",\n      \"status\": \"QA_PENDING\"\n    }\n  ]\n}",
+      "stderr_excerpt": "npm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm."
+    }
+  ],
+  "human_gates": [
+    {
+      "id": "independent_human_qa",
+      "status": "PENDING_HUMAN_APPROVAL"
+    },
+    {
+      "id": "human_uat",
+      "status": "PENDING_HUMAN_APPROVAL"
+    }
+  ],
+  "external_gates": [
+    {
+      "id": "live_hexdns",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "production_key_custody",
+      "status": "PENDING_HUMAN_APPROVAL"
+    },
+    {
+      "id": "production_release_signing",
+      "status": "PENDING_HUMAN_APPROVAL"
+    }
+  ],
+  "limitations": [
+    "This is automated public-interface QA from a clean committed source tree, not independent human QA.",
+    "Fixture and manual DNS evidence remain labelled as fixture/manual evidence and are not promoted to live HexDNS proof.",
+    "Production custody, production release signing, independent QA, and UAT remain separate approval gates."
+  ]
+}

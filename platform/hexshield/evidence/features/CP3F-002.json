@@ -1,0 +1,103 @@
+{
+  "row_id": "CP3F-002",
+  "slice_id": "CP3F",
+  "feature": "Dashboard accessibility and browser fixture smoke",
+  "classification": "FIXTURE_BROWSER_ACCESSIBILITY_VERIFIED",
+  "verified_at": "2026-07-24T00:00:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "18f21eb",
+  "requirement_ids": [
+    "Prompt section 11 UX verification",
+    "CP3F-DASHBOARD-ACCESSIBILITY-SMOKE",
+    "CP3F-BROWSER-FIXTURE-VERIFICATION"
+  ],
+  "implementation_paths": [
+    "scripts/cp3/dashboard-accessibility-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs",
+    "services/api/server.js",
+    "package.json"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js"
+  ],
+  "developer_test_commands": [
+    "HEXSHIELD_DASHBOARD_FIXTURE=true npm run cp3:dashboard-accessibility-smoke",
+    "node --test test/cp3-gateway.test.js"
+  ],
+  "developer_test_results": [
+    "PASS: fixture dashboard accessibility smoke passed with status_ok, html_content_type, primary_nav_label, required_navigation, required_sections, table_labels, manual_dns_labels, manual_dns_disclosure, technical_detail_labels, visible_status_text, focus_visible_style, responsive_rule_present, no_duplicate_ids, and no_secret_markers all true.",
+    "PASS: focused CP3 gateway regression passed with 33 tests.",
+    "PASS: CP3 aggregate public-interface harness includes dashboard accessibility smoke after independent probe activation and before outage continuity.",
+    "PASS: first dashboard accessibility run found duplicate id certificates; duplicate table body ID was fixed and the smoke passed."
+  ],
+  "browser_verification": {
+    "tool": "Playwright MCP",
+    "mode": "TEST_FIXTURE_ONLY",
+    "url": "http://127.0.0.1:18181/dashboard",
+    "desktop_viewport": "1440x1000",
+    "mobile_viewport": "390x844",
+    "results": [
+      "Desktop accessibility snapshot exposed banner, Primary navigation, Overview, Applications, DNS Actions, Gateways, Access Policies, Users and Devices, Operations, Activation Summary, Certificate Center, Audit, and Settings regions.",
+      "Desktop snapshot exposed labeled Applications, Activation Timeline, Activation Summary, and Certificate Center tables.",
+      "Mobile snapshot showed navigation wrapping and table content contained in horizontally scrollable table regions without overlapping adjacent sections.",
+      "Transient Playwright screenshots and snapshot files were removed and not committed."
+    ],
+    "console_notes": [
+      "One console error was observed from the browser fixture session, consistent with the minimal fixture server not serving a favicon; it did not affect dashboard rendering or accessibility snapshots."
+    ]
+  },
+  "security_test_results": [
+    "Smoke checks dashboard HTML for obvious private-key, Authorization, Bearer, raw DNS-01, and password markers.",
+    "Fixture evidence is explicitly marked TEST_FIXTURE_ONLY and contains no live HexDNS proof.",
+    "No direct PowerDNS, HexDNS database, zone-file write, broad DNS admin, generic DNS CRUD, production-ready claim, or QA_FULL claim was added."
+  ],
+  "failure_test_results": [
+    "Initial smoke failed on duplicate id certificates.",
+    "Duplicate ID was fixed by renaming the certificate table body ID to certificate-rows."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "regression_result": "Fixture dashboard accessibility and focused CP3 gateway regression passed. Docker runtime accessibility smoke and full browser workflow regression remain pending.",
+  "known_limitations": [
+    "Playwright verification used a TEST_FIXTURE_ONLY in-process dashboard fixture, not the Docker runtime stack.",
+    "This is developer-run accessibility/browser evidence, not independent QA/UAT.",
+    "Full happy-path and failure-path browser workflows remain pending.",
+    "Live HexDNS DNS-01 and automated application-record evidence remain external gates."
+  ],
+  "required_to_unblock": [
+    "Run npm run cp3:dashboard-accessibility-smoke against the Docker dashboard after manual DNS and probe activation.",
+    "Run full browser workflow regression for invalid input, resume draft, DNS verification failure, certificate failure, gateway NACK, backend identity failure, OPA failure, session expiry, device revocation, and recovery flows when those workflows exist.",
+    "Obtain independent QA/UAT signoff before any QA_FULL claim."
+  ],
+  "blockers": [
+    "Docker runtime dashboard accessibility smoke remains pending.",
+    "Full browser workflow regression remains pending.",
+    "Independent human QA/UAT signoff is not supplied."
+  ],
+  "skipped_tests": [
+    "Docker runtime dashboard accessibility smoke",
+    "Full browser workflow regression",
+    "Independent human QA/UAT"
+  ],
+  "documentation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated_dns": false,
+    "browser_fixture_called_runtime": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

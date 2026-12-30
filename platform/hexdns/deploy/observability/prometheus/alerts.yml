@@ -1,0 +1,348 @@
+groups:
+  - name: hexdns-airgap
+    rules:
+      - alert: ManagerDown
+        expr: up{job="hexdns-manager"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "HexDNS Manager metrics target is down" }
+      - alert: ManagerDBNotReady
+        expr: hexdns_db_ready == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "HexDNS Manager database is not ready" }
+      - alert: DNSProviderUnhealthy
+        expr: hexdns_dns_provider_health < 1
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "DNS provider health check is failing" }
+      - alert: DNSSECValidationFailed
+        expr: hexdns_dnssec_validation_total{result="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "DNSSEC validation failed for one or more internal zones" }
+      - alert: DNSSECTrustAnchorMissing
+        expr: hexdns_dnssec_zones_total{status="enabled"} > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "DNSSEC is enabled but trust-anchor publication is incomplete" }
+      - alert: DNSSECKeyRolloverDue
+        expr: hexdns_dnssec_key_rollover_due_total > 0
+        for: 24h
+        labels: { severity: warning }
+        annotations: { summary: "A DNSSEC key rollover plan requires operator review" }
+      - alert: ExternalRecursionUnexpectedlyAllowed
+        expr: hexdns_external_recursion_blocked == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "External recursion appears allowed; run lab DNS smoke immediately" }
+      - alert: NodeOffline
+        expr: hexdns_nodes_total{status="offline"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "One or more DNS nodes are offline" }
+      - alert: NodeHeartbeatStale
+        expr: hexdns_node_heartbeat_age_seconds > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "A node heartbeat is stale" }
+      - alert: NodeCertExpiringSoon
+        expr: hexdns_node_cert_expiry_seconds > 0 and hexdns_node_cert_expiry_seconds < 2592000
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "A node certificate expires within 30 days" }
+      - alert: CertExpiryCritical
+        expr: hexdns_node_cert_expiry_seconds > 0 and hexdns_node_cert_expiry_seconds < 604800
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "A node certificate expires within 7 days" }
+      - alert: DesiredStateSignatureFailures
+        expr: hexdns_desired_state_signature_failures_total > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "Desired-state signature verification failed" }
+      - alert: AgentApplyFailures
+        expr: hexdns_node_config_apply_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "One or more agent config applies failed" }
+      - alert: AgentServiceReloadFailures
+        expr: hexdns_agent_service_reload_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "One or more agent service reloads failed" }
+      - alert: AgentDNSProbeFailures
+        expr: hexdns_agent_dns_probe_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "One or more agent DNS probes failed" }
+      - alert: AgentHealthGateFailures
+        expr: hexdns_agent_health_gate_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "One or more agent health gates failed" }
+      - alert: AgentAutoRollbackFailures
+        expr: hexdns_agent_auto_rollback_total{result="failed"} > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "An automatic agent rollback failed" }
+      - alert: LastKnownGoodStale
+        expr: hexdns_node_last_known_good_age_seconds > 86400
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "A node has not refreshed last-known-good in over 24 hours" }
+      - alert: WorkflowExecutionFailures
+        expr: hexdns_change_request_execution_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "A DNS workflow execution failed" }
+      - alert: WorkflowRollbackFailures
+        expr: hexdns_change_request_rollback_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "A DNS workflow rollback failed" }
+      - alert: BackupStale
+        expr: time() - hexdns_backup_last_success_timestamp > 86400
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "No successful backup in the last 24 hours" }
+      - alert: BackupFailures
+        expr: hexdns_backups_total{status="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "A backup job failed" }
+      - alert: RestoreAttemptFailed
+        expr: hexdns_restore_jobs_total{status="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "A restore attempt failed" }
+      - alert: RestoreReplaySafetyBlocked
+        expr: hexdns_restore_replay_safety_blocked_total > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "A restore rehearsal blocked stale replay-safety metadata" }
+      - alert: RestoreVerificationFailed
+        expr: hexdns_restore_verification_status{status="failed"} > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Latest restore verification status is failed" }
+      - alert: AgentDeliveryDeadLetter
+        expr: hexdns_agent_delivery_tasks_total{status="dead_letter"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "One or more Agent desired-state deliveries are dead-lettered" }
+      - alert: AgentDeliveryOutboxStale
+        expr: hexdns_agent_delivery_outbox_age_seconds > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Agent desired-state delivery outbox age exceeds five minutes" }
+      - alert: StaleWriterAttempts
+        expr: hexdns_stale_writer_attempts_total > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Agent zone-writer evidence reported stale writer or stale fence rejection" }
+      - alert: ObserverEvidenceStale
+        expr: hexdns_observer_latest_observation_age_seconds > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Latest persisted observed-state evidence is older than five minutes" }
+      - alert: ObservedStateTargetFailures
+        expr: hexdns_observed_state_failed_targets_total > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "One or more observed-state probe targets failed" }
+      - alert: ObservedStateDrift
+        expr: hexdns_observed_state_artifacts_total{drift_state!="NO_DRIFT"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "Persisted observed-state evidence reports DNS drift" }
+      - alert: AuditWriteFailures
+        expr: hexdns_audit_write_failures_total > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "Audit write failures detected" }
+      - alert: HighRBACDenials
+        expr: sum(rate(hexdns_rbac_denied_total[5m])) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "RBAC denials are elevated" }
+      - alert: HighAuthFailures
+        expr: sum(rate(hexdns_auth_login_total{result="failure"}[5m])) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Authentication failures are elevated" }
+      - alert: DiskSpaceLow
+        expr: hexdns_disk_free_bytes < 1073741824
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Disk free space is below 1 GiB" }
+      - alert: TopologyValidationFailed
+        expr: hexdns_topology_validation_total{result="fail"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "HA topology validation is failing" }
+      - alert: ZoneReplicationLagging
+        expr: hexdns_zone_replication_status < 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Zone replication is not in sync" }
+      - alert: ZoneReplicationCriticalLag
+        expr: hexdns_zone_replication_lag_seconds > 900
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Zone replication lag exceeds the critical SLO" }
+      - alert: ZoneReplicationSLOBreach
+        expr: hexdns_zone_replication_slo_status{slo=~"critical|failed"} < 1
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Zone replication SLO is breached" }
+      - alert: ZoneReplicationFailed
+        expr: hexdns_zone_replication_checks_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "A zone replication check failed" }
+      - alert: ZoneSerialMismatch
+        expr: hexdns_zone_replication_serial_match < 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Primary and secondary SOA serials do not match" }
+      - alert: TSIGTransferFailed
+        expr: hexdns_zone_transfer_total{result="failed"} > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "A TSIG-protected zone transfer failed" }
+      - alert: TSIGSecretUnencrypted
+        expr: hexdns_tsig_secrets_unencrypted_total > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "One or more TSIG secrets are not encrypted at rest" }
+      - alert: TSIGCustodyMisconfigured
+        expr: hexdns_tsig_secrets_unencrypted_total > 0
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "TSIG secret custody requires review before production use" }
+      - alert: IXFRNotProven
+        expr: hexdns_ixfr_capability_status{status="not_proven_documented"} < 1
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "IXFR capability is not proven in the current lab/topology" }
+      - alert: OpenAXFRDetected
+        expr: hexdns_open_axfr_detected_total > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "Open AXFR exposure was detected" }
+      - alert: AuthoritativeSecondaryDown
+        expr: hexdns_authoritative_cluster_health < 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Authoritative cluster health is degraded" }
+      - alert: ResolverPoolDegraded
+        expr: hexdns_resolver_pool_health < 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Resolver pool health is degraded" }
+      - alert: EdgePoolDegraded
+        expr: hexdns_edge_pool_health < 1
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Edge pool health is degraded" }
+      - alert: SiteDNSDegraded
+        expr: hexdns_sites_total{status=~"warning|critical"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "One or more DNS sites are degraded" }
+      - alert: TSIGKeyExpiringOrRotationDue
+        expr: hexdns_tsig_keys_total{status="deprecated"} > 0
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "A TSIG key needs rotation follow-up" }
+      - alert: TSIGRotationDue
+        expr: hexdns_tsig_rotation_due_total > 0
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "A TSIG key has reached the configured rotation interval" }
+      - alert: TSIGRotationOverdue
+        expr: hexdns_tsig_rotation_due_total > 0
+        for: 24h
+        labels: { severity: warning }
+        annotations: { summary: "A TSIG key rotation is overdue" }
+      - alert: HAUpgradePrecheckFailed
+        expr: hexdns_ha_upgrade_plans_total{status="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "An HA upgrade precheck or simulation failed" }
+      - alert: DeploymentValidationFailed
+        expr: hexdns_deployment_validation_total{result="fail"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "A production deployment validation failed" }
+      - alert: DeploymentAcceptanceFailed
+        expr: hexdns_deployment_acceptance_total{result="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "A deployment acceptance gate failed" }
+      - alert: ProductionTopologyApplyBlocked
+        expr: hexdns_topology_apply_blocked_total > 0
+        for: 1m
+        labels: { severity: info }
+        annotations: { summary: "Production topology apply was blocked by safety policy" }
+      - alert: DeploymentPlanStale
+        expr: hexdns_deployment_plans_total{status="draft"} > 0
+        for: 24h
+        labels: { severity: warning }
+        annotations: { summary: "A deployment plan has remained draft for more than one day" }
+      - alert: HARunbookCheckFailed
+        expr: hexdns_ha_runbook_checks_total{result="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "An HA runbook check failed" }
+      - alert: FailoverEventRecorded
+        expr: hexdns_failover_events_total > 0
+        for: 1m
+        labels: { severity: info }
+        annotations: { summary: "A failover event was recorded" }
+      - alert: BreakGlassActive
+        expr: hexdns_break_glass_active > 0
+        for: 0m
+        labels: { severity: critical }
+        annotations: { summary: "Break-glass access is active" }
+      - alert: AuditIntegrityFailure
+        expr: hexdns_audit_integrity_status == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "Audit hash-chain verification failed" }
+      - alert: ExcessiveFailedLogins
+        expr: increase(hexdns_auth_failed_logins_total[5m]) > 10
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Failed login rate is elevated" }
+      - alert: LockedAccountsDetected
+        expr: hexdns_auth_locked_accounts_total > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "One or more local accounts are locked" }
+      - alert: APITokensExpiring
+        expr: hexdns_api_tokens_expiring_total > 0
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "One or more API tokens are nearing expiration" }
+      - alert: SecretScanFindings
+        expr: hexdns_secret_scan_findings_total > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "Secret scan findings were reported" }
+      - alert: BackupEncryptionDisabledInProduction
+        expr: hexdns_backup_encryption_status == 0
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "Backup encryption is not configured" }
+      - alert: SecureDNSProbeFailures
+        expr: hexdns_secure_dns_probe_total{result="failed"} > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "One or more secure DNS transport probes failed" }
+      - alert: SecureDNSCertificateExpiringSoon
+        expr: hexdns_secure_dns_cert_expiry_seconds > 0 and hexdns_secure_dns_cert_expiry_seconds < 1209600
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "A secure DNS transport certificate expires within 14 days" }

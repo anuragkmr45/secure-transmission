@@ -1,0 +1,55 @@
+info:
+  name: Plan failover steps
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/topology/failover/plan"
+  body:
+    type: json
+    data: |-
+      {
+        "siteId": "",
+        "scenario": "",
+        "eventType": "",
+        "result": "",
+        "detail": "",
+        "metadata": {}
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Failover plan envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/topology/failover/plan"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "siteId": "",
+            "scenario": "",
+            "eventType": "",
+            "result": "",
+            "detail": "",
+            "metadata": {}
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+
+docs: Requires `topology:read`; dry-run only.

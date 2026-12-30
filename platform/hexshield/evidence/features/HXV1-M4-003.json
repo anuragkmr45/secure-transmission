@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M4-003",
+  "slice_id": "HXV1-M4",
+  "feature": "Full-duration bounded soak retest",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED_LOCAL_SOAK",
+  "verified_at": "2026-08-05T18:05:47.671Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "1a3edec1a5a941ac40d9e21aa01129440f6d298f",
+  "summary": "HXV1-M4-003 adds and executes the public M4 full-duration soak retest gate. The retained local runtime evidence passed a 1800-second bounded soak with zero errors and threshold_result PASS. This is local release-readiness evidence only and does not claim production topology, release-candidate creation, QA_FULL, live HexDNS, production custody, Product/SRE approval, or production readiness.",
+  "implemented": [
+    "Public M4 full-duration soak retest command `npm run qa:m4:soak-retest`",
+    "Retained full-duration local soak evidence at `evidence/execution/HXV1-M4-003-full-duration-soak-retest.json`",
+    "Strict fail-closed behavior for shortened soak duration unless explicitly opted into diagnostic mode",
+    "Release and performance documentation references for the full-duration soak retest gate",
+    "Focused tests and secret-scan coverage for the soak retest wrapper"
+  ],
+  "runtime_result": {
+    "artifact": "evidence/execution/HXV1-M4-003-full-duration-soak-retest.json",
+    "classification": "M4_FULL_DURATION_SOAK_PASSED",
+    "duration_seconds": 1800,
+    "requests": 27208,
+    "errors": 0,
+    "p95_ms": 18.683,
+    "rss_growth_percent": 8.405,
+    "file_descriptor_growth_percent": 0,
+    "database_connection_growth_percent": 0,
+    "pending_queue_growth_percent": 0,
+    "threshold_result": "PASS",
+    "result_digest": "957634c9439200ab566afe5a82a9d1bdc8a8beff44e372ef7a9634f28166e6ae"
+  },
+  "tests": [
+    {
+      "command": "node --check scripts/qa/full-soak-retest.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test test/full-soak-retest.test.js test/release-candidate-technical-gate.test.js",
+      "result": "PASS",
+      "details": "4/4 tests passed"
+    },
+    {
+      "command": "HEXSHIELD_BENCHMARK_SOAK_SECONDS=1 npm run qa:m4:soak-retest",
+      "result": "EXPECTED_FAIL_CLOSED",
+      "details": "Short duration is rejected unless HEXSHIELD_M4_SOAK_ALLOW_SHORT=true is set for diagnostics."
+    },
+    {
+      "command": "HEXSHIELD_M4_SOAK_EVIDENCE_PATH=evidence/execution/HXV1-M4-003-full-duration-soak-retest.json npm run qa:m4:soak-retest",
+      "result": "PASS",
+      "details": "Full-duration local bounded soak passed with classification M4_FULL_DURATION_SOAK_PASSED."
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "security_checks": [
+    "Release-candidate creation remains false.",
+    "Production readiness and production approval remain false.",
+    "QA_FULL remains unclaimed.",
+    "Live HexDNS evidence remains false.",
+    "Human QA and UAT signoff remain false.",
+    "Production hardware custody evidence remains false.",
+    "Evidence path retention is restricted to `evidence/execution/`.",
+    "No raw secrets, private keys, tokens, Authorization headers, or raw DNS-01 TXT values are recorded."
+  ],
+  "known_limitations": [
+    "Local disposable PostgreSQL and local runtime evidence only.",
+    "No approved production-like topology performance run.",
+    "No database-pool saturation approval artifact.",
+    "No Product/SRE performance approval.",
+    "No live HexDNS endpoint, scoped credential, safe-domain, Agent-publication, authoritative-observation, cleanup, or activation evidence.",
+    "No production custody approval.",
+    "No human QA, UAT, security, operations, custody, release, or performance signoff.",
+    "No release candidate was created."
+  ],
+  "evidence_files": [
+    "scripts/qa/full-soak-retest.mjs",
+    "test/full-soak-retest.test.js",
+    "package.json",
+    "scripts/secret-scan.js",
+    "docs/release/HEXSHIELD_V1_RELEASE_READINESS.md",
+    "docs/performance/HEXSHIELD_V1_CAPACITY_AND_LIMITS.md",
+    "docs/README.md",
+    "evidence/execution/HXV1-M4-003-full-duration-soak-retest.json"
+  ],
+  "contains_runtime_envoy_evidence": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "release_candidate_creation_allowed": false,
+  "release_candidate_created": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false
+}

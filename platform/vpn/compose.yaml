@@ -1,0 +1,270 @@
+name: ${COMPOSE_PROJECT_NAME:-secure-transmission}
+
+x-json-logging: &json-logging
+  driver: local
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-api-environment: &api-environment
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: "3000"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_HOST: ${DATABASE_HOST:-database}
+  DATABASE_PORT: ${DATABASE_PORT:-5432}
+  DATABASE_NAME: ${POSTGRES_DB:?POSTGRES_DB is required}
+  DATABASE_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+  DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+  DATABASE_SSL: ${DATABASE_SSL:-disable}
+  DATABASE_SSL_CA_FILE: /run/secrets/database_ca
+  DATABASE_SSL_SERVER_NAME: ${DATABASE_SSL_SERVER_NAME:-database}
+  SESSION_SECRET_FILE: /run/secrets/session_secret
+  FIELD_ENCRYPTION_KEY_FILE: /run/secrets/field_encryption_key
+  POLICY_SIGNING_PRIVATE_KEY_FILE: /run/secrets/policy_signing_private_key
+  POLICY_SIGNING_PUBLIC_KEY_FILE: /run/secrets/policy_signing_public_key
+  POLICY_SIGNING_KEY_ID: ${POLICY_SIGNING_KEY_ID:?POLICY_SIGNING_KEY_ID is required}
+  RELEASE_ARTIFACT_SIGNING_FORMAT: ${RELEASE_ARTIFACT_SIGNING_FORMAT:?RELEASE_ARTIFACT_SIGNING_FORMAT is required}
+  RELEASE_ARTIFACT_ML_DSA65_KEY_ID: ${RELEASE_ARTIFACT_ML_DSA65_KEY_ID:?RELEASE_ARTIFACT_ML_DSA65_KEY_ID is required}
+  RELEASE_ARTIFACT_ML_DSA65_PROVIDER_COMMAND_JSON: ${RELEASE_ARTIFACT_ML_DSA65_PROVIDER_COMMAND_JSON:?RELEASE_ARTIFACT_ML_DSA65_PROVIDER_COMMAND_JSON is required}
+  MIGRATIONS_DIR: /app/migrations
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
+  ADMIN_PORTAL_BASE_URL: ${ADMIN_PORTAL_BASE_URL:?ADMIN_PORTAL_BASE_URL is required}
+  TRUST_PROXY: "1"
+
+x-api-common: &api-common
+  image: ${API_IMAGE:?API_IMAGE is required}
+  pull_policy: never
+  user: ${DEPLOYMENT_UID:?DEPLOYMENT_UID is required}:${DEPLOYMENT_GID:?DEPLOYMENT_GID is required}
+  # Crash recovery only. Docker daemon/host restart must not bypass the signed
+  # systemd boot gate in scripts/operations/start.sh.
+  restart: on-failure:5
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 256
+  ulimits:
+    nofile:
+      soft: 4096
+      hard: 8192
+  environment: *api-environment
+  secrets:
+    - postgres_password
+    - session_secret
+    - field_encryption_key
+    - policy_signing_private_key
+    - policy_signing_public_key
+    - database_ca
+  expose:
+    - "3000"
+  networks:
+    - edge
+    - data
+  depends_on:
+    database:
+      condition: service_healthy
+      required: false
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+    interval: 15s
+    timeout: 4s
+    start_period: 30s
+    retries: 5
+  stop_grace_period: 30s
+  cpus: ${API_CPU_LIMIT:-1.0}
+  mem_limit: ${API_MEMORY_LIMIT:-768m}
+  logging: *json-logging
+
+services:
+  database:
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE is required}
+    pull_policy: never
+    profiles:
+      - local-db
+    restart: on-failure:5
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1"
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    shm_size: ${POSTGRES_SHARED_MEMORY:-256m}
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    stop_grace_period: 90s
+    cpus: ${POSTGRES_CPU_LIMIT:-2.0}
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-2g}
+    logging: *json-logging
+
+  migrate:
+    image: ${API_IMAGE:?API_IMAGE is required}
+    pull_policy: never
+    user: ${DEPLOYMENT_UID:?DEPLOYMENT_UID is required}:${DEPLOYMENT_GID:?DEPLOYMENT_GID is required}
+    profiles:
+      - operations
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: *api-environment
+    secrets:
+      - postgres_password
+      - field_encryption_key
+      - session_secret
+      - policy_signing_private_key
+      - policy_signing_public_key
+      - database_ca
+    networks:
+      - data
+    depends_on:
+      database:
+        condition: service_healthy
+        required: false
+    command:
+      - node
+      - dist/migrate.js
+    restart: "no"
+    logging: *json-logging
+
+  api-a:
+    <<: *api-common
+
+  api-b:
+    <<: *api-common
+
+  web:
+    image: ${WEB_IMAGE:?WEB_IMAGE is required}
+    pull_policy: never
+    user: ${DEPLOYMENT_UID:?DEPLOYMENT_UID is required}:${DEPLOYMENT_GID:?DEPLOYMENT_GID is required}
+    restart: on-failure:5
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    environment:
+      PUBLIC_FQDN: ${PUBLIC_FQDN:?PUBLIC_FQDN is required}
+      TUNNEL_BROKER_FQDN: ${TUNNEL_BROKER_FQDN:-broker.invalid}
+      TUNNEL_BROKER_LISTEN_PORT: ${TUNNEL_BROKER_LISTEN_PORT:-8443}
+      TUNNEL_BROKER_PUBLIC_PORT: ${TUNNEL_BROKER_PUBLIC_PORT:-${HTTPS_PORT:-443}}
+      # Compose is the portal/demo path and deliberately leaves broker mTLS
+      # disabled. The Kubernetes package mounts a commissioned client CA/CRL.
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      ADMIN_PORTAL_LISTEN_PORT: "8446"
+      ADMIN_PORTAL_PUBLIC_PORT: ${ADMIN_PORTAL_PORT:-8446}
+      METRICS_ALLOW_CIDR: ${METRICS_ALLOW_CIDR:?METRICS_ALLOW_CIDR is required}
+      ADMIN_PORTAL_ALLOW_CIDRS: ${ADMIN_PORTAL_ALLOW_CIDRS:-${METRICS_ALLOW_CIDR}}
+      TLS_PROTOCOLS: ${TLS_PROTOCOLS:-TLSv1.3}
+      # Browsers omit SNI for an IP-literal URL. This exception is accepted
+      # only by the entrypoint when the mTLS broker is disabled.
+      ALLOW_IP_NO_SNI_DEMO: ${ALLOW_IP_NO_SNI_DEMO:-false}
+      TUNNEL_MTLS_PROXY_ENABLED: "false"
+      # Local Compose listeners never accept a caller-supplied PROXY header.
+      # The opt-in trust boundary is reserved for commissioned Kubernetes L4
+      # load balancers and is configured by the Helm chart.
+      EDGE_PROXY_PROTOCOL_ENABLED: "false"
+      EDGE_PROXY_PROTOCOL_TRUSTED_CIDRS: ""
+      NGINX_ENVSUBST_OUTPUT_DIR: /tmp/nginx/conf.d
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates
+      NGINX_ENVSUBST_TEMPLATE_SUFFIX: .template
+    ports:
+      - target: 8443
+        published: ${HTTPS_PORT:-443}
+        host_ip: ${HTTPS_BIND_ADDRESS:-0.0.0.0}
+        protocol: tcp
+      - target: 8446
+        published: ${ADMIN_PORTAL_PORT:-8446}
+        host_ip: ${HTTPS_BIND_ADDRESS:-0.0.0.0}
+        protocol: tcp
+    secrets:
+      - source: tls_certificate
+        target: tls_fullchain
+      - source: tls_private_key
+        target: tls_private_key
+    volumes:
+      - type: bind
+        source: ${STATE_DIR:?STATE_DIR is required}/gates
+        target: /run/secure-transmission-gates
+        read_only: true
+    networks:
+      - edge
+    depends_on:
+      api-a:
+        condition: service_healthy
+      api-b:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/nginx-health
+      interval: 15s
+      timeout: 4s
+      start_period: 15s
+      retries: 5
+    stop_grace_period: 30s
+    cpus: ${WEB_CPU_LIMIT:-0.50}
+    mem_limit: ${WEB_MEMORY_LIMIT:-256m}
+    logging: *json-logging
+
+networks:
+  edge:
+    driver: bridge
+  data:
+    driver: bridge
+    internal: ${DATABASE_NETWORK_INTERNAL:-true}
+
+volumes:
+  postgres_data:
+
+secrets:
+  postgres_password:
+    file: ${POSTGRES_PASSWORD_FILE:?POSTGRES_PASSWORD_FILE is required}
+  session_secret:
+    file: ${SESSION_SECRET_FILE:?SESSION_SECRET_FILE is required}
+  field_encryption_key:
+    file: ${FIELD_ENCRYPTION_KEY_FILE:?FIELD_ENCRYPTION_KEY_FILE is required}
+  policy_signing_private_key:
+    file: ${POLICY_SIGNING_PRIVATE_KEY_FILE:?POLICY_SIGNING_PRIVATE_KEY_FILE is required}
+  policy_signing_public_key:
+    file: ${POLICY_SIGNING_PUBLIC_KEY_FILE:?POLICY_SIGNING_PUBLIC_KEY_FILE is required}
+  database_ca:
+    file: ${DATABASE_SSL_CA_FILE:?DATABASE_SSL_CA_FILE is required}
+  tls_certificate:
+    file: ${TLS_CERT_FILE:?TLS_CERT_FILE is required}
+  tls_private_key:
+    file: ${TLS_KEY_FILE:?TLS_KEY_FILE is required}

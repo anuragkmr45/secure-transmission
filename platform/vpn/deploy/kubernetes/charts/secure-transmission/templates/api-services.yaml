@@ -1,0 +1,39 @@
+# The web image currently resolves both compatibility names. Both Services
+# select the same three API replicas; no state is held in either Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-a
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "secure-transmission.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-b
+  namespace: {{ .Values.namespaces.control }}
+  labels:
+    {{- include "secure-transmission.commonLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "secure-transmission.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP

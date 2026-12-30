@@ -1,0 +1,105 @@
+{
+  "manifest_version": "1.0.0",
+  "product": "HexShield",
+  "last_reconciled": "2026-07-27",
+  "public_rest_contract": "schemas/hexshield-control-plane.openapi.json",
+  "human_qa_contract": "docs/api/CONTROL_PLANE_API_CONTRACTS.md",
+  "internal_contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+  "frontend_handoff": "docs/api/FRONTEND_API_HANDOFF.md",
+  "surfaces": [
+    {
+      "id": "PUBLIC-REST-CONTROL-PLANE",
+      "classification": "PUBLIC_OPERATOR_API",
+      "owner": "services/api/server.js",
+      "contract": "schemas/hexshield-control-plane.openapi.json",
+      "human_qa": "docs/api/CONTROL_PLANE_API_CONTRACTS.md",
+      "route_templates": 32,
+      "verification": [
+        "test/control-plane.test.js",
+        "test/api-probe-security.test.js",
+        "test/cp4-auth.test.js",
+        "test/cp4-runtime-policy.test.js"
+      ],
+      "browser_surface": "GET /dashboard is server-rendered with application create, update, enable, disable, retry, and confirmed delete forms",
+      "external_blockers": ["live HexDNS", "production key custody", "human QA/UAT"]
+    },
+    {
+      "id": "INTERNAL-XDS",
+      "classification": "INTERNAL_RUNTIME",
+      "owner": "services/xds/server.js",
+      "contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+      "route_templates": 7,
+      "verification": ["test/xds-sds-security.test.js", "test/cp3-gateway.test.js"],
+      "browser_access": false
+    },
+    {
+      "id": "INTERNAL-SDS",
+      "classification": "INTERNAL_RUNTIME",
+      "owner": "services/sds/server.js",
+      "contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+      "http_route_templates": 6,
+      "protocols": ["Envoy SDS gRPC stream"],
+      "verification": ["test/xds-sds-security.test.js", "test/cp3-gateway.test.js"],
+      "browser_access": false
+    },
+    {
+      "id": "INTERNAL-PROBE",
+      "classification": "INTERNAL_RUNTIME",
+      "owner": "services/probe/server.js",
+      "contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+      "route_templates": 2,
+      "verification": ["test/api-probe-security.test.js", "test/cp3-gateway.test.js"],
+      "browser_access": false
+    },
+    {
+      "id": "TEST-HEXDNS-DNS01",
+      "classification": "TEST_FIXTURE_ONLY",
+      "owner": "services/hexdns-fixture/server.js",
+      "contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+      "route_templates": 7,
+      "verification": ["test/hexdns.test.js", "test/contract/hexdns-contract.test.js"],
+      "external_gate": "live HexDNS Manager API and dedicated application-record contract",
+      "browser_access": false
+    },
+    {
+      "id": "INTERNAL-ALERT-WEBHOOK",
+      "classification": "INTERNAL_RUNTIME",
+      "owner": "services/alert-webhook/server.js",
+      "contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+      "route_templates": 3,
+      "verification": ["test/cp6-observability.test.js"],
+      "browser_access": false
+    },
+    {
+      "id": "CLI",
+      "classification": "PUBLIC_OPERATOR_API",
+      "owner": "internal/app/cli.js",
+      "contract": "cmd/hexshield/README.md",
+      "commands": ["setup", "doctor", "check", "version", "validate", "render", "native", "package", "dns", "cert", "audit", "device", "entropy"],
+      "verification": ["test/cli.test.js", "test/dns-cli.test.js", "test/audit.test.js", "test/device.test.js", "test/packaging.test.js"]
+    },
+    {
+      "id": "WORKER-DATABASE",
+      "classification": "INTERNAL_RUNTIME",
+      "owner": "services/worker/worker.js",
+      "contract": "docs/runbooks/CONTROL_PLANE_CORE.md",
+      "interfaces": ["PostgreSQL migrations", "transactional outbox", "worker inbox", "durable jobs"],
+      "verification": ["test/worker-control-plane.test.js", "test/restore-reconciliation.test.js"]
+    },
+    {
+      "id": "DOCKER-OBSERVABILITY-RELEASE",
+      "classification": "INTERNAL_RUNTIME",
+      "owner": "deploy/compose/docker-compose.yml",
+      "contract": "docs/runbooks/SECURITY_PERFORMANCE_MATURITY.md",
+      "interfaces": ["Docker Compose", "Prometheus", "Grafana", "OpenTelemetry", "backup/restore", "offline release bundle"],
+      "verification": ["test/cp6-observability.test.js", "test/cp6-operations.test.js", "test/cp6-release-integrity.test.js"]
+    },
+    {
+      "id": "EXTERNAL-IDENTITY-POLICY-PKI-DNS",
+      "classification": "EXTERNAL_DEPENDENCY",
+      "owner": "Keycloak, OPA, step-ca, HexDNS",
+      "contract": "docs/api/INTERNAL_RUNTIME_CONTRACTS.md",
+      "external_gates": ["production Keycloak", "production OPA distribution", "production CA custody", "live HexDNS endpoint and credentials"]
+    }
+  ]
+}

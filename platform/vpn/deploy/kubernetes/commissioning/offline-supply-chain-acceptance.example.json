@@ -1,0 +1,122 @@
+{
+  "kind": "secure-transmission.offline-supply-chain-acceptance.v1",
+  "releaseCandidate": {
+    "releaseVersion": "CHANGE_ME_RELEASE_VERSION",
+    "sourceRevision": "CHANGE_ME_SOURCE_REVISION",
+    "acceptanceEvidenceId": "CHANGE_ME_SIGNED_ACCEPTANCE_EVIDENCE_ID",
+    "offlineBundleId": "CHANGE_ME_OFFLINE_BUNDLE_ID",
+    "approvedImageRegistry": "CHANGE_ME_REGISTRY",
+    "approvedNodeRuntimeVersion": "22.23.1",
+    "approvedNodeRuntimePackageDigest": "sha256:CHANGE_ME_64_HEX"
+  },
+  "workloadImagesRequired": [
+    {
+      "name": "secure-transmission-api",
+      "lockName": "secure-transmission-api",
+      "siteValuesKey": "images.api",
+      "requiresRuntimeDigestReference": true,
+      "requiresCanonicalDigest": true,
+      "requiresSignature": true,
+      "requiresSbom": true,
+      "requiresProvenance": true,
+      "requiresVulnerabilityDecision": true
+    },
+    {
+      "name": "secure-transmission-web",
+      "lockName": "secure-transmission-web",
+      "siteValuesKey": "images.web",
+      "requiresRuntimeDigestReference": true,
+      "requiresCanonicalDigest": true,
+      "requiresSignature": true,
+      "requiresSbom": true,
+      "requiresProvenance": true,
+      "requiresVulnerabilityDecision": true
+    },
+    {
+      "name": "secure-transmission-firewall",
+      "lockName": "secure-transmission-firewall",
+      "siteValuesKey": "images.firewall",
+      "requiresRuntimeDigestReference": true,
+      "requiresCanonicalDigest": true,
+      "requiresSignature": true,
+      "requiresSbom": true,
+      "requiresProvenance": true,
+      "requiresVulnerabilityDecision": true
+    },
+    {
+      "name": "secure-transmission-gateway",
+      "lockName": "secure-transmission-gateway",
+      "siteValuesKey": "images.gateway",
+      "requiresRuntimeDigestReference": true,
+      "requiresCanonicalDigest": true,
+      "requiresSignature": true,
+      "requiresSbom": true,
+      "requiresProvenance": true,
+      "requiresVulnerabilityDecision": true
+    }
+  ],
+  "offlineBundleEvidenceRequired": {
+    "lockManifestCopiedFromReviewedTemplate": true,
+    "noUnresolvedSentinelsInSiteLock": true,
+    "allArtifactPayloadsSha256Verified": true,
+    "allImagesHaveRuntimeReferenceAndCanonicalDigest": true,
+    "projectImagesMatchSiteValuesDigestReferences": true,
+    "kubeadmControlPlaneImagesResolvedAndLocked": true,
+    "approvedCniBundleLocked": true,
+    "chartArchiveLockedAndVerified": true,
+    "offlineVerifierStoredInBundle": true,
+    "importPerformedOnEveryNodeWithoutInternetPulls": true,
+    "installUsesOnlyVerifiedLocalHelmAndChart": true,
+    "bundleMediaChainOfCustodyRetained": true
+  },
+  "signatureSbomProvenanceEvidenceRequired": {
+    "checksumManifestSignedByReleaseKey": true,
+    "imageSignaturesVerifiedAgainstApprovedKey": true,
+    "chartSignatureVerifiedAgainstApprovedKey": true,
+    "sbomGeneratedForEveryProjectImage": true,
+    "sbomGeneratedForNodeRuntimeAndOsPackages": true,
+    "provenanceAttestationRetainedForEveryProjectImage": true,
+    "vulnerabilityScanRetainedForEveryArtifact": true,
+    "criticalAndHighFindingsResolvedOrExceptionApproved": true,
+    "releaseApprovalBindsSourceRevisionToBundleId": true,
+    "rebuildRecreatesSameDigestOrExplainsDifference": true
+  },
+  "nodeRuntimeBaselineEvidenceRequired": {
+    "serverGatewayAndFirewallDeclareNode22OrNewer": true,
+    "containerBaseNodeImagePinnedByDigest": true,
+    "hostNodeRuntimePackagePinnedByDigest": true,
+    "gatewayHostRuntimeMatchesApprovedBaseline": true,
+    "firewallHostRuntimeMatchesApprovedBaseline": true,
+    "nodeRuntimeVulnerabilityScanRetained": true,
+    "npmCiUsesLockfilesInBuildPipeline": true,
+    "productionNodesUseApprovedMirrorOrOfflinePackagesOnly": true
+  },
+  "installRuntimeEvidenceRequired": {
+    "helmVersionPinned": true,
+    "kubernetesVersionPinned": true,
+    "containerdPackagePinned": true,
+    "imagePullPolicyNever": true,
+    "chartSchemaRejectsMutableWorkloadImageReferences": true,
+    "productionValuesUseAcceptanceEvidenceId": true,
+    "productionRenderRejectsPendingEvidence": true,
+    "offlineInstallScriptVerifiesBundleBeforeUpgrade": true
+  },
+  "retainedEvidenceArtifacts": [
+    "artifacts.lock.tsv",
+    "artifacts.lock.tsv.sig",
+    "release-approval.json",
+    "source-revision.txt",
+    "bundle-chain-of-custody.pdf",
+    "project-image-signature-verification.txt",
+    "chart-signature-verification.txt",
+    "sbom-index.spdx.json",
+    "provenance-attestations.jsonl",
+    "vulnerability-policy-report.json",
+    "node-runtime-package-verification.txt",
+    "node-runtime-vulnerability-report.json",
+    "per-node-image-import-logs.tar.zst",
+    "offline-install-chart.log",
+    "production-render-validation.json",
+    "supporting-version-pins.md"
+  ]
+}

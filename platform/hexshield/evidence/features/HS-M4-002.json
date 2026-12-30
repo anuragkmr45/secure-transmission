@@ -1,0 +1,106 @@
+{
+  "row_id": "HS-M4-002",
+  "slice_id": "HS-M4",
+  "feature": "HexDNS application-record adapter and local contract compatibility",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED_WITH_EXTERNAL_GATES",
+  "verified_at": "2026-08-01T19:45:09+05:30",
+  "owner": "HexShield engineering",
+  "starting_commit": "b7f05e522acb8b44d20d0d7bc645676331a58f99",
+  "implementation_commit": "63cc2bd6de13a992ab2117f65a7d5d8d0a26f5e6",
+  "external_repository_checks": {
+    "repository": "/Users/anuragkumar/Desktop/HexTool/hexdns",
+    "observed_head": "90803c1a379dc71e91c54ad492c6f3a9fd281420",
+    "observed_branch": "main",
+    "worktree_clean": true,
+    "contract_root": "/Users/anuragkumar/Desktop/HexTool/hexdns/contracts/hexdns-hexshield/v1",
+    "contract_version": "hexdns-hexshield-application-record-v1",
+    "candidate_validator_result": "PASS"
+  },
+  "implemented": [
+    "Implemented the HexShield-side dedicated HexDNS application-record client at internal/integrations/hexdns/application-records.js.",
+    "Added feature-gated live mode support for GetCapabilities, RequestApplicationRecord, GetApplicationRecordChange, GetApplicationRecordDesiredState, GetApplicationRecordObservedState, and GetAuthoritativeVerification.",
+    "Bound the adapter to the HexDNS Manager API base path /api/v1/integrations/hexshield and the contract version hexdns-hexshield-application-record-v1.",
+    "Kept application-record automation disabled by default through HEXDNS_APPLICATION_RECORDS_ENABLED=false.",
+    "Rejected generic HexDNS record CRUD as a substitute for the dedicated application-record contract.",
+    "Added local compatibility verification against the sibling HexDNS repository contract, capabilities fixture, and JSON schemas.",
+    "Updated the live HexDNS QA preflight to require the dedicated contract version and to accept scoped HexShield application-record permissions.",
+    "Updated the live HexDNS runbook with the local compatibility command and the required application-record contract settings."
+  ],
+  "tests_run": [
+    "node --test test/hexdns-application-records.test.js test/contract/hexdns-contract.test.js test/hexdns-live-gate.test.js",
+    "npm run qa:hexdns:compat",
+    "python3 scripts/quality/check_hexshield_contract_candidate.py"
+  ],
+  "test_results": [
+    "PASS: focused HexShield HexDNS tests returned 27 passing tests and zero failures.",
+    "PASS: npm run qa:hexdns:compat returned status PASS with all contract, operation, capability, schema, and safety checks true.",
+    "PASS: HexDNS-owned candidate validator returned HexShield integration candidate contract OK.",
+    "BLOCKED_EXTERNAL: no live HexDNS Manager API endpoint, scoped credential file, trust material, or safe live test domain was supplied in this run.",
+    "QA_PENDING: no independent human QA or UAT signoff was supplied."
+  ],
+  "security_test_results": [
+    "The adapter requires HTTPS for real Manager API calls unless an explicit lab fetch implementation is supplied.",
+    "The adapter requires a scoped token before enabled Manager API calls.",
+    "Disabled application-record mode does not parse live endpoint URLs or read token files.",
+    "The application-record request path rejects missing fields, unsupported record types, unapproved gateway values, duplicate RRset values, invalid TTLs, and unapproved CNAME requests before Manager API mutation.",
+    "The live gate refuses direct PowerDNS inputs, direct HexDNS database inputs, zone-file inputs, raw token environment variables, broad scopes, and unsupported contract versions.",
+    "No raw DNS-01 TXT value, bearer token, Authorization header, private key, direct PowerDNS path, direct HexDNS database path, zone-file write, generic DNS CRUD substitute, live HexDNS proof, QA_FULL claim, or production-ready claim was added."
+  ],
+  "prepared_live_commands": [
+    "npm run qa:hexdns:contract",
+    "npm run qa:hexdns:dns01-live",
+    "npm run qa:hexdns:application-record-live",
+    "npm run qa:hexdns:authoritative-live",
+    "npm run qa:hexdns:cleanup-live",
+    "npm run qa:hexdns:full"
+  ],
+  "user_perspective_results": [
+    "Integration owners can run HEXDNS_REPO_ROOT=/Users/anuragkumar/Desktop/HexTool/hexdns npm run qa:hexdns:compat to prove local HexDNS/HexShield contract compatibility without live DNS mutation.",
+    "Operators can follow docs/runbooks/LIVE_HEXDNS_QA.md for the exact live environment variables and command order once live HexDNS endpoint and scoped credentials are available.",
+    "Human QA can see that local compatibility is implemented while live HexDNS evidence remains explicitly separate."
+  ],
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local contract compatibility and adapter evidence only.",
+    "It is not live HexDNS evidence.",
+    "It is not Agent DNS-01 publication proof.",
+    "It is not independent QA/UAT or production readiness.",
+    "Live tests still require an approved HexDNS Manager API endpoint, scoped credential file, trust material, safe domain, and gateway target."
+  ],
+  "required_to_unblock": [
+    "Provide a real HexDNS Manager API endpoint.",
+    "Provide scoped credentials through an approved secret channel.",
+    "Provide trust material and optional mTLS client material if the Manager API requires it.",
+    "Provide a safe live test domain and approved gateway/VIP target.",
+    "Run the prepared live HexDNS command suite and retain redacted evidence.",
+    "Resolve any real-contract differences found by live execution.",
+    "Obtain independent human QA and UAT signoff."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_automated_qa_evidence": true,
+  "contains_dashboard_workflow_evidence": false,
+  "contains_accessibility_evidence": false,
+  "contains_failure_regression_evidence": true,
+  "contains_release_regression_evidence": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "generic_record_crud_substitute_allowed": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "xds_response_called_active_without_ack": false,
+    "ack_called_active_without_probe": false,
+    "certificate_called_active_without_served_serial": false,
+    "backend_mtls_claimed_from_config_only": false
+  }
+}

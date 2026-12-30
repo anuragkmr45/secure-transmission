@@ -1,0 +1,18 @@
+{
+  "evidence": {
+    "authoritativeAbsenceProof": "observed",
+    "exactTXTMatchRequired": true,
+    "providerAbsenceProof": "observed",
+    "siblingTXTPreservation": true,
+    "source": "manager-dns-provider-readback-and-authoritative-query"
+  },
+  "intentId": "dns01-intent-cleanup-20260725-0001",
+  "providerStatus": "cleanup_observed",
+  "retryable": false,
+  "auditEvidenceReference": "acme_dns01_intent:dns01-intent-cleanup-20260725-0001",
+  "truthModel": {
+    "doesNotMean": ["certificate_issued", "certificate_validated"],
+    "freshManualAndSiblingTXTValuesPreserved": true,
+    "means": "Agent cleanup delivery and authoritative absence observed"
+  }
+}

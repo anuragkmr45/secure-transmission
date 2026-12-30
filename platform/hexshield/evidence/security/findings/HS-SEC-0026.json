@@ -1,0 +1,134 @@
+{
+  "finding_id": "HS-SEC-0026",
+  "title": "Pinned step-ca 0.30.2 uses Go 1.26.1 affected by the TLS 1.3 KeyUpdate denial-of-service advisory",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+  "cvss_score": 8.7,
+  "business_impact": "If the affected Go crypto/tls path is reachable, an unauthenticated TLS 1.3 peer may deadlock connections and consume private-CA capacity, disrupting certificate issuance and renewal.",
+  "affected_assets": [
+    "private CA availability",
+    "certificate issuance",
+    "certificate renewal"
+  ],
+  "affected_components": [
+    "step-ca 0.30.2",
+    "Go crypto/tls 1.26.1"
+  ],
+  "trust_boundary": "ACME or TLS peer -> step-ca TLS listener",
+  "cwe": [
+    "CWE-400"
+  ],
+  "capec": [],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.2.1"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [
+    "WSTG-v42-CRYP-01"
+  ],
+  "stride": [
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "The finding concerns the digest-pinned local/reference step-ca image; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "An untrusted peer can establish a TLS 1.3 connection to the step-ca listener",
+    "The peer can send multiple post-handshake KeyUpdate messages in one record to the affected Go crypto/tls path"
+  ],
+  "reproduction_environment": "Sanitized SEC-M1 image-scan summary plus local build-metadata inspection, manual comparison with the primary Go advisory, HXV1-M2-013 host-publication containment, HXV1-M2-017 patched-Go rebuild metadata plus CP2 issuance/restart smoke, HXV1-M2-018 pinned scanner rescan, HXV1-M2-019 rebuilt-image renewal runtime regression, and HXV1-M2-020 bounded upstream Go crypto/tls multiple-KeyUpdate regression; no denial-of-service payload was sent to a live CA listener.",
+  "reproduction_commands": [
+    "rg -n 'smallstep/step-ca:0\\.30\\.2' deploy/docker/step-ca.Dockerfile",
+    "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 --memory 128m --cpus 0.5 --entrypoint /usr/local/bin/step-ca sha256:1a7724ffd09790cd1b917174abe335a6b365ab9dc0a86e4ccf194124d0c84640 version",
+    "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 32 --memory 128m --cpus 0.5 --entrypoint /bin/sh sha256:1a7724ffd09790cd1b917174abe335a6b365ab9dc0a86e4ccf194124d0c84640 -c \"command -v strings >/dev/null && strings /usr/local/bin/step-ca | grep -m1 'go1\\.26\\.1'\""
+  ],
+  "observed_result": "The retained scanner summary reports 229 Trivy matches, including 6 critical and 107 high, and 192 Grype matches, including 23 critical and 92 high, for the earlier built step-ca image; these counts are candidates, not confirmed vulnerabilities. Manual inspection identified the earlier step-ca 0.30.2 binary as built with Go 1.26.1. The primary Go advisory identifies Go 1.26.0 through versions before 1.26.2 as affected by a TLS 1.3 multiple-KeyUpdate deadlock and denial of service. HXV1-M2-017 rebuilds the reference `step-ca` and `step` binaries from pinned upstream modules with Go 1.26.2 and proves their Go/module metadata from the built image. HXV1-M2-018 found the first scanner rescan still matched an unused base-image `/usr/local/bin/step-kms-plugin` binary built with Go 1.26.1; the final reference image removes that unused plugin and the pinned rescan reports zero GO-2026-4870/CVE-2026-32283 matches. HXV1-M2-019 adds a fresh Docker renewal regression showing the rebuilt step-ca image can issue local fixture certificates and drive renewed SDS served-serial rotation with invalid-renewed-material NACK retention. HXV1-M2-020 runs the pinned local Go 1.26.2 builder upstream `crypto/tls` `TestMultipleKeyUpdate` regression under bounded Docker settings and verifies the final `step-ca` and `step` binaries are built with Go 1.26.2.",
+  "expected_secure_result": "The digest-pinned step-ca runtime is built with a patched Go release containing the crypto/tls fix and safely releases bounded resources for malformed or abusive TLS peers.",
+  "exploitability": "The binary version and affected Go range match is strong. The reference Compose file no longer host-publishes step-ca, reducing configured exposure to the internal Compose network, but exact resource impact and safe bounded reproduction remain pending.",
+  "blast_radius": "Certificate issuance and renewal availability in the reference private-CA deployment; no confidentiality or key-compromise impact is claimed.",
+  "detection_result": "Current health and issuance checks do not specifically identify repeated TLS 1.3 KeyUpdate deadlocks or retained connection resources. HXV1-M2-013 adds a static containment gate that fails if the reference step-ca listener becomes host-published again. HXV1-M2-017 adds a static and Docker-backed rebuild gate that fails if the reference image is not rebuilt from pinned step-ca/step modules using Go 1.26.2. HXV1-M2-018 adds a pinned Syft/Trivy/Grype image rescan gate that fails if the final image still reports GO-2026-4870 or CVE-2026-32283 or if the rebuilt binary metadata regresses. HXV1-M2-019 adds a project-scoped Docker renewal regression gate that fails if rebuilt-image issuance, renewed SDS served-serial rotation, invalid-renewed-material NACK retention, or temporary credential cleanup regresses. HXV1-M2-020 adds a bounded local Docker KeyUpdate regression gate that fails if the upstream Go multiple-KeyUpdate test fails, if pinned local images are absent, if final binary metadata is not patched, or if temporary cleanup fails.",
+  "recovery_complexity": "Approved controlled rebuild, scanner rematch, rebuilt-image renewal runtime, and bounded multiple-KeyUpdate regression gates now exist for the reference image; independent retest, QA/UAT, and production approval remain required before closure.",
+  "root_cause": "The pinned step-ca image was built with a Go crypto/tls version that predates the upstream security fix.",
+  "affected_paths": [
+    "deploy/docker/step-ca.Dockerfile",
+    "deploy/compose/docker-compose.yml"
+  ],
+  "proposed_fix": "Remove unnecessary host exposure, keep the step-ca runtime base immutable, rebuild the reference `step-ca` and `step` binaries from pinned upstream modules with a patched Go release, remove unused affected runtime-base binaries, and retain static plus Docker-backed metadata, scanner, renewal, and bounded KeyUpdate gates. Obtain independent retest and QA/UAT/production approval before closure.",
+  "tests_required": [
+    "step-ca host-publication containment gate",
+    "step-ca and Go build-version assertion",
+    "Bounded TLS 1.3 multiple-KeyUpdate negative regression",
+    "Certificate issuance and renewal regression"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "179f5a3ff25c87828fae36e5c284a022b3a3b49d",
+    "14b45000c214ba39ce3334ef05ffb3fb3d088645",
+    "029e9ed707b4d06a4e995cbf0726e303eeaf9b65",
+    "ef3f01fcd411bf4104ba9a7201b740ba4eebe534",
+    "caa5d2bfd6493325c6d7c41727e97f230e29bcd4"
+  ],
+  "retest_commands": [
+    "npm run qa:step-ca-advisory",
+    "npm run qa:step-ca-advisory:runtime",
+    "node --test test/step-ca-advisory-gate.test.js test/step-ca-image-rescan.test.js",
+    "npm run qa:step-ca-image:rescan",
+    "HEXSHIELD_CP2_SMOKE_ID=hxv1-m2-017 npm run cp2:compose-smoke",
+    "npm run qa:step-ca-renewal:runtime",
+    "node --test test/cp5-certificate-lifecycle.test.js test/step-ca-renewal-regression.test.js",
+    "npm run qa:step-ca-keyupdate",
+    "node --test test/step-ca-keyupdate-regression.test.js"
+  ],
+  "retest_results": [
+    "PASS: `npm run qa:step-ca-advisory`, `npm run qa:step-ca-advisory:runtime`, `npm run qa:step-ca-image:rescan`, `npm run qa:step-ca-renewal:runtime`, and `npm run qa:step-ca-keyupdate` passed. The final step-ca image `sha256:4845025e5552480e36f51494c07ae41662663940f676b8d3ad00454471ac5bca` reports rebuilt `step-ca` and `step` binaries with Go 1.26.2, zero GO-2026-4870/CVE-2026-32283 scanner rematches, rebuilt-image renewal served-serial rotation plus NACK retention, and upstream Go `crypto/tls` `TestMultipleKeyUpdate` pass under bounded local Docker settings. Independent retest, QA/UAT, and production approval are still pending."
+  ],
+  "regression_results": [
+    "PASS: reference Compose no longer host-publishes hexshield-step-ca; workers continue to use https://hexshield-step-ca:9000 on the internal Compose network.",
+    "PASS: approved local rebuild replaces both `step-ca` and `step` runtime binaries with Go 1.26.2 builds from pinned upstream modules.",
+    "PASS: final reference image removes unused `/usr/local/bin/step-kms-plugin`, which was the remaining Go 1.26.1 scanner advisory match after the first rescan.",
+    "PASS: scanner rescan reports no GO-2026-4870/CVE-2026-32283 rematches in the final image.",
+    "PASS: certificate issuance, idempotent replay, invalid-profile rejection, dashboard state, fixture cleanup, and restart replay passed on the rebuilt image.",
+    "PASS: rebuilt-image renewal regression passed with renewed SDS served-serial rotation and invalid renewed SDS NACK retention.",
+    "PASS: bounded local Docker KeyUpdate gate ran the pinned Go 1.26.2 upstream `crypto/tls` `TestMultipleKeyUpdate` regression with network none and verified final step-ca/step binary metadata.",
+    "PENDING: independent retest, QA/UAT, and production approval are still required before closure."
+  ],
+  "residual_risk": "The finding-specific Go version exposure, scanner rematch, local rebuilt-image renewal path, and bounded multiple-KeyUpdate regression are remediated in developer evidence, but the finding remains open because no independent retest, QA/UAT, or production approval exists yet.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T21:27:20+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T16:59:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 scanner and primary-advisory review opened the supply-chain candidate for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T17:00:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local applicability check was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T19:35:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The configured reference CA used the digest-pinned step-ca 0.30.2 build identified as Go 1.26.1 and exposed the CA listener through a lab host publication, satisfying the local configuration weakness without requiring an unsafe denial-of-service payload."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T19:36:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The immediate safe remediation is to remove the unnecessary host publication and add a regression gate while keeping patched vendor image or approved rebuild qualification as the closure prerequisite."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T19:37:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-013 removes the reference host publication and adds the containment gate; HXV1-M2-017 adds an approved local rebuild path and Docker-backed metadata gate proving `step-ca` and `step` are built from pinned upstream modules with Go 1.26.2, plus CP2 issuance and restart replay on the rebuilt image. HXV1-M2-018 removes the unused affected `step-kms-plugin` binary and adds a pinned scanner rescan gate with zero GO-2026-4870/CVE-2026-32283 rematches. HXV1-M2-019 adds rebuilt-image renewal runtime regression evidence and fixes the SDS renewed-certificate control path for null bodies and PEM-chain serial extraction. HXV1-M2-020 adds bounded local Docker multiple-KeyUpdate regression evidence bound to the pinned Go 1.26.2 builder and final step-ca binary metadata. The finding remains FIXING until independent retest, QA/UAT, and production approval evidence exist."
+    }
+  ]
+}

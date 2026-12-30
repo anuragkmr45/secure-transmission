@@ -1,0 +1,119 @@
+{
+  "kind": "secure-transmission.external-access-commissioning.v1",
+  "site": "CHANGE_ME_SITE_ID",
+  "apiLoadBalancer": {
+    "mode": "redundant-tcp-vip",
+    "fqdn": "CHANGE_ME_API_LB_FQDN",
+    "port": 6443,
+    "healthCheck": {
+      "requiresAllControlPlanesRegistered": true,
+      "minimumHealthyControlPlanes": 2,
+      "removesUnhealthyControlPlane": true
+    },
+    "controlPlaneBackends": [
+      {"node": "cp-1", "zone": "zone-a", "address": "CHANGE_ME_CP1_IP", "port": 6443},
+      {"node": "cp-2", "zone": "zone-b", "address": "CHANGE_ME_CP2_IP", "port": 6443},
+      {"node": "cp-3", "zone": "zone-c", "address": "CHANGE_ME_CP3_IP", "port": 6443}
+    ]
+  },
+  "portalBrokerLoadBalancer": {
+    "mode": "l4-tcp-tls-passthrough",
+    "preserveSni": true,
+    "tlsTermination": false,
+    "reencryptTls": false,
+    "brokerClientCertificateValidationAt": "nginx",
+    "requiresTwoReadyWebEndpointsBeforePublish": true,
+    "rejectsWrongSni": true,
+    "rejectsUnapprovedSourceCidrs": true,
+    "allowedSourceCidrs": ["CHANGE_ME_ADMIN_CIDR"],
+    "webBackends": [
+      {"nodeSelector": "secure-transmission.io/control-workload=true", "portSource": "controlIngress.nodePort"},
+      {"nodeSelector": "secure-transmission.io/control-workload=true", "portSource": "tunnelBroker.ingress.nodePort"}
+    ]
+  },
+  "gatewayAdvertisement": {
+    "mode": "per-gateway-endpoints",
+    "sharedUdpVipAllowed": false,
+    "minimumGatewayEndpoints": 4,
+    "requiresGatewayIdBoundAssertions": true,
+    "requiresReadyLocalEndpoint": true,
+    "publishNotReadyAddresses": false,
+    "healthSignals": {
+      "gatewayAgentHealthy": true,
+      "ikev2ListenerHealthy": true,
+      "natTraversalListenerHealthy": true,
+      "xfrmHealthy": true,
+      "localFirewallHealthy": true,
+      "firewallLeaseFresh": true,
+      "protectedInterfaceHealthy": true
+    },
+    "endpoints": [
+      {"gatewayId": "gateway-a", "zone": "zone-a", "address": "CHANGE_ME_GW_A_IP", "port": 500, "natTraversalPort": 4500, "protocol": "ikev2"},
+      {"gatewayId": "gateway-b", "zone": "zone-b", "address": "CHANGE_ME_GW_B_IP", "port": 500, "natTraversalPort": 4500, "protocol": "ikev2"},
+      {"gatewayId": "gateway-c", "zone": "zone-c", "address": "CHANGE_ME_GW_C_IP", "port": 500, "natTraversalPort": 4500, "protocol": "ikev2"},
+      {"gatewayId": "gateway-d", "zone": "zone-a", "address": "CHANGE_ME_GW_D_IP", "port": 500, "natTraversalPort": 4500, "protocol": "ikev2"}
+    ]
+  },
+  "protectedApplicationNoBypass": {
+    "applicationVipRouting": "behind-gateway-firewall-only",
+    "backendAllowedSource": "protected-gateway-firewall-path-only",
+    "directRoutesDeniedFrom": [
+      "lan-client-network",
+      "admin-network",
+      "kubernetes-pod-network",
+      "kubernetes-node-network",
+      "non-tunnel-client-network",
+      "backup-monitoring-network",
+      "identity-dns-network"
+    ],
+    "directAccessTestMatrix": [
+      {"sourceClass": "lan-client-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "lan-client-network", "destination": "protected-application-backend", "expected": "deny"},
+      {"sourceClass": "admin-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "admin-network", "destination": "protected-application-backend", "expected": "deny"},
+      {"sourceClass": "kubernetes-pod-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "kubernetes-pod-network", "destination": "protected-application-backend", "expected": "deny"},
+      {"sourceClass": "kubernetes-node-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "kubernetes-node-network", "destination": "protected-application-backend", "expected": "deny"},
+      {"sourceClass": "non-tunnel-client-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "non-tunnel-client-network", "destination": "protected-application-backend", "expected": "deny"},
+      {"sourceClass": "backup-monitoring-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "backup-monitoring-network", "destination": "protected-application-backend", "expected": "deny"},
+      {"sourceClass": "identity-dns-network", "destination": "protected-application-vip", "expected": "deny"},
+      {"sourceClass": "identity-dns-network", "destination": "protected-application-backend", "expected": "deny"}
+    ],
+    "requiresBackendFirewallDefaultDrop": true,
+    "requiresBackendHostFirewallDefaultDrop": true,
+    "requiresBackendDefaultGatewayViaProtectedFirewall": true,
+    "requiresNoDirectStaticRoutesToBackends": true,
+    "requiresLoadBalancerSourceIpPreservation": true,
+    "requiresPhysicalOrUpstreamAclEvidence": true,
+    "requiresNegativeConnectionTests": true,
+    "requiresPacketCaptureForDeniedAttempts": true,
+    "requiresFirewallLogCorrelationForDeniedAttempts": true
+  },
+  "evidenceRequiredBeforeProduction": {
+    "apiLoadBalancerFailover": true,
+    "portalBrokerSniAndSourceRejection": true,
+    "gatewayEndpointWithdrawalOnUnhealthyLocalFirewall": true,
+    "gatewayEndpointWithdrawalOnUnhealthyTunnel": true,
+    "protectedVipDirectAccessDenied": true,
+    "backendDirectAccessDenied": true,
+    "sourceIpPreservationVerified": true,
+    "backendRouteTableNoBypassVerified": true,
+    "backendHostFirewallDefaultDropVerified": true,
+    "nPlusOneGatewayCapacity": true
+  },
+  "retainedNoBypassEvidenceArtifacts": [
+    "source-destination-direct-denial-matrix.csv",
+    "protected-vip-denial-packet-captures.tar.zst",
+    "backend-denial-packet-captures.tar.zst",
+    "router-switch-acl-export.txt",
+    "backend-route-table-export.txt",
+    "backend-host-firewall-default-drop-report.json",
+    "load-balancer-source-ip-preservation-report.json",
+    "gateway-firewall-allow-path-positive-test.json",
+    "denied-attempt-firewall-log-correlation.json",
+    "signed-physical-no-bypass-acceptance-report.pdf"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "eventId": "9d5b4cc2-0ca7-4b88-8951-9aab82ef4021",
+  "source": "hexshield",
+  "type": "key.lifecycle",
+  "schemaVersion": 1,
+  "aggregateId": "bad-key-material-example",
+  "aggregateVersion": 1,
+  "generation": 1,
+  "correlationId": "NEGATIVE-FIXTURE-DO-NOT-ACCEPT",
+  "changeId": null,
+  "eventAt": "2026-07-27T00:00:00.000Z",
+  "validFrom": "2026-07-27T00:00:00.000Z",
+  "validUntil": null,
+  "payloadDigestSha256": "cf1319fcf79da3e946660bc5a48b29958a038258cfc9a170730ed402de9222cd",
+  "signature": {
+    "algorithm": "external",
+    "keyId": "hexshield-signing-v1",
+    "digestSha256": "cf1319fcf79da3e946660bc5a48b29958a038258cfc9a170730ed402de9222cd"
+  },
+  "data": {
+    "keyLifecycle": {
+      "rawKeySeed": "MUST_BE_REJECTED"
+    }
+  }
+}

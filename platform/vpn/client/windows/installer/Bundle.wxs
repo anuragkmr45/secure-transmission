@@ -1,0 +1,28 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle
+    Name="Secure Transmission VPN Client Setup"
+    Manufacturer="Secure Transmission"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="59AFC526-D833-4BB9-A6BC-C78456B4197A"
+    Compressed="yes">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication
+        Theme="hyperlinkLicense"
+        SuppressOptionsUI="yes"
+        LicenseUrl="" />
+    </BootstrapperApplication>
+
+    <Variable Name="SecureTransmissionRequiresSignedPackages" Type="numeric" Value="1" bal:Overridable="no" />
+
+    <Chain>
+      <MsiPackage
+        Id="SecureTransmissionClientMsi"
+        SourceFile="$(var.MsiPackagePath)"
+        ForcePerMachine="yes"
+        Vital="yes"
+        Permanent="no" />
+    </Chain>
+  </Bundle>
+</Wix>

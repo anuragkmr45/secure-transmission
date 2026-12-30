@@ -1,0 +1,42 @@
+{
+  "data": {
+    "status": "warning",
+    "passwordPolicy": {
+      "mode": "enforce",
+      "minimumLength": 14
+    },
+    "sessions": {
+      "active": 3,
+      "revocable": true
+    },
+    "apiTokens": {
+      "expiringSoon": 0,
+      "inactive": 0
+    },
+    "breakGlass": {
+      "enabled": false,
+      "active": false
+    },
+    "backupEncryption": {
+      "mode": "file-key",
+      "status": "enabled"
+    },
+    "identity": {
+      "provider": "local",
+      "ldapEnabled": false,
+      "oidcEnabled": false
+    },
+    "mfa": {
+      "enabled": false,
+      "requiredForAdmins": false
+    },
+    "warnings": [
+      "MFA integration is policy-only in this backend RC."
+    ]
+  },
+  "meta": {
+    "requestId": "fixture-security-compliance-summary",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

@@ -1,0 +1,35 @@
+namespace: hexshield-system
+
+hexdns:
+  managerApiUrl: https://hexdns-manager.ops.prod.infra.local
+  managerApiBasePath: /api/v1/integrations/acme-dns01
+  zone: prod.infra.local
+  ttlSeconds: 60
+  propagationTimeoutSeconds: 120
+  tokenSecretName: hexdns-dns01-token
+  tokenSecretKey: token
+  managerNamespace: hexdns-system
+  managerAppLabel: hexdns-manager
+
+certManager:
+  namespace: cert-manager
+  issuerName: hexshield-step-ca
+  acmeDirectoryUrl: https://ca.security.prod.infra.local/acme/internal/directory
+  accountKeySecretName: hexshield-step-ca-account-key
+  certificateName: signage-api
+  certificateSecretName: signage-api-tls
+  dnsName: signage-api.prod.infra.local
+
+trustManager:
+  bundleName: hexshield-root-ca
+  sourceSecretName: hexshield-root-ca
+  targetConfigMapName: hexshield-root-ca
+
+webhook:
+  image: registry.local/hexshield/hexdns-dns01-webhook:design-s13
+  replicas: 2
+  groupName: acme.hexshield.local
+  solverName: hexdns
+
+networkPolicy:
+  enabled: true

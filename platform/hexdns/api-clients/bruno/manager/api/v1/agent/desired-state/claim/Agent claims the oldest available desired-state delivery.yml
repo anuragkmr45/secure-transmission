@@ -1,0 +1,119 @@
+info:
+  name: Agent claims the oldest available desired-state delivery
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/agent/desired-state/claim"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/desired-state/claim"
+      method: POST
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 204 Response
+    description: No desired-state delivery is currently available
+    request:
+      url: "{{baseUrl}}/api/v1/agent/desired-state/claim"
+      method: POST
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 401 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/desired-state/claim"
+      method: POST
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 503 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/agent/desired-state/claim"
+      method: POST
+    response:
+      status: 503
+      statusText: Service Unavailable
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Uses node authentication. Returns an opaque short-lived claim token, Manager `serverTime`, absolute `claimExpiresAt`, and the signed desired-state envelope. The Agent derives a conservative monotonic deadline from the Manager-authored window instead of comparing clocks. The token and lease metadata are transport-only and are not part of the signed desired-state JSON; the Manager stores only the token SHA-256 hash. An active older lease blocks newer generations. Expired claims enter deterministic exponential backoff, and a delivery is dead-lettered after the bounded attempt limit. Returns `204` when no work is currently available. Manager compares wall movement with process-local monotonic elapsed time and returns audited no-store `503` without delivery mutation after a clock jump exceeds the bounded tolerance; the unsafe state is latched until restart.

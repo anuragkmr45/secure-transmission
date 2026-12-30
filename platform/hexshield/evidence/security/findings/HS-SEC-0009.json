@@ -1,0 +1,91 @@
+{
+  "finding_id": "HS-SEC-0009",
+  "title": "Release SBOM/provenance and image coverage are non-standard and incomplete",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "Operators cannot reliably inventory transitive/library/container contents or verify standard provenance, and a mutable Helm image can evade the current gate.",
+  "affected_assets": [
+    "SBOM",
+    "provenance",
+    "container deployment inputs"
+  ],
+  "affected_components": [
+    "offline packager",
+    "release attestation",
+    "Helm chart",
+    "supply-chain QA"
+  ],
+  "trust_boundary": "Source/build inputs -> release consumer",
+  "cwe": [
+    "CWE-1104",
+    "CWE-494"
+  ],
+  "capec": [
+    "CAPEC-438"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.1.2"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Operator relies on current custom evidence for release qualification"
+  ],
+  "reproduction_environment": "Local source and generated-package inspection.",
+  "reproduction_commands": [
+    "npm run qa:supply-chain",
+    "node --test test/packaging.test.js test/cp6-release-integrity.test.js"
+  ],
+  "observed_result": "The generated 'minimal SBOM' is not CycloneDX/SPDX, provenance is a custom boolean/envelope, and the Compose-only image gate omits a mutable Helm webhook image.",
+  "expected_secure_result": "A chosen standard SBOM covers resolved transitive and image contents, standard provenance is verifiable offline, and every deployment image is immutable and scanned.",
+  "exploitability": "Supply-chain compromise or vulnerable transitive/image content must be introduced upstream.",
+  "blast_radius": "Affected release/install population.",
+  "detection_result": "Current gate cannot enumerate all affected components.",
+  "recovery_complexity": "Pending minimized reproduction and SEC-M2 classification.",
+  "root_cause": "Custom evidence formats and incomplete deployment-source discovery.",
+  "affected_paths": [
+    "internal/packaging/offline.js",
+    "internal/packaging/release-integrity.js",
+    "scripts/qa/supply-chain.mjs",
+    "deploy/helm/hexshield/values.yaml"
+  ],
+  "proposed_fix": "Generate/validate a canonical CycloneDX or SPDX document, standard provenance, and scan/pin all Compose and Helm images.",
+  "tests_required": [
+    "SBOM schema/coverage validation",
+    "Helm mutable-image rejection",
+    "Offline provenance verification"
+  ],
+  "status": "REPRODUCING",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Pending SEC-M2 confirmation and SEC-M3 remediation.",
+  "external_blockers": [],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    }
+  ]
+}

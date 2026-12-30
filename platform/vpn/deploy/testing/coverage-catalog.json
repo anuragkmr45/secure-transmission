@@ -1,0 +1,501 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "secure-transmission-os-scope-2026-10-24",
+  "rows": [
+    {
+      "coverageId": "windows-approved-x64",
+      "platform": "windows",
+      "osFamily": "windows",
+      "releaseFamily": "APPROVED_WINDOWS_RELEASE",
+      "architecture": "x64",
+      "profile": "interactive-desktop-tpm",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "macos-27-arm64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "27",
+      "architecture": "arm64",
+      "profile": "managed-native-desktop",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "macos-26-arm64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "26",
+      "architecture": "arm64",
+      "profile": "managed-native-desktop",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "macos-26-x64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "26",
+      "architecture": "x64",
+      "profile": "managed-native-desktop",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "macos-15-arm64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "15",
+      "architecture": "arm64",
+      "profile": "managed-native-desktop",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "macos-15-x64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "15",
+      "architecture": "x64",
+      "profile": "managed-native-desktop",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "macos-14-arm64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "14",
+      "architecture": "arm64",
+      "profile": "managed-native-desktop",
+      "tier": "extended"
+    },
+    {
+      "coverageId": "macos-14-x64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "releaseFamily": "14",
+      "architecture": "x64",
+      "profile": "managed-native-desktop",
+      "tier": "extended"
+    },
+    {
+      "coverageId": "ubuntu-26.04-x64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "26.04",
+      "architecture": "x64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-26.04-x64-server",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "26.04",
+      "architecture": "x64",
+      "profile": "server-networkd-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-26.04-arm64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "26.04",
+      "architecture": "arm64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-26.04-arm64-server",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "26.04",
+      "architecture": "arm64",
+      "profile": "server-networkd-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-24.04-x64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "24.04",
+      "architecture": "x64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-24.04-x64-server",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "24.04",
+      "architecture": "x64",
+      "profile": "server-networkd-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-24.04-arm64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "24.04",
+      "architecture": "arm64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-24.04-arm64-server",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "24.04",
+      "architecture": "arm64",
+      "profile": "server-networkd-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-22.04-x64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "22.04",
+      "architecture": "x64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-22.04-x64-server",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "22.04",
+      "architecture": "x64",
+      "profile": "server-networkd-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-22.04-arm64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "22.04",
+      "architecture": "arm64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "ubuntu-22.04-arm64-server",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "releaseFamily": "22.04",
+      "architecture": "arm64",
+      "profile": "server-networkd-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-13-x64-desktop",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "13",
+      "architecture": "x64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-13-x64-server",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "13",
+      "architecture": "x64",
+      "profile": "minimal-server-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-13-arm64-desktop",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "13",
+      "architecture": "arm64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-13-arm64-server",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "13",
+      "architecture": "arm64",
+      "profile": "minimal-server-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-12-x64-desktop",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "12",
+      "architecture": "x64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-12-x64-server",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "12",
+      "architecture": "x64",
+      "profile": "minimal-server-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-12-arm64-desktop",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "12",
+      "architecture": "arm64",
+      "profile": "desktop-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "debian-12-arm64-server",
+      "platform": "linux",
+      "osFamily": "debian",
+      "releaseFamily": "12",
+      "architecture": "arm64",
+      "profile": "minimal-server-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "mint-22.x-x64-cinnamon",
+      "platform": "linux",
+      "osFamily": "linuxmint",
+      "releaseFamily": "22.x",
+      "architecture": "x64",
+      "profile": "cinnamon-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "mint-21.3-x64-cinnamon",
+      "platform": "linux",
+      "osFamily": "linuxmint",
+      "releaseFamily": "21.3",
+      "architecture": "x64",
+      "profile": "cinnamon-networkmanager-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-44-x64-workstation",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "44",
+      "architecture": "x64",
+      "profile": "workstation-gnome-selinux-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-44-x64-server",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "44",
+      "architecture": "x64",
+      "profile": "server-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-44-arm64-workstation",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "44",
+      "architecture": "arm64",
+      "profile": "workstation-gnome-selinux-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-44-arm64-server",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "44",
+      "architecture": "arm64",
+      "profile": "server-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-43-x64-workstation",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "43",
+      "architecture": "x64",
+      "profile": "workstation-gnome-selinux-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-43-x64-server",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "43",
+      "architecture": "x64",
+      "profile": "server-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-43-arm64-workstation",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "43",
+      "architecture": "arm64",
+      "profile": "workstation-gnome-selinux-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "fedora-43-arm64-server",
+      "platform": "linux",
+      "osFamily": "fedora",
+      "releaseFamily": "43",
+      "architecture": "arm64",
+      "profile": "server-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rhel-10-x64",
+      "platform": "linux",
+      "osFamily": "rhel",
+      "releaseFamily": "10",
+      "architecture": "x64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rhel-10-arm64",
+      "platform": "linux",
+      "osFamily": "rhel",
+      "releaseFamily": "10",
+      "architecture": "arm64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rhel-9-x64",
+      "platform": "linux",
+      "osFamily": "rhel",
+      "releaseFamily": "9",
+      "architecture": "x64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rhel-9-arm64",
+      "platform": "linux",
+      "osFamily": "rhel",
+      "releaseFamily": "9",
+      "architecture": "arm64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rocky-10-x64",
+      "platform": "linux",
+      "osFamily": "rocky",
+      "releaseFamily": "10",
+      "architecture": "x64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rocky-10-arm64",
+      "platform": "linux",
+      "osFamily": "rocky",
+      "releaseFamily": "10",
+      "architecture": "arm64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rocky-9-x64",
+      "platform": "linux",
+      "osFamily": "rocky",
+      "releaseFamily": "9",
+      "architecture": "x64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "rocky-9-arm64",
+      "platform": "linux",
+      "osFamily": "rocky",
+      "releaseFamily": "9",
+      "architecture": "arm64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "almalinux-10-x64",
+      "platform": "linux",
+      "osFamily": "almalinux",
+      "releaseFamily": "10",
+      "architecture": "x64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "almalinux-10-arm64",
+      "platform": "linux",
+      "osFamily": "almalinux",
+      "releaseFamily": "10",
+      "architecture": "arm64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "almalinux-9-x64",
+      "platform": "linux",
+      "osFamily": "almalinux",
+      "releaseFamily": "9",
+      "architecture": "x64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "almalinux-9-arm64",
+      "platform": "linux",
+      "osFamily": "almalinux",
+      "releaseFamily": "9",
+      "architecture": "arm64",
+      "profile": "networkmanager-selinux-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "opensuse-leap-16.0-x64",
+      "platform": "linux",
+      "osFamily": "opensuse-leap",
+      "releaseFamily": "16.0",
+      "architecture": "x64",
+      "profile": "commissioned-resolver-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "opensuse-leap-16.0-arm64",
+      "platform": "linux",
+      "osFamily": "opensuse-leap",
+      "releaseFamily": "16.0",
+      "architecture": "arm64",
+      "profile": "commissioned-resolver-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "opensuse-tumbleweed-dated-snapshot-x64",
+      "platform": "linux",
+      "osFamily": "opensuse-tumbleweed",
+      "releaseFamily": "DATED_SNAPSHOT",
+      "architecture": "x64",
+      "profile": "commissioned-resolver-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "opensuse-tumbleweed-dated-snapshot-arm64",
+      "platform": "linux",
+      "osFamily": "opensuse-tumbleweed",
+      "releaseFamily": "DATED_SNAPSHOT",
+      "architecture": "arm64",
+      "profile": "commissioned-resolver-local-browser",
+      "tier": "mainstream"
+    },
+    {
+      "coverageId": "arch-dated-snapshot-x64",
+      "platform": "linux",
+      "osFamily": "arch",
+      "releaseFamily": "DATED_SNAPSHOT",
+      "architecture": "x64",
+      "profile": "systemd-resolved-local-browser",
+      "tier": "extended"
+    }
+  ]
+}

@@ -1,0 +1,414 @@
+{
+  "kind": "secure-transmission.lan-mvp-live-input.v1",
+  "application_id": "55555555-5555-4555-8555-555555555555",
+  "threshold_ms": 5000,
+  "data_plane": {
+    "ike_exact_tuple_enforcement": "unwired",
+    "tuple": {
+      "source_ip": "10.82.0.10",
+      "destination_ip": "10.80.0.10",
+      "protocol": "tcp",
+      "destination_port": 9443
+    }
+  },
+  "baseline": {
+    "user_a_device_a_catalog": {
+      "request": {
+        "url": "https://192.168.0.8:9444/api/v1/client/applications",
+        "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+        "pfx_file": "../deploy/runtime/tunnel/clients/device-a/device-client.pfx",
+        "pfx_password_file": "../deploy/runtime/tunnel/clients/device-a/demo-bundle-password.txt",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-a.cookie"
+      },
+      "expect": {
+        "status_in": [200],
+        "catalog_exact_application_ids": ["55555555-5555-4555-8555-555555555555"]
+      }
+    },
+    "user_a_device_a_open": {
+      "request": {
+        "url": "https://192.168.0.8:9443/",
+        "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem",
+        "pfx_file": "../deploy/runtime/tunnel/clients/device-a/device-client.pfx",
+        "pfx_password_file": "../deploy/runtime/tunnel/clients/device-a/demo-bundle-password.txt",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-a.gateway-cookie"
+      },
+      "expect": { "status_in": [200] }
+    },
+    "user_b_device_a_catalog": {
+      "request": {
+        "url": "https://192.168.0.8:9444/api/v1/client/applications",
+        "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+        "pfx_file": "../deploy/runtime/tunnel/clients/device-a/device-client.pfx",
+        "pfx_password_file": "../deploy/runtime/tunnel/clients/device-a/demo-bundle-password.txt",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-b-device-a.cookie"
+      },
+      "expect": {
+        "status_in": [200],
+        "catalog_excludes_application_ids": ["55555555-5555-4555-8555-555555555555"]
+      }
+    },
+    "user_b_device_a_open": {
+      "request": {
+        "url": "https://192.168.0.8:9443/",
+        "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem",
+        "pfx_file": "../deploy/runtime/tunnel/clients/device-a/device-client.pfx",
+        "pfx_password_file": "../deploy/runtime/tunnel/clients/device-a/demo-bundle-password.txt",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-b-device-a.gateway-cookie"
+      },
+      "expect": { "status_in": [403] }
+    },
+    "user_a_device_b_catalog": {
+      "request": {
+        "url": "https://192.168.0.8:9444/api/v1/client/applications",
+        "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+        "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+        "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.cookie"
+      },
+      "expect": {
+        "status_in": [200],
+        "catalog_excludes_application_ids": ["55555555-5555-4555-8555-555555555555"]
+      }
+    },
+    "user_a_device_b_open": {
+      "request": {
+        "url": "https://192.168.0.8:9443/",
+        "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem",
+        "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+        "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.gateway-cookie"
+      },
+      "expect": { "status_in": [403] }
+    },
+    "direct_lan": {
+      "request": {
+        "url": "https://192.168.0.8:8444/",
+        "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem"
+      },
+      "expect": { "network_error_codes": ["ECONNREFUSED", "ETIMEDOUT", "EHOSTUNREACH"] }
+    },
+    "direct_backend": {
+      "request": {
+        "url": "https://10.81.0.10:8444/",
+        "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem"
+      },
+      "expect": { "network_error_codes": ["ECONNREFUSED", "ETIMEDOUT", "EHOSTUNREACH"] }
+    }
+  },
+  "device_b_assignment_cycle": {
+    "before": [
+      {
+        "label": "catalog-denied",
+        "request": {
+          "url": "https://192.168.0.8:9444/api/v1/client/applications",
+          "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.cookie"
+        },
+        "expect": {
+          "status_in": [200],
+          "catalog_excludes_application_ids": ["55555555-5555-4555-8555-555555555555"]
+        }
+      },
+      {
+        "label": "application-denied",
+        "request": {
+          "url": "https://192.168.0.8:9443/",
+          "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.gateway-cookie"
+        },
+        "expect": { "status_in": [403] }
+      }
+    ],
+    "grant": {
+      "request": {
+        "url": "https://control-plane.acceptance.invalid/device-b-assignment",
+        "method": "POST",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.cookie",
+        "csrf_token_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.csrf",
+        "body": { "action": "grant" }
+      },
+      "expect": { "status_in": [200, 204] }
+    },
+    "after_grant": [
+      {
+        "label": "catalog-allowed",
+        "request": {
+          "url": "https://192.168.0.8:9444/api/v1/client/applications",
+          "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.cookie"
+        },
+        "expect": {
+          "status_in": [200],
+          "catalog_includes_application_ids": ["55555555-5555-4555-8555-555555555555"]
+        }
+      },
+      {
+        "label": "application-allowed",
+        "request": {
+          "url": "https://192.168.0.8:9443/",
+          "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.gateway-cookie"
+        },
+        "expect": { "status_in": [200] }
+      },
+      {
+        "label": "device-b-tuple-present",
+        "request": {
+          "url": "https://gateway-observer.acceptance.invalid/tuples",
+          "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+        },
+        "expect": {
+          "status_in": [200],
+          "tuple_state": "present",
+          "exact_tuple": {
+            "source_ip": "10.82.0.11",
+            "destination_ip": "10.80.0.10",
+            "protocol": "tcp",
+            "destination_port": 9443
+          }
+        }
+      }
+    ],
+    "remove": {
+      "request": {
+        "url": "https://control-plane.acceptance.invalid/device-b-assignment",
+        "method": "POST",
+        "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.cookie",
+        "csrf_token_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.csrf",
+        "body": { "action": "remove" }
+      },
+      "expect": { "status_in": [200, 204] }
+    },
+    "after_remove": [
+      {
+        "label": "catalog-denied",
+        "request": {
+          "url": "https://192.168.0.8:9444/api/v1/client/applications",
+          "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.cookie"
+        },
+        "expect": {
+          "status_in": [200],
+          "catalog_excludes_application_ids": ["55555555-5555-4555-8555-555555555555"]
+        }
+      },
+      {
+        "label": "application-denied",
+        "request": {
+          "url": "https://192.168.0.8:9443/",
+          "ca_file": "../deploy/runtime/tunnel/tunnel-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/device-b/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/device-b/demo-bundle-password.txt",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/user-a-device-b.gateway-cookie"
+        },
+        "expect": { "status_in": [403] }
+      },
+      {
+        "label": "device-b-tuple-absent",
+        "request": {
+          "url": "https://gateway-observer.acceptance.invalid/tuples",
+          "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+        },
+        "expect": {
+          "status_in": [200],
+          "tuple_state": "absent",
+          "exact_tuple": {
+            "source_ip": "10.82.0.11",
+            "destination_ip": "10.80.0.10",
+            "protocol": "tcp",
+            "destination_port": 9443
+          }
+        }
+      }
+    ]
+  },
+  "revocation_scenarios": [
+    {
+      "name": "user_disable",
+      "before": [
+        {
+          "label": "application-allowed",
+          "request": { "url": "https://user-disable.acceptance.invalid/application" },
+          "expect": { "status_in": [200] }
+        },
+        {
+          "label": "tuple-present",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "present" }
+        }
+      ],
+      "trigger": {
+        "request": {
+          "url": "https://control-plane.acceptance.invalid/user-disable",
+          "method": "POST",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.cookie",
+          "csrf_token_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.csrf"
+        },
+        "expect": { "status_in": [200, 204] }
+      },
+      "after": [
+        {
+          "label": "application-denied",
+          "request": { "url": "https://user-disable.acceptance.invalid/application" },
+          "expect": { "status_in": [401, 403] }
+        },
+        {
+          "label": "tuple-absent",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "absent" }
+        }
+      ]
+    },
+    {
+      "name": "device_quarantine",
+      "before": [
+        {
+          "label": "application-allowed",
+          "request": { "url": "https://device-quarantine.acceptance.invalid/application" },
+          "expect": { "status_in": [200] }
+        },
+        {
+          "label": "tuple-present",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "present" }
+        }
+      ],
+      "trigger": {
+        "request": {
+          "url": "https://control-plane.acceptance.invalid/device-quarantine",
+          "method": "POST",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.cookie",
+          "csrf_token_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.csrf"
+        },
+        "expect": { "status_in": [200, 204] }
+      },
+      "after": [
+        {
+          "label": "application-denied",
+          "request": { "url": "https://device-quarantine.acceptance.invalid/application" },
+          "expect": { "status_in": [401, 403, 422] }
+        },
+        {
+          "label": "tuple-absent",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "absent" }
+        }
+      ]
+    },
+    {
+      "name": "certificate_revocation",
+      "before": [
+        {
+          "label": "application-allowed",
+          "request": { "url": "https://certificate-revocation.acceptance.invalid/application" },
+          "expect": { "status_in": [200] }
+        },
+        {
+          "label": "tuple-present",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "present" }
+        }
+      ],
+      "trigger": {
+        "request": {
+          "url": "https://control-plane.acceptance.invalid/certificate-revocation",
+          "method": "POST",
+          "cookie_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.cookie",
+          "csrf_token_file": "../deploy/runtime/tunnel/acceptance-secrets/admin.csrf"
+        },
+        "expect": { "status_in": [200, 204] }
+      },
+      "after": [
+        {
+          "label": "application-denied",
+          "request": { "url": "https://certificate-revocation.acceptance.invalid/application" },
+          "expect": { "status_in": [401, 403] }
+        },
+        {
+          "label": "tuple-absent",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "absent" }
+        }
+      ]
+    },
+    {
+      "name": "signout",
+      "before": [
+        {
+          "label": "application-allowed",
+          "request": { "url": "https://signout.acceptance.invalid/application" },
+          "expect": { "status_in": [200] }
+        },
+        {
+          "label": "tuple-present",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "present" }
+        }
+      ],
+      "trigger": {
+        "request": {
+          "url": "https://192.168.0.8:9444/api/v1/client/session/signout",
+          "method": "POST",
+          "ca_file": "../deploy/runtime/tls/demo-ca.pem",
+          "pfx_file": "../deploy/runtime/tunnel/clients/signout/device-client.pfx",
+          "pfx_password_file": "../deploy/runtime/tunnel/clients/signout/demo-bundle-password.txt",
+          "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/signout.access-token"
+        },
+        "expect": {
+          "status_in": [200],
+          "json_equals": {
+            "/signed_out": true,
+            "/portal_uri": "/access/?prompt=login"
+          }
+        }
+      },
+      "after": [
+        {
+          "label": "application-denied",
+          "request": { "url": "https://signout.acceptance.invalid/application" },
+          "expect": { "status_in": [401, 403] }
+        },
+        {
+          "label": "tuple-absent",
+          "request": {
+            "url": "https://gateway-observer.acceptance.invalid/tuples",
+            "bearer_token_file": "../deploy/runtime/tunnel/acceptance-secrets/tuple-observer.token"
+          },
+          "expect": { "status_in": [200], "tuple_state": "absent" }
+        }
+      ]
+    }
+  ]
+}

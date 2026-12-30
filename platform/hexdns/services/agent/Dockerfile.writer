@@ -1,0 +1,46 @@
+FROM golang:1.22-alpine AS build
+
+ARG VERSION
+WORKDIR /src
+COPY services/agent/go.mod ./services/agent/
+RUN cd services/agent && go mod download
+
+COPY services/agent/ ./services/agent/
+COPY VERSION ./VERSION
+RUN printf '%s\n' "$VERSION" > /tmp/expected-version \
+    && cmp -s /tmp/expected-version ./VERSION \
+    && test "$(wc -l < ./VERSION | tr -d '[:space:]')" = 1 \
+    && grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$' ./VERSION \
+    && cd services/agent \
+    && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-X main.buildVersion=$VERSION" -o /out/hexdns-zone-writer ./cmd/hexdns-zone-writer
+
+FROM alpine:3.20
+
+ARG VERSION
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S -g 10001 hexdns \
+    && adduser -S -D -H -u 10001 -G hexdns hexdns \
+    && mkdir -p /run/hexdns-zone-writer \
+    && mkdir -p /var/lib/hexdns-zone-writer \
+    && chown 10001:10001 /run/hexdns-zone-writer /var/lib/hexdns-zone-writer \
+    && chmod 0700 /run/hexdns-zone-writer /var/lib/hexdns-zone-writer
+
+COPY --from=build /out/hexdns-zone-writer /usr/local/bin/hexdns-zone-writer
+COPY VERSION /app/VERSION
+
+RUN printf '%s\n' "$VERSION" > /tmp/expected-version \
+    && cmp -s /tmp/expected-version /app/VERSION \
+    && test "$(wc -l < /app/VERSION | tr -d '[:space:]')" = 1 \
+    && grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$' /app/VERSION
+
+ENV HEXDNS_ZONE_WRITER_SOCKET_PATH=/run/hexdns-zone-writer/writer.sock
+ENV HEXDNS_ZONE_WRITER_FENCE_STATE_PATH=/var/lib/hexdns-zone-writer/fence-state.json
+ENV HEXDNS_ZONE_WRITER_ALLOW_HTTP=false
+ENV HEXDNS_ZONE_WRITER_TIMEOUT=5s
+LABEL org.opencontainers.image.version=$VERSION
+
+USER 10001:10001
+WORKDIR /run/hexdns-zone-writer
+VOLUME ["/run/hexdns-zone-writer", "/var/lib/hexdns-zone-writer"]
+HEALTHCHECK --interval=10s --timeout=5s --retries=5 CMD ["hexdns-zone-writer", "healthcheck"]
+ENTRYPOINT ["hexdns-zone-writer"]

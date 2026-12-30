@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M4-006",
+  "slice_id": "HXV1-M4",
+  "feature": "Production topology qualification preflight",
+  "status": "BLOCKED",
+  "verification_level": "BLOCKED",
+  "qa_status": "QA_PENDING",
+  "classification": "BLOCKED_EXTERNAL",
+  "verified_at": "2026-08-05T18:29:01.470Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "21154f949dfe66b072b7b32a6c15a5bdf3169796",
+  "summary": "HXV1-M4-006 adds and executes an M4 production-topology/database-pool qualification preflight. The command is implemented and developer-tested, but the retained clean-source execution is blocked because no approved sanitized production-like topology evidence, exact release candidate, database-pool saturation evidence, failure/recovery measurements, or Product/SRE approval exists.",
+  "implemented": [
+    "Public M4 production topology preflight command `npm run qa:m4:production-topology`",
+    "Retained clean-source blocked production topology evidence at `evidence/execution/HXV1-M4-006-production-topology-qualification.json`",
+    "Approved topology descriptor validation",
+    "Exact release-candidate commit gate",
+    "Database-pool saturation evidence validation",
+    "Required API, dashboard, worker, xDS/SDS, OPA, Envoy, certificate lifecycle, protected-path, and soak measurement validation",
+    "Required restart, outage, HA, backup/restore, anti-replay, and forward-recovery failure-case validation",
+    "Product/SRE approval validation",
+    "Focused tests and secret-scan coverage for the production topology preflight"
+  ],
+  "blocked_result": {
+    "artifact": "evidence/execution/HXV1-M4-006-production-topology-qualification.json",
+    "classification": "M4_PRODUCTION_TOPOLOGY_QUALIFICATION_BLOCKED_INPUT_MISSING",
+    "status": "BLOCKED_EXTERNAL",
+    "result_digest": "b142003846281f7efcaf6cdad1034a6b9eb475cf38927e1c3fb2dac17d91ce21",
+    "contains_production_topology_evidence": false,
+    "contains_database_pool_saturation_evidence": false,
+    "product_sre_approved": false
+  },
+  "tests": [
+    {
+      "command": "node --check scripts/qa/production-topology-qualification.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test test/production-topology-qualification.test.js test/release-readiness.test.js",
+      "result": "PASS",
+      "details": "4/4 tests passed"
+    },
+    {
+      "command": "npm run qa:m4:production-topology",
+      "result": "EXPECTED_BLOCKED_EXTERNAL",
+      "details": "Exited 3 with classification M4_PRODUCTION_TOPOLOGY_QUALIFICATION_BLOCKED_INPUT_MISSING."
+    },
+    {
+      "command": "HEXSHIELD_M4_PRODUCTION_TOPOLOGY_EVIDENCE_PATH=evidence/execution/HXV1-M4-006-production-topology-qualification.json npm run qa:m4:production-topology",
+      "result": "EXPECTED_BLOCKED_EXTERNAL",
+      "details": "Clean-head retained blocker evidence exited 3 and was accepted as the truthful gate result."
+    }
+  ],
+  "security_checks": [
+    "Missing topology evidence is not represented as passed.",
+    "Local benchmark evidence is not promoted to production-topology evidence.",
+    "Product/SRE approval is not invented.",
+    "Release-candidate creation remains false.",
+    "Production readiness and production approval remain false.",
+    "QA_FULL remains unclaimed.",
+    "Live HexDNS evidence remains false.",
+    "Human QA and UAT signoff remain false.",
+    "Production hardware custody evidence remains false.",
+    "External scanner reports remain false.",
+    "No raw secrets, private keys, tokens, Authorization headers, session cookies, HSM PINs, or raw DNS-01 TXT values are recorded."
+  ],
+  "external_blockers": [
+    "No approved production-like topology descriptor is present.",
+    "No exact 1.0.0-rc.N release-candidate commit and image digest set is present.",
+    "No approved load shape and traffic mix is present.",
+    "No database-pool saturation evidence is present.",
+    "No production-topology API, dashboard, worker, xDS/SDS, OPA, Envoy, certificate lifecycle, protected-path, or soak measurements are present.",
+    "No production-topology restart, outage, HA, backup/restore, anti-replay, or forward-recovery execution evidence is present.",
+    "No Product/SRE performance target approval is present.",
+    "No sanitized production-topology evidence bundle hash is present."
+  ],
+  "user_perspective": [
+    "Release engineer can run `npm run qa:m4:production-topology` and see the exact approved topology, measurement, failure/recovery, database-pool, release-candidate, and Product/SRE approval inputs required before release.",
+    "Release engineer sees production-topology evidence stay blocked rather than being converted into a pass by local benchmarks."
+  ],
+  "evidence_files": [
+    "scripts/qa/production-topology-qualification.mjs",
+    "test/production-topology-qualification.test.js",
+    "package.json",
+    "scripts/secret-scan.js",
+    "docs/release/HEXSHIELD_V1_RELEASE_READINESS.md",
+    "docs/performance/HEXSHIELD_V1_CAPACITY_AND_LIMITS.md",
+    "docs/README.md",
+    "evidence/execution/HXV1-M4-006-production-topology-qualification.json"
+  ],
+  "contains_runtime_envoy_evidence": false,
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "release_candidate_created": false,
+  "release_candidate_creation_allowed": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "raw_secret_values_retained": false,
+    "private_keys_retained": false,
+    "authorization_headers_retained": false,
+    "session_cookies_retained": false,
+    "raw_dns01_values_retained": false,
+    "hsm_pins_retained": false
+  }
+}

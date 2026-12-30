@@ -1,0 +1,19 @@
+{
+  "cleaned": 2,
+  "evidence": {
+    "exactTXTMatchRequired": true,
+    "providerAbsenceProof": "pending",
+    "siblingTXTPreservation": true,
+    "source": "manager-durable-cleanup-intent"
+  },
+  "intents": ["dns01-stale-cleanup-intent-1", "dns01-stale-cleanup-intent-2"],
+  "preserved": 3,
+  "providerStatus": "cleanup_intent_recorded",
+  "retryable": true,
+  "auditEvidenceReference": "acme_dns01_audit:acme_dns01.cleanup_stale.intent:zone-hexshield-lab:_acme-challenge",
+  "truthModel": {
+    "doesNotMean": ["provider_cleanup_observed", "authoritative_absence_observed"],
+    "freshManualAndSiblingTXTValuesPreserved": true,
+    "means": "Stale automation-owned cleanup intents recorded for Agent delivery"
+  }
+}

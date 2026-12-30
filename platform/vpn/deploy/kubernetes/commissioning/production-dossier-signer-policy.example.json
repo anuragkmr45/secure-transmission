@@ -1,0 +1,41 @@
+{
+  "kind": "secure-transmission.production-dossier-signer-policy.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "maximumEvidenceAgeDays": 45,
+  "ownerPrincipalsByRole": {
+    "customerOwner": ["CHANGE_ME_CUSTOMER_OWNER_PRINCIPAL"],
+    "securityOwner": ["CHANGE_ME_SECURITY_OWNER_PRINCIPAL"],
+    "networkOwner": ["CHANGE_ME_NETWORK_OWNER_PRINCIPAL"],
+    "platformOwner": ["CHANGE_ME_PLATFORM_OWNER_PRINCIPAL"],
+    "identityPkiOwner": ["CHANGE_ME_IDENTITY_PKI_OWNER_PRINCIPAL"],
+    "windowsClientOwner": ["CHANGE_ME_WINDOWS_CLIENT_OWNER_PRINCIPAL"],
+    "operationsOwner": ["CHANGE_ME_OPERATIONS_OWNER_PRINCIPAL"],
+    "rollbackOwner": ["CHANGE_ME_ROLLBACK_OWNER_PRINCIPAL"]
+  },
+  "liveEvidenceSignerRoles": {
+    "threeControlPlaneApiFailoverReport": ["platformOwner", "operationsOwner"],
+    "externalPostgresHaRestoreReport": ["platformOwner", "operationsOwner"],
+    "externalHaServicesAcceptanceReport": ["platformOwner", "operationsOwner", "identityPkiOwner"],
+    "idpMfaClaimAcceptanceReport": ["identityPkiOwner", "securityOwner"],
+    "hsmCaCrlOcspRevocationReport": ["identityPkiOwner", "securityOwner"],
+    "brokerEdgeMtlsCrlRolloverReport": ["identityPkiOwner", "securityOwner"],
+    "adminJumpHostDevicePostureReport": ["securityOwner", "operationsOwner"],
+    "loadBalancerSourceIpAndSniReport": ["networkOwner", "platformOwner"],
+    "physicalNoBypassMatrixReport": ["networkOwner", "securityOwner"],
+    "linuxGatewayFirewallTargetHostReport": ["platformOwner", "networkOwner"],
+    "strongSwanIpsecTargetPacketPathReport": ["networkOwner", "platformOwner"],
+    "vpnHa300UserFailoverSoakReport": ["networkOwner", "platformOwner", "operationsOwner"],
+    "gatewayFleetLifecycleFailoverReport": ["networkOwner", "platformOwner", "operationsOwner"],
+    "windowsClientSignedInstallerReport": ["windowsClientOwner", "securityOwner"],
+    "windowsClientInstallerEnrollmentReport": ["windowsClientOwner", "identityPkiOwner"],
+    "windowsClientAppGuardDnsReport": ["windowsClientOwner", "securityOwner"],
+    "windowsClientTpmWfpBypassReport": ["windowsClientOwner", "identityPkiOwner", "securityOwner"],
+    "windowsClientHardwareBypassMatrixReport": ["windowsClientOwner", "securityOwner", "networkOwner"],
+    "windowsClientProductionPromotionReport": ["windowsClientOwner", "securityOwner", "customerOwner"],
+    "offlineSupplyChainSignatureSbomReport": ["securityOwner", "platformOwner"],
+    "siemWormAuditExportReport": ["operationsOwner", "securityOwner"],
+    "backupRestoreDrillReport": ["operationsOwner", "rollbackOwner"],
+    "threatModelPenetrationTestReport": ["securityOwner", "customerOwner"],
+    "securityAssuranceKeyCeremonyFailureDrillReport": ["securityOwner", "identityPkiOwner", "operationsOwner"]
+  }
+}

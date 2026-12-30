@@ -1,0 +1,95 @@
+{
+  "row_id": "CP4A-001",
+  "slice_id": "CP4A",
+  "feature": "BFF server-side sessions and Keycloak OIDC configuration validation",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T04:18:56.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "9609f3d874215cf3396f92899f5e3382c9ef57a2",
+  "requirement_ids": [
+    "Prompt section 10 CP4 identity and policy",
+    "Prompt section 11 dashboard workflow session expiry state",
+    "CP4A-BFF-SESSIONS",
+    "CP4A-KEYCLOAK-OIDC-CONFIG"
+  ],
+  "implemented": [
+    "Database migration 004 creates bff_sessions and bff_session_events for server-side session state.",
+    "BFF session helper creates secure session and CSRF cookies, validates active sessions, expires sessions, revokes sessions, and fails closed for missing or mismatched CSRF on unsafe methods.",
+    "Access policy helper checks active session, required roles, MFA, step-up freshness, and device revocation state.",
+    "Keycloak OIDC configuration helper rejects inline client secrets, requires secret references, requires HTTPS issuer except explicit loopback lab mode, builds Keycloak endpoints, and builds PKCE authorization requests without exposing the code verifier.",
+    "Realm-key rotation and client-secret rotation reference validators were added.",
+    "Control-plane API exposes auth config, fixture login, session, and logout routes and protects API/dashboard routes only when HEXSHIELD_AUTH_REQUIRED=true.",
+    "Default auth mode remains disabled to preserve existing CP1 through CP3 developer runtime smokes."
+  ],
+  "tests_run": [
+    "npm run cp4:auth-smoke",
+    "node --test test/control-plane.test.js",
+    "npm run build",
+    "npm test",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "retired DNS product name scan"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:auth-smoke returned 7 passing tests.",
+    "PASS: node --test test/control-plane.test.js returned 11 passing tests.",
+    "PASS: npm run build returned lint success.",
+    "PASS: npm test returned 239 passing tests.",
+    "PASS: npm run fmt returned success.",
+    "PASS: npm run secret-scan returned success.",
+    "PASS: git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches."
+  ],
+  "user_perspective_results": [
+    "Fixture operator login creates a server-side session, sets secure cookies, and returns public session metadata.",
+    "A protected API request without a session receives HTTP 401.",
+    "A protected API request with a valid session can read applications.",
+    "An unsafe protected API request without CSRF receives HTTP 403.",
+    "Logout revokes the session and later protected reads fail closed.",
+    "Auth remains disabled by default so existing CP3 public runtime flows are not unexpectedly gated."
+  ],
+  "security_test_results": [
+    "Session cookie uses HttpOnly, Secure, SameSite=Lax, and __Host- prefix.",
+    "CSRF cookie uses Secure, SameSite=Lax, and __Host- prefix.",
+    "Only SHA-256 CSRF token hashes are stored in bff_sessions.",
+    "Revoked and expired sessions fail closed.",
+    "OIDC issuer requires HTTPS outside explicit loopback lab mode.",
+    "Inline client secrets are rejected and client-secret rotation accepts references only.",
+    "PKCE authorization request evidence stores a verifier reference instead of the verifier value.",
+    "No raw private keys, raw DNS-01 TXT values, Authorization headers, bearer tokens, direct PowerDNS access, HexDNS database access, zone-file writes, broad DNS admin, generic HexDNS CRUD, QA_FULL, or production-ready claim was added."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": false,
+  "contains_live_opa_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "Fixture login is local automated test support only and is not live Keycloak evidence.",
+    "OIDC callback, token exchange, live realm-key rotation, and client-secret rotation against a real provider remain unimplemented external/runtime work.",
+    "OPA signed bundle runtime enforcement and device inventory/revocation runtime enforcement remain pending CP4 work.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Implement live Keycloak Authorization Code callback and token validation.",
+    "Implement OPA signed bundle loading, verification, and fail-closed request enforcement.",
+    "Implement device inventory and revocation checks wired into access decisions.",
+    "Run browser/API identity-policy workflow tests against the Docker runtime.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_keycloak": false,
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

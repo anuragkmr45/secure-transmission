@@ -1,0 +1,29 @@
+[Unit]
+Description=Secure Transmission control plane
+Documentation=file:///opt/secure-transmission/current/deploy/FORWARD-DEPLOYMENT-MANUAL.md
+Wants=network-online.target time-sync.target docker.service
+After=network-online.target time-sync.target docker.service
+Requires=docker.service
+PartOf=docker.service
+StartLimitIntervalSec=600
+StartLimitBurst=20
+ConditionPathExists=/etc/secure-transmission/production.env
+ConditionPathIsSymbolicLink=/opt/secure-transmission/current
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=secure-transmission
+Group=secure-transmission
+WorkingDirectory=/opt/secure-transmission/current
+ExecStart=/usr/bin/env bash /opt/secure-transmission/current/scripts/operations/start.sh --env-file /etc/secure-transmission/production.env
+ExecStop=/usr/bin/env bash /opt/secure-transmission/current/scripts/operations/stop.sh --env-file /etc/secure-transmission/production.env
+TimeoutStartSec=300
+TimeoutStopSec=180
+UMask=0077
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=15s
+
+[Install]
+WantedBy=multi-user.target docker.service

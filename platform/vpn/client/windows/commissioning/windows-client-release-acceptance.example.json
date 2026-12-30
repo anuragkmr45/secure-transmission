@@ -1,0 +1,69 @@
+{
+  "kind": "secure-transmission.windows-client-release-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "releaseCandidate": "CHANGE_ME_WINDOWS_CLIENT_RELEASE",
+  "targetWindowsBaseline": {
+    "minimumWindowsBuild": "CHANGE_ME_WINDOWS_BUILD",
+    "requiresTpm20": true,
+    "requiresMicrosoftPlatformCryptoProvider": true,
+    "requiresBfeBootStartCoverage": true,
+    "requiresLocalSystemService": true,
+    "requiresSignedKernelDriversIfAny": true
+  },
+  "packageAcceptanceRequired": {
+    "signedMsi": true,
+    "signedExecutables": true,
+    "signedDriversIfAny": true,
+    "signedUpdateManifest": true,
+    "sbomAndHashesRetained": true,
+    "vulnerabilityScanAccepted": true,
+    "rollbackKeepsFailClosed": true,
+    "repairKeepsFailClosed": true,
+    "signedElevatedUninstallOnly": true,
+    "uninstallLeavesAuditEvidence": true
+  },
+  "identityCertificateAcceptanceRequired": {
+    "noPfxImport": true,
+    "noCertificatePasswordPrompt": true,
+    "tpmAikAttestationAcceptedByRa": true,
+    "nonExportableLocalMachineKey": true,
+    "deviceCertificateEnrollmentRenewalRevocationTested": true,
+    "crlOrOcspFreshnessTested": true,
+    "productionOidcMfaClaimContractAccepted": true,
+    "oidcToBrokerSessionBridgeAccepted": true
+  },
+  "networkBypassAcceptanceRequired": {
+    "wfpPolicyAppliedBeforeIpcAndTunnel": true,
+    "earlyBootAndBfeDownFailClosed": true,
+    "wfpObjectAclRepairAndReadback": true,
+    "ipv4Ipv6DnsDohDotDoqQuicLeakTests": true,
+    "adapterChurnSleepResumeProcessKillTests": true,
+    "localAdminBypassAttemptDeniedOrAudited": true,
+    "protectedDnsOnlyAfterTunnelProof": true,
+    "disconnectLeavesWfpFailClosed": true
+  },
+  "tunnelAcceptanceRequired": {
+    "reviewedIkev2IpsecAdapter": true,
+    "exactGatewayEndpointBinding": true,
+    "freshGatewayBoundAssertionPerFailover": true,
+    "targetPacketPathProof": true,
+    "ipsecXfrmEvidenceRequired": true,
+    "rekeyUnderLoad": true,
+    "reconnectStormUnderLoad": true,
+    "revocationTerminatesSession": true
+  },
+  "retainedEvidence": {
+    "signedMsiVerificationReport": "windows-client-signed-msi-verification-report.json",
+    "authenticodePublisherReport": "windows-client-authenticode-publisher-report.json",
+    "sbomAndVulnerabilityReport": "windows-client-sbom-vulnerability-report.json",
+    "installRepairUpdateRollbackUninstallReport": "windows-client-install-repair-update-rollback-uninstall-report.json",
+    "earlyBootBfeWfpReport": "windows-client-early-boot-bfe-wfp-report.json",
+    "wfpBypassAndLeakReport": "windows-client-wfp-bypass-leak-denial-report.json",
+    "tpmAikAttestationReport": "windows-client-tpm-aik-attestation-report.json",
+    "deviceCertificateLifecycleReport": "windows-client-device-certificate-lifecycle-report.json",
+    "productionOidcMfaReport": "windows-client-production-oidc-mfa-report.json",
+    "ikev2IpsecPacketPathReport": "windows-client-ikev2-ipsec-packet-path-report.json",
+    "reconnectStormAndRekeyReport": "windows-client-reconnect-storm-rekey-report.json",
+    "signedReleaseApproval": "windows-client-signed-release-approval.pdf"
+  }
+}

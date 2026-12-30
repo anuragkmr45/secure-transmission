@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M3-002",
+  "slice_id": "HXV1-M3",
+  "feature": "Isolated public-interface HexShield V1 automated QA runner",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "PENDING_INDEPENDENT_QA",
+  "classification": "DONE_AUTOMATED_QA",
+  "verified_at": "2026-08-05T22:34:51+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "d17e50c63056944a6ecccc3f0c58204ce8157cc1",
+  "supporting_commits": [
+    "e85cc8889f00badee3aec043f05fad3c0628ca08",
+    "ec5e96e990ca146c89de5f78051600c20f082dd5"
+  ],
+  "implemented": [
+    "Added npm run qa:m3:isolated-public as a clean-worktree public-interface QA aggregate for HXV1-M3.",
+    "The runner records branch, commit, clean git status, transient git archive SHA-256, and source archive retention=false before running gates.",
+    "The runner invokes existing public npm command surfaces rather than importing product internals.",
+    "The runner records Docker Compose image references and local image digest availability without starting services or pulling images.",
+    "The runner can retain separate execution evidence under evidence/execution through HEXSHIELD_M3_QA_EVIDENCE_PATH."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/qa/isolated-public-qa.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/isolated-public-qa.test.js",
+      "result": "passed",
+      "pass": 1,
+      "fail": 0
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "HEXSHIELD_M3_QA_EVIDENCE_PATH=evidence/execution/HXV1-M3-002-isolated-public-qa.json npm run qa:m3:isolated-public",
+      "result": "passed",
+      "classification": "DONE_AUTOMATED_QA",
+      "source_commit": "d17e50c63056944a6ecccc3f0c58204ce8157cc1"
+    },
+    {
+      "command": "npm run dev:clean",
+      "result": "passed",
+      "scope": "hexshield-project-only"
+    }
+  ],
+  "qa_gates_passed": [
+    "committed_source_build",
+    "public_api_sequence",
+    "frontend_public_handoff",
+    "dashboard_accessibility_and_failure_ux",
+    "human_qa_readiness",
+    "uat_readiness",
+    "evidence_readiness",
+    "production_gate_preflight"
+  ],
+  "image_metadata_summary": {
+    "compose_image_count": 18,
+    "local_images_available": [
+      "envoy-gateway-a",
+      "hexshield-alert-webhook",
+      "hexshield-api",
+      "hexshield-api-secondary",
+      "hexshield-db",
+      "hexshield-hexdns-fixture",
+      "hexshield-pki-init",
+      "hexshield-probe",
+      "hexshield-sds",
+      "hexshield-step-ca",
+      "hexshield-test-backend",
+      "hexshield-worker",
+      "hexshield-worker-secondary",
+      "hexshield-xds"
+    ],
+    "local_images_absent": [
+      "hexshield-alertmanager",
+      "hexshield-grafana",
+      "hexshield-otel-collector",
+      "hexshield-prometheus"
+    ],
+    "implicit_pulls_performed": false,
+    "services_started": false
+  },
+  "security_checks": [
+    "The runner fails closed on a dirty worktree unless explicitly overridden for edit-time diagnostics.",
+    "The retained QA evidence reports qa_full_claimed=false, production_ready_claimed=false, contains_live_hexdns_evidence=false, contains_human_qa_signoff=false, and contains_human_uat_signoff=false.",
+    "Secret redaction covers private-key blocks, bearer tokens, sensitive key/value fields, and DNS-01 TXT records without masking evidence flag names.",
+    "Evidence output is restricted to evidence/execution and does not allow paths outside the repository.",
+    "The runner records local image availability without Docker pulls or service startup.",
+    "Project-scoped cleanup completed through npm run dev:clean without global Docker prune or global volume prune."
+  ],
+  "user_perspective_results": [
+    "An operator can run npm run qa:m3:isolated-public from a clean committed worktree to exercise public command surfaces and receive a single redacted M3 QA report.",
+    "A release reviewer can inspect evidence/execution/HXV1-M3-002-isolated-public-qa.json to see tested commit, source archive hash, public gate results, image metadata, and remaining external/human gates."
+  ],
+  "known_limitations": [
+    "This is automated public-interface QA, not independent human QA and not human UAT.",
+    "The runner did not start Docker runtime services in this retained run; it inspected Compose image metadata and reused existing public-interface test gates.",
+    "The pinned local observability images for Alertmanager, Grafana, OpenTelemetry Collector, and Prometheus were absent locally; no implicit pulls were performed.",
+    "Live HexDNS, production custody, production release signing, independent QA, UAT, and production readiness remain external or human gates."
+  ],
+  "evidence_files": [
+    "scripts/qa/isolated-public-qa.mjs",
+    "test/isolated-public-qa.test.js",
+    "evidence/execution/HXV1-M3-002-isolated-public-qa.json",
+    "package.json",
+    "scripts/secret-scan.js"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": true,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": true,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "uat_signoff_invented": false
+  }
+}

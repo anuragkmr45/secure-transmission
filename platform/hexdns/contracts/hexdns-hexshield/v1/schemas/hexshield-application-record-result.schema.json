@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexdns.local/contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-result.schema.json",
+  "$defs": {
+    "failureCode": {
+      "type": "string",
+      "enum": ["HEXSHIELD_APP_RECORD_APPLY_FAILED", "HEXSHIELD_APP_RECORD_AGENT_ENQUEUE_FAILED", "HEXSHIELD_APP_RECORD_APPROVAL_REQUIRED", "HEXSHIELD_APP_RECORD_CHANGE_SETS_DISABLED", "HEXSHIELD_APP_RECORD_CHANGE_GET_FAILED", "HEXSHIELD_APP_RECORD_CNAME_APPROVAL_REQUIRED", "HEXSHIELD_APP_RECORD_DESIRED_RRSET_NOT_FOUND", "HEXSHIELD_APP_RECORD_DESIRED_STATE_DRIFT", "HEXSHIELD_APP_RECORD_DESIRED_STATE_FAILED", "HEXSHIELD_APP_RECORD_DESIRED_STATE_STALE", "HEXSHIELD_APP_RECORD_EXPIRY_INVALID", "HEXSHIELD_APP_RECORD_FILTER_MISMATCH", "HEXSHIELD_APP_RECORD_FQDN_INVALID", "HEXSHIELD_APP_RECORD_GATEWAY_VALUE_SCOPE_INVALID", "HEXSHIELD_APP_RECORD_HASH_FAILED", "HEXSHIELD_APP_RECORD_IDEMPOTENCY_CONFLICT", "HEXSHIELD_APP_RECORD_METADATA_INVALID", "HEXSHIELD_APP_RECORD_OBSERVED_DRIFT", "HEXSHIELD_APP_RECORD_OBSERVED_GENERATION_MISMATCH", "HEXSHIELD_APP_RECORD_OBSERVED_INCOMPLETE", "HEXSHIELD_APP_RECORD_OBSERVED_RRSET_MISMATCH", "HEXSHIELD_APP_RECORD_PROVIDER_MUTATION_UNRESOLVED", "HEXSHIELD_APP_RECORD_RRSET_INVALID", "HEXSHIELD_APP_RECORD_SCOPE_FORBIDDEN", "HEXSHIELD_APP_RECORD_SERVICE_IDENTITY_INVALID", "HEXSHIELD_APP_RECORD_SOA_UNAVAILABLE", "HEXSHIELD_APP_RECORD_TTL_INVALID", "HEXSHIELD_APP_RECORD_TTL_SCOPE_FORBIDDEN", "HEXSHIELD_APP_RECORD_TYPE_FORBIDDEN", "HEXSHIELD_APP_RECORD_UNAPPROVED_GATEWAY_VALUE", "HEXSHIELD_APP_RECORD_VALUE_INVALID"]
+    },
+    "approvalState": {
+      "type": "string",
+      "enum": ["preapproved_by_policy"]
+    },
+    "deliveryStatus": {
+      "type": "string",
+      "enum": ["desired_state_recorded"]
+    },
+    "agentStatus": {
+      "type": "string",
+      "enum": ["pending_agent_delivery", "agent_state_not_proven_by_observer"]
+    },
+    "appliedStatus": {
+      "type": "string",
+      "enum": ["not_applied", "independently_observed"]
+    },
+    "authoritativeVerification": {
+      "type": "string",
+      "enum": ["not_observed", "observed", "mismatch"]
+    },
+    "convergenceState": {
+      "type": "string",
+      "enum": ["not_observed", "CONVERGED", "MATCHED", "RRSET_CONVERGED", "RRSET_CONVERGED_SERIAL_DIVERGED", "RRSET_DIVERGED", "RRSET_OBSERVATION_INCOMPLETE", "RRSET_OBSERVED_NO_EXPECTATION", "RRSET_ABSENT", "converged", "matched"]
+    },
+    "driftState": {
+      "type": "string",
+      "enum": ["unknown", "NONE", "NO_DRIFT", "SOA_SERIAL_DIVERGED", "SOA_SERIAL_UNKNOWN", "RRSET_DRIFT", "in_sync", "no_drift"]
+    },
+    "recordValue": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "pattern": "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD](?:[^\\x00-\\x1F\\x7F-\\x9F\\uFFFD]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD])?$"
+    },
+    "recordSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "ttl", "type", "values"],
+      "properties": {
+        "name": { "type": "string" },
+        "ttl": { "type": "integer" },
+        "type": { "type": "string", "enum": ["A", "AAAA", "CNAME"] },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/recordValue" } }
+      }
+    },
+    "observedState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["convergenceState", "driftState", "fqdn", "observationSource", "recordType", "rrsetDigest", "values"],
+      "properties": {
+        "convergenceState": { "$ref": "#/$defs/convergenceState" },
+        "driftState": { "$ref": "#/$defs/driftState" },
+        "fqdn": { "type": "string" },
+        "observationSource": { "type": "string" },
+        "recordType": { "type": "string", "enum": ["A", "AAAA", "CNAME"] },
+        "rrsetDigest": { "type": "string" },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/recordValue" } }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestId",
+    "changeId",
+    "contractVersion",
+    "zoneId",
+    "zone",
+    "approvalState",
+    "desiredGeneration",
+    "desiredDigest",
+    "deliveryStatus",
+    "agentStatus",
+    "appliedStatus",
+    "authoritativeVerification",
+    "convergenceState",
+    "driftResult",
+    "retryable",
+    "auditEvidenceReference",
+    "createdAt",
+    "updatedAt",
+    "links"
+  ],
+  "properties": {
+    "requestId": { "type": "string" },
+    "changeId": { "type": "string" },
+    "contractVersion": { "type": "string", "const": "hexdns-hexshield-application-record-v1" },
+    "serviceIdentity": { "type": "string" },
+    "applicationId": { "type": "string" },
+    "applicationGeneration": { "type": "string" },
+    "applicationOwner": { "type": "string" },
+    "environment": { "type": "string" },
+    "site": { "type": "string" },
+    "namespace": { "type": "string" },
+    "zoneId": { "type": "string" },
+    "zone": { "type": "string" },
+    "fqdn": { "type": "string" },
+    "recordName": { "type": "string" },
+    "recordType": { "type": "string", "enum": ["A", "AAAA", "CNAME"] },
+    "ttl": { "type": "integer" },
+    "values": { "type": "array", "items": { "$ref": "#/$defs/recordValue" } },
+    "gatewayClusterId": { "type": "string" },
+    "approvalState": { "$ref": "#/$defs/approvalState" },
+    "desiredGeneration": { "type": "integer" },
+    "desiredDigest": { "type": "string" },
+    "deliveryStatus": { "$ref": "#/$defs/deliveryStatus" },
+    "agentStatus": { "$ref": "#/$defs/agentStatus" },
+    "appliedStatus": { "$ref": "#/$defs/appliedStatus" },
+    "observedGeneration": { "type": "string" },
+    "observedDigest": { "type": "string" },
+    "authoritativeVerification": { "$ref": "#/$defs/authoritativeVerification" },
+    "convergenceState": { "$ref": "#/$defs/convergenceState" },
+    "driftResult": { "$ref": "#/$defs/driftState" },
+    "failureCode": { "$ref": "#/$defs/failureCode" },
+    "retryable": { "type": "boolean" },
+    "auditEvidenceReference": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "links": { "type": "object", "additionalProperties": { "type": "string" } },
+    "desiredRecordSet": { "$ref": "#/$defs/recordSet" },
+    "observedState": { "$ref": "#/$defs/observedState" }
+  }
+}

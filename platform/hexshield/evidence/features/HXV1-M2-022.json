@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-022",
+  "slice_id": "HXV1-M2",
+  "feature": "Envoy advisory local retest aggregate gate",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_NOT_RUNTIME_TESTED",
+  "verified_at": "2026-08-05T21:48:11+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "68ba75f99d8c15d51a6c588c74807e48aa9e29b3",
+  "implemented": [
+    "Added `npm run qa:envoy-advisory:retest` as a single local developer/security-review command for the Envoy DNS SAN advisory remediation candidate.",
+    "The aggregate retest runs the existing static advisory gate, focused negative tests, a no-pull local Docker image presence check, and an isolated no-network patched Envoy binary version check.",
+    "The retest output keeps the existing embedded-NUL original-path runtime gate and independent QA/UAT/production approval as explicit closure requirements instead of promoting local developer evidence to final closure."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/qa/envoy-advisory-retest.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/envoy-advisory-retest.test.js test/envoy-advisory-gate.test.js",
+      "result": "passed",
+      "pass": 5,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:envoy-advisory:retest",
+      "result": "passed",
+      "evidence": "Returned ENVOY_ADVISORY_LOCAL_RETEST_PASSED_WITH_EXTERNAL_GATES; static advisory policy passed; focused negative tests passed; local image inspect found the pinned Envoy 1.38.3 digest; isolated Docker `envoy --version` reported 1.38.3."
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "The retest uses the already-local pinned Envoy image and does not pull or contact external services.",
+    "The isolated binary check uses `--network none`, read-only filesystem, dropped capabilities, no-new-privileges, bounded memory, and bounded process count.",
+    "The retest output reports safe booleans, command names, redacted excerpts, image/version evidence, and explicit remaining gates only.",
+    "No private-key bytes, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, independent QA/UAT signoff, QA_FULL claim, or production-ready claim was added."
+  ],
+  "defects_found_and_fixed": [],
+  "closure_remaining": [
+    "independent security retest",
+    "independent QA",
+    "UAT",
+    "production approval"
+  ],
+  "evidence_files": [
+    "scripts/qa/envoy-advisory-retest.mjs",
+    "test/envoy-advisory-retest.test.js",
+    "package.json",
+    "evidence/security/findings/HS-SEC-0010.json"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false,
+    "independent_qa_claimed": false
+  }
+}

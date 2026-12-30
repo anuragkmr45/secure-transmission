@@ -1,0 +1,38 @@
+# HexDNS private-network exposure overlay.
+#
+# Use with docker-compose.private.yml when a separate machine on a private
+# on-prem/lab network must reach HexDNS.
+#
+# Exposes only:
+# - dnsdist DNS on port 53 TCP/UDP for normal DNS clients.
+# - Manager API HTTPS/mTLS on port 8443 for admins and automation.
+#
+# Does not expose:
+# - Manager PostgreSQL.
+# - PowerDNS PostgreSQL.
+# - PowerDNS HTTP API.
+# - dnsdist admin/web UI.
+#
+# Production use must replace lab credentials and lab certificates with approved
+# internal CA material and mirrored images. Do not use this on an untrusted or
+# public network.
+
+services:
+  dnsdist:
+    ports:
+      - "${HEXDNS_DNS_EXPOSE_IP:-0.0.0.0}:${HEXDNS_DNS_EXPOSE_PORT:-53}:53/udp"
+      - "${HEXDNS_DNS_EXPOSE_IP:-0.0.0.0}:${HEXDNS_DNS_EXPOSE_PORT:-53}:53/tcp"
+
+  manager-api:
+    environment:
+      HEXDNS_TLS_ENABLED: "true"
+      HEXDNS_TLS_ADDR: ":8443"
+      HEXDNS_TLS_CERT_FILE: /tls/server.crt
+      HEXDNS_TLS_KEY_FILE: /tls/server.key
+      HEXDNS_TLS_CLIENT_CA_FILE: /tls/ca.crt
+      HEXDNS_TLS_REQUIRE_CLIENT_CERT_FOR_AGENT: ${HEXDNS_TLS_REQUIRE_CLIENT_CERT_FOR_AGENT:-true}
+      HEXDNS_CORS_ALLOWED_ORIGINS: ${HEXDNS_CORS_ALLOWED_ORIGINS:-https://hexdns-manager.ops.prod.internal}
+    ports:
+      - "${HEXDNS_MANAGER_EXPOSE_IP:-0.0.0.0}:${HEXDNS_MANAGER_EXPOSE_PORT:-8443}:8443"
+    volumes:
+      - "${HEXDNS_TLS_DIR:-/tmp/securecommkit-s17d/hexdns-l3-tls}:/tls:ro"

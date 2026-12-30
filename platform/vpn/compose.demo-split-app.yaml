@@ -1,0 +1,44 @@
+# Optional three-PC Stage 1 overlay.
+#
+# The policy-visible backend remains the non-published Docker address
+# 10.81.0.10:8444.  This overlay replaces the embedded application process at
+# that address with a raw TCP relay to a separately administered application
+# PC. TLS remains end-to-end between demo-gateway and the application process;
+# the relay never terminates or inspects the protected application connection.
+#
+# Required interpolation input:
+#   DEMO_EXTERNAL_APP_ADDRESS=<reserved application-PC LAN IPv4 address>
+# Optional:
+#   DEMO_EXTERNAL_APP_PORT=8444
+services:
+  demo-app:
+    image: secure-transmission-demo-tunnel-proxy:demo
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: demo-tunnel-proxy
+    environment:
+      LISTEN_HOST: 0.0.0.0
+      LISTEN_PORT: "8444"
+      BACKEND_HOST: ${DEMO_EXTERNAL_APP_ADDRESS:?DEMO_EXTERNAL_APP_ADDRESS is required for split-app mode}
+      BACKEND_PORT: ${DEMO_EXTERNAL_APP_PORT:-8444}
+      HEALTH_PORT: "9082"
+      CONNECT_TIMEOUT_MS: "5000"
+      IDLE_TIMEOUT_MS: "120000"
+      MAX_CONNECTIONS: "128"
+    # The embedded application certificate/key belong only on the physical
+    # application PC in split-host mode.  The raw relay has no TLS private key.
+    secrets: !reset []
+    # demo-tunnel retains the fixed policy-visible address. edge supplies
+    # outbound-only reachability through the Docker host to the application PC;
+    # this service still has no published host listener.
+    networks:
+      demo-tunnel:
+        ipv4_address: 10.81.0.10
+      edge: {}
+    healthcheck:
+      test: [CMD, node, -e, "const net=require('net');const socket=net.connect({host:process.env.BACKEND_HOST,port:Number(process.env.BACKEND_PORT),timeout:2000},()=>{socket.end();process.exit(0)});socket.on('error',()=>process.exit(1));socket.on('timeout',()=>{socket.destroy();process.exit(1)})"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 5

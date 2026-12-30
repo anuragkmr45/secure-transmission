@@ -1,0 +1,128 @@
+info:
+  name: Request exact ACME DNS-01 TXT cleanup.
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/integrations/acme-dns01/cleanup"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+  body:
+    type: json
+    data: |-
+      {
+        "request_id": "",
+        "zone": "",
+        "fqdn": "",
+        "challenge_fqdn": "",
+        "value": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: ACME DNS-01 record result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/acme-dns01/cleanup"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "request_id": "",
+            "zone": "",
+            "fqdn": "",
+            "challenge_fqdn": "",
+            "value": ""
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "intentId": "",
+            "providerStatus": "intent_recorded",
+            "failureCode": "ACME_DNS01_AGENT_REQUIRED",
+            "retryable": false,
+            "auditEvidenceReference": "",
+            "evidence": {
+              "authoritativeAbsenceProof": "observed",
+              "authoritativeObservation": "pending",
+              "exactTXTMatchRequired": false,
+              "mutationPath": "fenced-agent-publication",
+              "providerAbsenceProof": "pending",
+              "siblingTXTPreservation": false,
+              "source": "manager-durable-intent",
+              "truth": "agent-publication-pending"
+            },
+            "truthModel": {
+              "doesNotMean": [],
+              "freshManualAndSiblingTXTValuesPreserved": false,
+              "means": ""
+            }
+          }
+  - name: 202 Response
+    description: ACME DNS-01 record result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/acme-dns01/cleanup"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "request_id": "",
+            "zone": "",
+            "fqdn": "",
+            "challenge_fqdn": "",
+            "value": ""
+          }
+    response:
+      status: 202
+      statusText: Accepted
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "intentId": "",
+            "providerStatus": "intent_recorded",
+            "failureCode": "ACME_DNS01_AGENT_REQUIRED",
+            "retryable": false,
+            "auditEvidenceReference": "",
+            "evidence": {
+              "authoritativeAbsenceProof": "observed",
+              "authoritativeObservation": "pending",
+              "exactTXTMatchRequired": false,
+              "mutationPath": "fenced-agent-publication",
+              "providerAbsenceProof": "pending",
+              "siblingTXTPreservation": false,
+              "source": "manager-durable-intent",
+              "truth": "agent-publication-pending"
+            },
+            "truthModel": {
+              "doesNotMean": [],
+              "freshManualAndSiblingTXTValuesPreserved": false,
+              "means": ""
+            }
+          }

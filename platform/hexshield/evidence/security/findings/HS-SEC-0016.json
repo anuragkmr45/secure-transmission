@@ -1,0 +1,168 @@
+{
+  "finding_id": "HS-SEC-0016",
+  "title": "Restore readiness can clear before complete security-state forward recovery",
+  "classification": "CONFIRMED_RELIABILITY_DEFECT",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "cvss_not_applicable_reason": "The confirmed issue is a disaster-recovery readiness state-machine defect with security impact. Local evidence proves unsafe restore readiness and replay behavior for application/xDS/SDS state, but no attacker-controlled confidentiality exploit path was proven for CVSS scoring.",
+  "business_impact": "Processing may resume with stale or reactivated expired certificates, revoked keys, retired trust, stale policy, or unacknowledged xDS/SDS state.",
+  "affected_assets": [
+    "restore checkpoint",
+    "certificates",
+    "trust",
+    "OPA policy",
+    "xDS/SDS generations",
+    "outbox"
+  ],
+  "affected_components": [
+    "restore reconciliation",
+    "API",
+    "worker",
+    "xDS state store",
+    "SDS state store"
+  ],
+  "trust_boundary": "Backup/checkpoint -> recovered control plane -> active data plane",
+  "cwe": [
+    "CWE-664",
+    "CWE-294"
+  ],
+  "capec": [
+    "CAPEC-60"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V16.5.3"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering",
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "A restore contains stale/incomplete security state requiring forward recovery"
+  ],
+  "reproduction_environment": "Disposable PostgreSQL restore fixture with signed synthetic checkpoint and no real keys.",
+  "reproduction_commands": [
+    "npm run qa:restore:runtime",
+    "node --test test/restore-reconciliation.test.js"
+  ],
+  "observed_result": "Confirmed: older checkpoint/reconciliation behavior could clear readiness before all security domains were terminal. The active local remediation now keeps restore_required armed while application/xDS/SDS forward recovery is pending, blocks API/worker/read paths during unresolved restore sessions, permits only the narrow xDS/SDS forward-recovery save path, validates exact checkpoint-generation state digests, makes application forward generation replay idempotent, and adds signed certificate/trust-bundle/policy-bundle security-domain watermarks that must be explicitly recovered with matching state digests.",
+  "expected_secure_result": "All mutations remain blocked until every security domain advances to a new verified/ACKed generation and the session reaches terminal reconciled state.",
+  "exploitability": "Triggered by legitimate disaster recovery or malicious rollback of a backup.",
+  "blast_radius": "Recovered control plane and its connected data plane.",
+  "detection_result": "Focused local regressions now detect guard clearing before resolved watermarks, armed restore without checkpoint, duplicate forward generation replay, pending certificate/trust/policy security-domain watermarks, mismatched security-domain recovery digests, and production restore checkpoint verification without approved audit-checkpoint custody metadata.",
+  "recovery_complexity": "Partial local remediation is implemented for application generation, xDS/SDS state readiness, generic certificate/trust-bundle/policy-bundle restore-domain watermarks, and production restore checkpoint custody fail-closed verification. The local Docker restore runtime gate now passes against a disposable PostgreSQL container, and the restore checkpoint custody gate passes local lab plus negative production scenarios. Production restore drills, production checkpoint custody approval, and domain-specific production forward-recovery handlers still need independent evidence before this finding can close.",
+  "root_cause": "Restore completeness was modeled as a narrow boolean/checkpoint instead of a state machine over every security domain and verified forward-recovery watermark.",
+  "affected_paths": [
+    "internal/control-plane/restore-reconciliation.js",
+    "services/api/server.js",
+    "services/worker/worker.js",
+    "services/xds/state-store.js",
+    "services/sds/state-store.js",
+    "migrations/012_restore_reconciliation.sql",
+    "scripts/qa/restore-checkpoint-custody.mjs",
+    "test/control-plane.test.js",
+    "test/qa-runtime-gates.test.js",
+    "test/restore-reconciliation.test.js"
+  ],
+  "proposed_fix": "In progress locally: keep restore_guard armed while FORWARD_RECOVERY_REQUIRED sessions have unresolved application/control-plane/security-domain watermarks, compute readiness from terminal watermarks, allow only xDS/SDS forward-recovery writes, enforce exact checkpoint-generation digest checks, make application forward generation replay idempotent, require certificate/trust-bundle/policy-bundle recovery to match signed state digests, keep the Docker restore runtime gate reproducible in air-gapped labs through a local image-reference override, and require approved audit-checkpoint custody metadata for production restore checkpoint verification. Remaining fix: run production DR/custody drills for certificate revocation/expiry, retired trust, and OPA policy restore handling.",
+  "tests_required": [
+    "Revoked/expired/retired/stale-policy restore denial",
+    "Certificate/trust/policy security-domain watermark pending-readiness denial",
+    "Security-domain recovery digest mismatch denial",
+    "Forward-generation completion",
+    "Crash/restart replay denial",
+    "Negative regression: restore readiness stays fail-closed while forward-recovery watermarks are pending",
+    "Negative regression: xDS/SDS checkpoint-generation digest mismatch is rejected before watermark validation",
+    "Negative regression: production restore checkpoint verification rejects missing custody metadata, wrong key class, development filesystem fallback, SoftHSM fixture, and unapproved HSM reference"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "6ff2d71ff4af696bdc3cb4e327bdb56520849bb6"
+  ],
+  "retest_commands": [
+    "node --check internal/control-plane/restore-reconciliation.js",
+    "node --check scripts/qa/restore-checkpoint-custody.mjs",
+    "node --test test/restore-reconciliation.test.js",
+    "node --test test/restore-reconciliation.test.js test/qa-runtime-gates.test.js",
+    "npm run qa:restore:checkpoint-custody",
+    "node --test test/control-plane.test.js",
+    "node --test test/worker-control-plane.test.js",
+    "node --check scripts/qa/restore-runtime-gate.mjs",
+    "node --check scripts/qa/worker-runtime-gate.mjs",
+    "node --test test/qa-runtime-gates.test.js",
+    "HEXSHIELD_RESTORE_POSTGRES_IMAGE=postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777 npm run qa:restore:runtime",
+    "npm test",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "node scripts/evidence/validate-security-findings.mjs",
+    "npm run tracker:validate",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED executed local partial retest: restore readiness unit regressions passed fail-closed pending-watermark, narrow forward-recovery allowance, resolved-checkpoint guard clearing, and armed-without-checkpoint denial paths.",
+    "PASSED executed local partial retest: restore readiness unit regressions passed certificate/trust/policy security-domain pending-watermark denial and security-domain recovery digest mismatch denial.",
+    "PASSED executed local partial retest: API readiness and request paths return restore_reconciliation_required while restore watermarks are pending.",
+    "PASSED executed local partial retest: worker side-effect tests still passed after readiness began inspecting restore sessions.",
+    "PASSED executed local partial retest: full npm test passed 417 tests, 0 failed, 2 expected environment-gated skips.",
+    "PASSED executed local hygiene retest: lint, format check, secret scan, security finding validation, tracker validation, and git diff whitespace check passed.",
+    "PASSED executed Docker restore runtime retest: `HEXSHIELD_RESTORE_POSTGRES_IMAGE=postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777 npm run qa:restore:runtime` passed 6 restore-reconciliation tests against a disposable project-scoped PostgreSQL container.",
+    "PASSED executed gate robustness retest: restore and worker runtime gates retain the pinned PostgreSQL default and accept explicit air-gapped local image-reference overrides.",
+    "PASSED executed local checkpoint-custody retest: `node --test test/restore-reconciliation.test.js test/qa-runtime-gates.test.js` passed 10 focused tests with one expected database-environment skip.",
+    "PASSED executed local checkpoint-custody gate: `npm run qa:restore:checkpoint-custody` returned RESTORE_CHECKPOINT_CUSTODY_LOCAL_GATE_PASSED_WITH_EXTERNAL_GATES and proved local lab checkpoint verification plus production fail-closed behavior for missing custody metadata, development filesystem fallback, SoftHSM fixture, unapproved HSM reference, and wrong key class."
+  ],
+  "regression_results": [
+    "PASSED negative regression: restore readiness stays fail-closed while a reconciled checkpoint still has pending application or control-plane watermarks.",
+    "PASSED negative regression: restore readiness stays fail-closed while a reconciled checkpoint still has pending certificate, trust-bundle, or policy-bundle security-domain watermarks.",
+    "PASSED negative regression: security-domain recovery rejects a state document whose digest does not match the signed checkpoint watermark.",
+    "PASSED negative regression: a running API process keeps /healthz available but returns 503 restore_reconciliation_required for /readyz and application list requests while restore watermarks are pending.",
+    "PASSED negative regression: xDS/SDS load and worker processing remain blocked until forward-recovery watermarks resolve in the database-gated restore test definition.",
+    "PASSED negative regression: repeated createForwardRecoveryGeneration calls return the existing recovered generation instead of creating a duplicate generation or outbox event in the database-gated restore test definition.",
+    "PASSED Docker runtime negative regression: restore runtime gate keeps stale restore work quarantined, blocks stale xDS/SDS until forward recovery, and clears readiness only after generation seven recovery completes.",
+    "PASSED negative regression: production restore checkpoint verification fails closed unless trusted key metadata identifies the `audit-checkpoint` key class and an approved production provider reference.",
+    "PASSED negative regression: local restore checkpoint custody output marks development protected-file verification as lab evidence and keeps production_custody_approved=false."
+  ],
+  "residual_risk": "Open. Application/xDS/SDS readiness, generic certificate/trust-bundle/policy-bundle security-domain watermarks, local Docker restore runtime behavior, and production restore checkpoint custody fail-closed verification are partially remediated in local code. Production DR/PITR, production checkpoint custody approval, production certificate/trust/policy restore drills, independent QA, UAT, QA_FULL, and production readiness are not claimed.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T16:06:10Z",
+  "verified_by_role": "SEC-M2 remediation engineer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T10:45:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Source and focused unit review confirmed restore_guard could clear while FORWARD_RECOVERY_REQUIRED application/control-plane watermarks remained unresolved, and the checkpoint omitted certificate/trust/policy security domains."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T10:46:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected readiness derived from unresolved restore watermarks, narrow forward-recovery write allowance, exact checkpoint-generation digest enforcement, idempotent forward-generation replay, and later expansion to certificate, trust, and policy domains."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T11:14:16Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented the local application/xDS/SDS readiness state-machine remediation plus signed certificate/trust-bundle/policy-bundle restore-domain watermarks, digest-bound recovery checks, Docker restore runtime retest, and restore checkpoint custody metadata enforcement for production verification. Production DR/PITR, production checkpoint custody approval, independent QA/UAT, and production readiness remain open."
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "finding_id": "HS-SEC-0002",
+  "title": "Fixture authentication can be enabled outside an explicit loopback lab profile",
+  "classification": "MISCONFIGURATION",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:H/VA:N/SC:L/SI:H/SA:N",
+  "cvss_score": 6.9,
+  "business_impact": "A misconfigured deployment can expose an endpoint that lets callers assert roles, MFA, and managed-device posture and mint policy-compliant sessions.",
+  "affected_assets": [
+    "BFF sessions",
+    "authorization decisions"
+  ],
+  "affected_components": [
+    "API",
+    "fixture identity provider"
+  ],
+  "trust_boundary": "Untrusted caller -> API authentication boundary",
+  "cwe": [
+    "CWE-1188",
+    "CWE-287"
+  ],
+  "capec": [
+    "CAPEC-115"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V6.3.4",
+    "OWASP ASVS 5.0.0 V15.2.3"
+  ],
+  "owasp_api_top10": [
+    "API2:2023",
+    "API8:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-ATHN-04"
+  ],
+  "stride": [
+    "Spoofing",
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Fixture mode is selected in a non-lab deployment",
+    "Caller reaches the API"
+  ],
+  "reproduction_environment": "Local API startup/configuration tests only.",
+  "reproduction_commands": [
+    "node --test test/cp4-auth.test.js",
+    "node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-024, API startup guards did not require an explicit lab profile or loopback boundary when authentication mode was fixture.",
+  "expected_secure_result": "Fixture authentication refuses startup unless an explicit lab profile and loopback-only listener are both present.",
+  "exploitability": "Requires deployment misconfiguration.",
+  "blast_radius": "All API privileges in the affected deployment.",
+  "detection_result": "Configuration is visible and the focused auth regression now proves unsafe fixture configurations fail before API startup.",
+  "recovery_complexity": "Low local configuration repair: require explicit fixture-lab opt-in, local lab deployment profile, and loopback API bind host.",
+  "root_cause": "The existing secure-default guard covers disabled authentication but omits fixture mode.",
+  "affected_paths": [
+    "services/api/server.js",
+    "internal/identity/bff-session.js",
+    "scripts/cp4/identity-dashboard-smoke.mjs",
+    "test/cp4-auth.test.js",
+    "test/cp4-runtime-policy.test.js"
+  ],
+  "proposed_fix": "Make fixture mode contingent on explicit lab profile and loopback binding; fail startup otherwise.",
+  "tests_required": [
+    "Negative regression: production-profile fixture refusal",
+    "Negative regression: non-loopback fixture refusal",
+    "Negative regression: missing fixture-lab opt-in refusal",
+    "Explicit loopback lab positive test"
+  ],
+  "status": "FIXED_DEV",
+  "fix_commits": [
+    "d7727dba32a7b67381dde067919e25fdff30f05e"
+  ],
+  "retest_commands": [
+    "node --check services/api/server.js",
+    "node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js",
+    "npm run cp4:identity-dashboard-smoke",
+    "npm run lint",
+    "npm run fmt",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED focused auth/policy regression: 15/15 tests passed, including missing fixture-lab opt-in rejection, production profile rejection, non-loopback bind rejection, and explicit lab loopback success.",
+    "PASSED local dashboard fixture smoke: `npm run cp4:identity-dashboard-smoke` returned ok=true while preserving contains_live_opa_evidence=false, contains_live_keycloak_evidence=false, and qa_full_claimed=false."
+  ],
+  "regression_results": [
+    "PASSED negative regression: fixture authentication without HEXSHIELD_AUTH_FIXTURE_LAB=true is rejected before API startup.",
+    "PASSED negative regression: fixture authentication with HEXSHIELD_DEPLOYMENT_PROFILE=prod is rejected before API startup.",
+    "PASSED negative regression: fixture authentication with HEXSHIELD_API_BIND_HOST=0.0.0.0 is rejected before API startup.",
+    "PASSED positive regression: explicit lab profile plus loopback API bind host preserves local fixture login, CSRF, logout, policy, identity summary, and dashboard workflows."
+  ],
+  "residual_risk": "Local fixture-auth lab-boundary defect is fixed in developer verification. Independent retest, QA/UAT, live Keycloak evidence, production OPA topology evidence, and production readiness remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T16:38:58Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-05T16:35:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Focused review confirmed fixture authentication could be configured without an explicit fixture-lab opt-in, local lab deployment profile, and loopback API bind host."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T16:36:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "The unsafe fixture-auth startup shape was reachable through createServer configuration and matched the recorded expected-secure-result gap."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T16:37:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Root-cause fix planned at API startup boundary: require explicit fixture-lab opt-in, local lab deployment profile, and loopback API bind host."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T16:38:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Implemented startup-time fixture-auth lab guard and updated local fixture smokes/tests to opt in explicitly."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T16:38:58Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Focused negative regressions reject missing fixture-lab opt-in, production profile, and non-loopback bind; explicit lab loopback fixture workflow and CP4 dashboard smoke pass. Independent retest and QA/UAT remain pending."
+    }
+  ]
+}

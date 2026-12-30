@@ -1,0 +1,17 @@
+{
+  "data": {
+    "zoneId": "zone_corp_internal",
+    "zoneName": "corp.internal.",
+    "enabled": false,
+    "status": "disabled",
+    "supported": false,
+    "unsupportedReason": "DNSSEC remains disabled by default until explicitly enabled and validated per zone.",
+    "trustAnchor": null,
+    "rolloverPlan": null
+  },
+  "meta": {
+    "requestId": "fixture-dnssec-status",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

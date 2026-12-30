@@ -1,0 +1,16 @@
+{
+  "evidence": {
+    "authoritativeObservation": "pending",
+    "mutationPath": "fenced-agent-publication",
+    "source": "manager-durable-intent",
+    "truth": "agent-publication-pending"
+  },
+  "intentId": "dns01-intent-present-20260725-0001",
+  "providerStatus": "intent_recorded",
+  "retryable": true,
+  "auditEvidenceReference": "acme_dns01_intent:dns01-intent-present-20260725-0001",
+  "truthModel": {
+    "doesNotMean": ["agent_applied", "authoritative_dns_live", "dns01_propagated"],
+    "means": "Agent publication pending"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "kind": "secure-transmission.operations-resilience-acceptance.v1",
+  "site": {
+    "siteId": "CHANGE_ME_SITE_ID",
+    "releaseVersion": "CHANGE_ME_RELEASE_VERSION",
+    "acceptedAtUtc": "CHANGE_ME_YYYY-MM-DDTHH:MM:SSZ"
+  },
+  "observabilityAuditRequired": {
+    "gatewayFirewallApiBrokerHealthDashboards": true,
+    "caDnsIdpDatabaseLoadBalancerHealthDashboards": true,
+    "directBypassDeniedAttemptAlert": true,
+    "auditChainVerificationScheduled": true,
+    "auditChainHeadAnchoredToWormOrSiem": true,
+    "siemExportForAdminGatewayFirewallAndClientEvents": true,
+    "droppedEventAndCollectorBackpressureAlerts": true,
+    "timeSyncCertificateCrlAndOcspExpiryAlerts": true
+  },
+  "backupRestoreRequired": {
+    "postgresHaBackupRestoreRunbookApproved": true,
+    "postgresRestoreToIsolatedTopologyTested": true,
+    "etcdSnapshotRestoreTestedForControlPlane": true,
+    "releaseBundleAndSiteValuesRecoverableFromOfflineMedia": true,
+    "caHsmOrApprovedKeyBackupRecoveryTested": true,
+    "dnsZoneRestoreTested": true,
+    "rpoRtoMeasuredAndAccepted": true,
+    "restoredAuditChainContinuityVerified": true
+  },
+  "rollbackBreakGlassRequired": {
+    "offlineBundleRollbackDrillPassed": true,
+    "helmValuesRollbackDrillPassed": true,
+    "databaseRestoreRollbackDrillPassed": true,
+    "firewallHighWaterNeverRollsBack": true,
+    "retiredSigningAndAckKeysCannotBeReused": true,
+    "breakGlassDualControlTimeBoundedAndLogged": true,
+    "breakGlassAccessRemovedAndRotatedAfterDrill": true,
+    "customerOperationsHandoverSigned": true
+  },
+  "supportIncidentRequired": {
+    "supportBundleEncryptedToApprovedRecipient": true,
+    "supportBundleExcludesSecretsPrivateKeysAndDatabaseRows": true,
+    "supportBundleRedactsAuthorizationCookiePasswordSecretTokenAndPrivateKey": true,
+    "incidentRecordIncludesCorrelationDecisionAuditIds": true,
+    "supportTransferUsesApprovedIncidentChannel": true,
+    "postIncidentReviewAndEvidenceRetentionDefined": true
+  },
+  "retainedEvidence": {
+    "observabilityDashboardExport": "operations-observability-dashboard-export.json",
+    "alertRuleExport": "operations-alert-rule-export.json",
+    "siemWormAuditExportReport": "siem-worm-audit-export-report.json",
+    "auditChainHeadAnchorReport": "audit-chain-head-anchor-report.json",
+    "backupRestoreDrillReport": "backup-restore-drill-report.json",
+    "rpoRtoMeasurementReport": "rpo-rto-measurement-report.json",
+    "rollbackBreakGlassDrillReport": "rollback-break-glass-drill-report.json",
+    "highWaterRollbackNegativeTest": "high-water-rollback-negative-test.json",
+    "supportBundleRedactionReport": "support-bundle-redaction-report.json",
+    "customerOperationsHandover": "customer-operations-handover.pdf",
+    "signedOperationsAcceptance": "signed-operations-resilience-acceptance.pdf"
+  }
+}

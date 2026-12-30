@@ -1,0 +1,21 @@
+{
+  "data": [
+    {
+      "id": "rec_repo_a",
+      "zoneId": "zone_corp_internal",
+      "name": "repo.corp.internal.",
+      "type": "A",
+      "ttl": 300,
+      "values": [
+        "10.20.4.11"
+      ],
+      "status": "active",
+      "owner": "platform"
+    }
+  ],
+  "meta": {
+    "requestId": "fixture-records-list",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

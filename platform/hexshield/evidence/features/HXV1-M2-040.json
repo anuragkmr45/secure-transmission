@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-040",
+  "slice_id": "HXV1-M2",
+  "feature": "Stable BFF malformed input handling",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T21:12:13Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "4cd9fa940917ed7bf926bed85fca1be706e1a251",
+  "implemented": [
+    "Malformed percent-encoded cookie values are ignored instead of throwing URIError from BFF cookie parsing.",
+    "Fixture BFF session role payloads are parsed through a safe role-list validator and invalid role input fails as a stable 400.",
+    "Malformed stored role values normalize to an empty role set for fail-closed authorization decisions without leaking JSON parser errors.",
+    "API request URL parsing maps handler-side malformed routes to a stable 400 route_invalid response.",
+    "Metrics route normalization remains bounded even when an accepted HTTP target cannot be parsed as a URL."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/identity/bff-session.js && node --check services/api/server.js && node --check test/cp4-auth.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js",
+      "result": "passed",
+      "pass": 21,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js test/api-contract-negative.test.js test/api-probe-security.test.js test/xds-sds-security.test.js test/alert-webhook-security.test.js",
+      "result": "passed",
+      "pass": 43,
+      "fail": 0
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "npm run tracker:validate",
+      "result": "passed",
+      "rows": 277
+    },
+    {
+      "command": "npm run evidence:security-findings:validate",
+      "result": "passed",
+      "findings": 30
+    },
+    {
+      "command": "npm run cp7:evidence-readiness-smoke",
+      "result": "passed",
+      "manifest_count": 147
+    },
+    {
+      "command": "npm test -- --test-reporter=dot",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Malformed BFF cookies no longer expose raw URIError, decodeURIComponent, or malformed percent-encoded values in API responses.",
+    "Malformed fixture-role payloads fail before session-cookie issuance.",
+    "Corrupt persisted role values fail authorization closed without exposing SyntaxError or JSON parser details.",
+    "Malformed handler-side request routes return a stable client error without stack traces or raw parser detail.",
+    "No private key, bearer token value, Authorization header, raw DNS-01 value, live HexDNS evidence, QA_FULL, UAT, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "internal/identity/bff-session.js",
+    "services/api/server.js",
+    "test/cp4-auth.test.js",
+    "evidence/features/HXV1-M2-040.json",
+    "evidence/security/findings/HS-SEC-0007.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexdns.local/contracts/hexdns-hexshield/v1/schemas/dns01-results.schema.json",
+  "$defs": {
+    "failureCode": {
+      "type": "string",
+      "enum": ["ACME_DNS01_AGENT_REQUIRED", "ACME_DNS01_CHALLENGE_INVALID", "ACME_DNS01_CHALLENGE_MISMATCH", "ACME_DNS01_CLEANUP_INTENT_ENQUEUE_FAILED", "ACME_DNS01_CLEANUP_INTENT_FAILED", "ACME_DNS01_CLEANUP_PROOF_FAILED", "ACME_DNS01_CLEANUP_READBACK_FAILED", "ACME_DNS01_EXPIRY_RECORD_FAILED", "ACME_DNS01_FQDN_INVALID", "ACME_DNS01_INTENT_CONFLICT", "ACME_DNS01_INTENT_CREATE_FAILED", "ACME_DNS01_INTENT_ENQUEUE_FAILED", "ACME_DNS01_INTENT_EXPIRED", "ACME_DNS01_INTENT_EXPIRY_RECORD_FAILED", "ACME_DNS01_INTENT_GET_FAILED", "ACME_DNS01_INTENT_ID_INVALID", "ACME_DNS01_INTENT_NOT_CLEANUP_DELIVERED", "ACME_DNS01_INTENT_NOT_OBSERVED", "ACME_DNS01_INTENT_REPLAY_NOT_PENDING", "ACME_DNS01_MALFORMED_AUTOMATION_RECORD", "ACME_DNS01_MANAGER_ACTIVATION_FAILED", "ACME_DNS01_MANAGER_CLEANUP_FINALIZATION_FAILED", "ACME_DNS01_OBSERVATION_RECORD_FAILED", "ACME_DNS01_PENDING_UPDATE_FAILED", "ACME_DNS01_PRESENT_FAILED", "ACME_DNS01_PROPAGATION_NOT_VERIFIED", "ACME_DNS01_PROVIDER_READBACK_FAILED", "ACME_DNS01_PROVIDER_SYNC_FAILED", "ACME_DNS01_RECORD_LOOKUP_FAILED", "ACME_DNS01_STALE_INTENT_CLEANUP_FAILED", "ACME_DNS01_STALE_SEARCH_FAILED", "ACME_DNS01_STALE_THRESHOLD_INVALID", "ACME_DNS01_TIMEOUT_INVALID", "ACME_DNS01_TTL_INVALID", "ACME_DNS01_VALUE_ENCRYPTION_REQUIRED", "ACME_DNS01_VALUE_INVALID", "ACME_DNS01_VALUE_NOT_AUTOMATION_OWNED", "ACME_DNS01_ZONE_FORBIDDEN", "ACME_DNS01_ZONE_INVALID"]
+    },
+    "intentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\s,\\x00-\\x1F\\x7F](?:[^,\\x00-\\x1F\\x7F]*[^\\s,\\x00-\\x1F\\x7F])?$"
+    },
+    "recordProviderStatus": {
+      "type": "string",
+      "enum": ["intent_recorded", "cleanup_intent_recorded", "cleanup_observed"]
+    },
+    "intentProviderStatus": {
+      "type": "string",
+      "enum": ["intent_recorded", "agent_applied", "authoritative_observed", "cleanup_intent_recorded", "cleanup_agent_applied", "cleanup_observed", "failed", "expired", "ambiguous", "unknown"]
+    },
+    "agentStatus": {
+      "type": "string",
+      "enum": ["pending_agent_delivery", "agent_applied", "observed", "pending_agent_cleanup", "cleanup_agent_applied", "cleaned", "failed", "expired", "ambiguous", "unknown"]
+    },
+    "cleanupStaleProviderStatus": {
+      "type": "string",
+      "enum": ["cleanup_intent_recorded", "no_stale_intents"]
+    },
+    "mutationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "authoritativeAbsenceProof": { "type": "string", "enum": ["observed"] },
+        "authoritativeObservation": { "type": "string", "enum": ["pending"] },
+        "exactTXTMatchRequired": { "type": "boolean" },
+        "mutationPath": { "type": "string", "enum": ["fenced-agent-publication"] },
+        "providerAbsenceProof": { "type": "string", "enum": ["pending", "observed"] },
+        "siblingTXTPreservation": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["manager-durable-intent", "manager-durable-cleanup-intent", "manager-dns-provider-readback-and-authoritative-query", "manager-store"] },
+        "truth": { "type": "string", "enum": ["agent-publication-pending"] }
+      }
+    },
+    "statusEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rawTXTValueReturned", "source"],
+      "properties": {
+        "rawTXTValueReturned": { "const": false },
+        "source": { "type": "string", "enum": ["manager-durable-intent", "manager-durable-cleanup-intent"] }
+      }
+    },
+    "checkEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "authoritativeServer": { "type": "string", "minLength": 1 },
+        "independentAuthoritativeQuery": { "type": "string", "enum": ["observed", "not_observed"] },
+        "providerReadback": { "type": "string", "enum": ["observed"] },
+        "source": { "type": "string", "enum": ["request-time-authoritative-observation"] }
+      }
+    },
+    "truthModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["doesNotMean", "means"],
+      "properties": {
+        "doesNotMean": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "freshManualAndSiblingTXTValuesPreserved": { "type": "boolean" },
+        "means": { "type": "string", "minLength": 1 }
+      }
+    },
+    "recordResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerStatus", "retryable", "auditEvidenceReference", "truthModel"],
+      "properties": {
+        "intentId": { "$ref": "#/$defs/intentId" },
+        "providerStatus": { "$ref": "#/$defs/recordProviderStatus" },
+        "failureCode": { "$ref": "#/$defs/failureCode" },
+        "retryable": { "type": "boolean" },
+        "auditEvidenceReference": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/mutationEvidence" },
+        "truthModel": { "$ref": "#/$defs/truthModel" }
+      }
+    },
+    "intentStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intentId", "providerStatus", "agentStatus", "retryable", "auditEvidenceReference"],
+      "properties": {
+        "intentId": { "$ref": "#/$defs/intentId" },
+        "providerStatus": { "$ref": "#/$defs/intentProviderStatus" },
+        "agentStatus": { "$ref": "#/$defs/agentStatus" },
+        "failureCode": { "$ref": "#/$defs/failureCode" },
+        "retryable": { "type": "boolean" },
+        "auditEvidenceReference": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/statusEvidence" }
+      }
+    },
+    "cleanupStaleResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerStatus", "cleaned", "preserved", "retryable", "auditEvidenceReference", "evidence", "truthModel"],
+      "properties": {
+        "providerStatus": {
+          "$ref": "#/$defs/cleanupStaleProviderStatus",
+          "description": "`cleanup_intent_recorded` means durable Agent cleanup work was recorded; `no_stale_intents` is a terminal no-op with `retryable=false`. Neither status is provider cleanup proof or authoritative DNS absence proof."
+        },
+        "cleaned": { "type": "integer" },
+        "preserved": { "type": "integer" },
+        "intents": { "type": "array", "items": { "$ref": "#/$defs/intentId" } },
+        "retryable": {
+          "type": "boolean",
+          "description": "True only for retryable Agent cleanup publication. The terminal `no_stale_intents` no-op result returns false."
+        },
+        "auditEvidenceReference": { "type": "string" },
+        "evidence": { "$ref": "#/$defs/mutationEvidence" },
+        "truthModel": { "$ref": "#/$defs/truthModel" }
+      }
+    },
+    "checkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["propagated", "authoritativeObserved", "retryable", "auditEvidenceReference", "evidence"],
+      "properties": {
+        "propagated": {
+          "type": "boolean",
+          "description": "True only when the expected TXT value was independently observed on an authoritative server according to this check policy; false is not DNS-01 success."
+        },
+        "authoritativeObserved": {
+          "type": "boolean",
+          "description": "True only for request-time authoritative observation of the exact expected TXT value. Provider readback or Agent delivery alone must not set this true."
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "True when authoritative propagation has not yet been observed and bounded polling may continue; false for observed success or terminal validation failures."
+        },
+        "auditEvidenceReference": { "type": "string" },
+        "failureCode": { "$ref": "#/$defs/failureCode" },
+        "evidence": { "$ref": "#/$defs/checkEvidence" }
+      }
+    }
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M4-004",
+  "slice_id": "HXV1-M4",
+  "feature": "Local release supply-chain evidence gate",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED_LOCAL_RELEASE_SUPPLY_CHAIN",
+  "verified_at": "2026-08-05T18:13:58.628Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "74299e3918a4fefc73ac73cb54b4ad2c66bc27d6",
+  "summary": "HXV1-M4-004 adds and executes a local M4 release supply-chain evidence gate. The retained clean-source evidence includes a lockfile SBOM summary, license inventory, npm audit result, image-reference inventory, source provenance digest, and local lab signed-checksum verification. This is local release-readiness evidence only and does not create a release candidate or claim production signing approval, live HexDNS, production custody, QA_FULL, human approvals, or production readiness.",
+  "implemented": [
+    "Public M4 release supply-chain command `npm run qa:m4:release-supply-chain`",
+    "Retained clean-source release supply-chain evidence at `evidence/execution/HXV1-M4-004-release-supply-chain.json`",
+    "Lockfile SBOM summary and digest",
+    "Lockfile license inventory and digest",
+    "Local npm audit vulnerability report through `npm run qa:supply-chain`",
+    "Digest-pinned and approved local-built image-reference inventory digest",
+    "Current-source provenance digest from tracked files",
+    "Local lab Ed25519 signed-checksum verification without exporting a private key",
+    "Focused tests and secret-scan coverage for the release supply-chain wrapper"
+  ],
+  "runtime_result": {
+    "artifact": "evidence/execution/HXV1-M4-004-release-supply-chain.json",
+    "classification": "M4_LOCAL_RELEASE_SUPPLY_CHAIN_EVIDENCE_PASSED_WITH_EXTERNAL_APPROVALS_PENDING",
+    "sbom_component_count": 98,
+    "production_component_count": 94,
+    "development_component_count": 4,
+    "license_count": 6,
+    "unknown_license_count": 0,
+    "npm_audit_total_vulnerabilities": 0,
+    "runtime_image_count": 19,
+    "all_runtime_images_pinned": true,
+    "source_digest_sha256": "4115101335027779d060a6058f142cc163f7994b249c964b6a6fc6bbaba5cd6b",
+    "signed_checksums_mode": "LOCAL_LAB_SIGNATURE_ONLY",
+    "signed_checksums_verified": true,
+    "result_digest": "625e2e01d1775276dc9edacd2a9282419d228045c1b39bcad169b99e62d59acf"
+  },
+  "tests": [
+    {
+      "command": "node --check scripts/qa/release-supply-chain.mjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node --test test/release-supply-chain.test.js test/release-readiness.test.js test/cp6-release-integrity.test.js",
+      "result": "PASS",
+      "details": "9/9 tests passed"
+    },
+    {
+      "command": "npm run qa:m4:release-supply-chain",
+      "result": "PASS",
+      "details": "Functional dirty-tree implementation check passed before implementation commit."
+    },
+    {
+      "command": "HEXSHIELD_M4_SUPPLY_CHAIN_EVIDENCE_PATH=evidence/execution/HXV1-M4-004-release-supply-chain.json npm run qa:m4:release-supply-chain",
+      "result": "PASS",
+      "details": "Clean-head retained evidence passed with tested_worktree_clean true."
+    },
+    {
+      "command": "npm run qa:m4:release-readiness",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run lint",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ],
+  "security_checks": [
+    "Release-candidate creation remains false.",
+    "Production readiness and production approval remain false.",
+    "QA_FULL remains unclaimed.",
+    "Live HexDNS evidence remains false.",
+    "Human QA and UAT signoff remain false.",
+    "Production hardware custody evidence remains false.",
+    "Production release signing evidence remains false.",
+    "Local lab signature proves checksum binding only and does not export the private key.",
+    "Evidence path retention is restricted to `evidence/execution/`.",
+    "No raw secrets, private keys, tokens, Authorization headers, or raw DNS-01 TXT values are recorded."
+  ],
+  "known_limitations": [
+    "No exact `1.0.0-rc.N` release candidate artifact was created.",
+    "No production signing authority, release owner approval, or production provenance-service attestation exists.",
+    "External scanner reports remain blocked until Trivy, Grype, OSV Scanner, Semgrep, or approved equivalent tooling is available for the exact release candidate.",
+    "No production-like topology performance run.",
+    "No Product/SRE performance approval.",
+    "No live HexDNS endpoint, scoped credential, safe-domain, Agent-publication, authoritative-observation, cleanup, or activation evidence.",
+    "No production custody approval.",
+    "No human QA, UAT, security, operations, custody, release, or performance signoff."
+  ],
+  "evidence_files": [
+    "scripts/qa/release-supply-chain.mjs",
+    "test/release-supply-chain.test.js",
+    "package.json",
+    "scripts/secret-scan.js",
+    "docs/release/HEXSHIELD_V1_RELEASE_READINESS.md",
+    "docs/performance/HEXSHIELD_V1_CAPACITY_AND_LIMITS.md",
+    "docs/README.md",
+    "evidence/execution/HXV1-M4-004-release-supply-chain.json"
+  ],
+  "contains_runtime_envoy_evidence": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "release_candidate_creation_allowed": false,
+  "release_candidate_created": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false
+}

@@ -1,0 +1,92 @@
+{
+  "row_id": "CP4F-001",
+  "slice_id": "CP4F",
+  "feature": "Identity and policy dashboard browser workflow",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T04:40:01.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "1804560c07e659d7e96068bb9eaacfb5eeafc7c7",
+  "requirement_ids": [
+    "Prompt section 11 dashboard-first verification",
+    "CP4F-IDENTITY-DASHBOARD-BROWSER",
+    "CP4F-RESPONSIVE-KEYBOARD-SAFE-STATUS"
+  ],
+  "implemented": [
+    "Added a CP4 fixture-authenticated dashboard smoke script for BFF plus signed-policy runtime state.",
+    "Dashboard Access Policies and Users and Devices panels now render visible nontechnical headings backed by persisted API state.",
+    "Dashboard detail grids wrap long policy digest values without mobile page overflow.",
+    "Operational tables are contained inside bounded horizontal scroll regions on narrow screens.",
+    "Playwright browser verification covered fixture login, policy/device dashboard visibility, sensitive-marker absence, desktop layout, mobile layout, and keyboard focus."
+  ],
+  "tests_run": [
+    "npm run cp4:identity-dashboard-smoke",
+    "npm run cp4:runtime-policy-smoke",
+    "node --test test/control-plane.test.js test/cp4-runtime-policy.test.js",
+    "npm run build",
+    "npm run lint",
+    "npm test",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "retired DNS product name scan",
+    "Playwright MCP browser assertions at 1440x1000 and 390x844"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:identity-dashboard-smoke returned ok true with dashboard_status 200, identity_status 200, policy_version_visible true, device_counts_visible true, contains_live_opa_evidence false, contains_live_keycloak_evidence false, and qa_full_claimed false.",
+    "PASS: npm run cp4:runtime-policy-smoke returned 4 passing tests.",
+    "PASS: node --test test/control-plane.test.js test/cp4-runtime-policy.test.js returned 15 passing tests.",
+    "PASS: npm run build and npm run lint returned success.",
+    "PASS: npm test returned 248 passing tests.",
+    "PASS: npm run fmt, npm run secret-scan, and git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches.",
+    "PASS: desktop browser assertions found required policy/device labels visible, no duplicate IDs, no secret markers, no nav/main overlap, bounded layout, and Tab focus on primary navigation.",
+    "PASS: mobile browser assertions found required policy/device labels visible, no page-level horizontal overflow, identity panels inside viewport, and wide tables contained in scroll regions."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp4:identity-dashboard-smoke to verify the fixture-authenticated identity dashboard without live Keycloak or live OPA.",
+    "Operator can log in with fixture auth and see Access policy runtime with policy bundle and digest metadata.",
+    "Operator can see User and device runtime state with session and managed/revoked device counts.",
+    "Operator can navigate the dashboard by keyboard with visible focus.",
+    "Operator can use the dashboard on a narrow viewport without identity panels or technical values widening the page."
+  ],
+  "security_test_results": [
+    "Dashboard smoke and browser assertions checked for obvious private key, Authorization, Bearer token, client secret, password, and key-block markers.",
+    "Live OPA and live Keycloak evidence are explicitly false in the smoke output.",
+    "Fixture evidence is not treated as live external evidence or independent QA.",
+    "No raw private keys, raw DNS-01 TXT values, direct PowerDNS access, HexDNS database access, zone-file writes, broad DNS admin, QA_FULL, or production-ready claim was added."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": false,
+  "contains_live_opa_evidence": false,
+  "contains_browser_automation": true,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is browser automation against fixture auth and fixture policy runtime, not live Keycloak, live OPA, independent QA, UAT, or production readiness evidence.",
+    "Policy bundle persistence and decision audit events remain pending.",
+    "Live Keycloak/OIDC callback and token validation remain pending.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Persist policy bundle state and policy decision audit events.",
+    "Run live Keycloak/OIDC flow when configured.",
+    "Run live OPA sidecar/server evidence if required by release criteria.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_opa": false,
+    "fixture_called_live_keycloak": false,
+    "fixture_called_live_hexdns": false,
+    "browser_qa_invented": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

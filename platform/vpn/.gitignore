@@ -1,0 +1,103 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+**/*-private.pem
+**/*-key.pem
+
+# JavaScript dependencies and generated output
+**/node_modules/
+**/.npm/
+**/.pnpm-store/
+**/.yarn/
+**/.vite/
+**/.cache/
+**/coverage/
+**/dist/
+*.tsbuildinfo
+
+# .NET output (Node entry points also use bin/, so keep this scoped)
+.dotnet/
+.dotnet-cli-home/
+.nuget-packages/
+.dotnet-install.ps1
+client/windows/**/bin/
+client/windows/**/obj/
+client/windows/**/TestResults/
+client/windows/artifacts/
+*.nupkg
+*.snupkg
+*.trx
+*.coverage
+*.coveragexml
+
+# Gradle and JVM output
+**/.gradle/
+**/.kotlin/
+client/windows-java/**/build/
+client/windows-java/**/out/
+*.class
+hs_err_pid*
+
+# Generated evidence; only deliberate current pointers belong in source
+**/test-evidence/**
+!**/test-evidence/*current*.json
+!**/test-evidence/*latest*.json
+proofpack-*.out.log
+proofpack-*.err.log
+spikes/**/artifacts/
+
+# Runtime state; retain only committed directory skeletons
+deploy/runtime/**
+!deploy/runtime/**/
+!deploy/runtime/**/.gitkeep
+demo-recommission-*/runtime/**
+deploy/state/
+deploy/backups/
+deploy/bundles/
+deploy/release/
+support-bundles/
+
+# Temporary files and logs
+/tmp/
+**/tmp/
+**/*.log
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+*.pid
+*.dmp
+*.dump
+
+# Local release products and verification markers
+*.zip
+*.tgz
+*.tar
+*.tar.gz
+*.age
+*.sha256
+*.sha256.txt
+.release-verified
+
+# OS and editor metadata
+.DS_Store
+__MACOSX/
+._*
+Thumbs.db
+Desktop.ini
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+~$*

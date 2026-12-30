@@ -1,0 +1,10 @@
+{
+  "title": "HexDNS DNS Operations",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    { "type": "timeseries", "title": "DNS Provider Operations", "targets": [{ "expr": "sum by (operation,result) (rate(hexdns_dns_provider_operations_total[5m]))" }] },
+    { "type": "stat", "title": "Provider Health", "targets": [{ "expr": "hexdns_dns_provider_health" }] },
+    { "type": "stat", "title": "External Recursion Guard Placeholder", "targets": [{ "expr": "hexdns_external_recursion_blocked" }] }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "finding_id": "REL-006",
+  "classification": "CONFIRMED_RELIABILITY_DEFECT",
+  "severity": "P1_HIGH",
+  "original_reproduction": "Run the CP2 local issuance path or inspect a disposable PostgreSQL outbox after POST /api/v1/applications and one default service-worker pass.",
+  "original_result": "The API emitted an application.registered outbox event, but the default worker handler set did not include that known first-party event, so it entered DEAD_LETTER with HANDLER_NOT_REGISTERED.",
+  "root_cause": "Known application registration notification was produced by the API but omitted from the service worker handler registry while unknown-topic dead-letter behavior remained correct.",
+  "files_changed": [
+    "services/worker/worker.js",
+    "test/worker-control-plane.test.js"
+  ],
+  "tests_added": [
+    "test/worker-control-plane.test.js"
+  ],
+  "verification_commands": [
+    "npm run qa:worker:runtime",
+    "npm run qa:sp:m2"
+  ],
+  "verification_results": [
+    "PASS: service-worker defaults process application.registered to PROCESSED with no failure_code.",
+    "PASS: unknown worker.missing events still enter DEAD_LETTER with redacted actionable metadata.",
+    "PASS: SP-M2 worker, restore, xDS/SDS, CP3, CP5, and secret-scan gate passed."
+  ],
+  "benchmark_before": {},
+  "benchmark_after": {},
+  "security_regression": "NOT_APPLICABLE",
+  "failure_regression": "PASSED: known event processing and unknown event dead-letter runtime tests",
+  "performance_regression": "NOT_APPLICABLE",
+  "known_limitations": [
+    "Production dead-letter paging ownership still requires operations approval."
+  ],
+  "external_blockers": [
+    "PRODUCTION_PAGING_APPROVAL",
+    "INDEPENDENT_FAILURE_QA"
+  ],
+  "commit_shas": [
+    "70838eb"
+  ],
+  "verified_at": "2026-07-24T15:53:32Z",
+  "status": "CLOSED",
+  "evidence_scope": "LOCAL_POSTGRESQL_RUNTIME",
+  "contains_production_evidence": false,
+  "contains_human_signoff": false
+}

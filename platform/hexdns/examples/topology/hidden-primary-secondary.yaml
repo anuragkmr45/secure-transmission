@@ -1,0 +1,31 @@
+product: HexDNS Airgap
+topology: hidden-primary-secondary
+production: true
+secretsEncryption: file-key
+sites:
+  - code: DC1
+    production: true
+  - code: DC2
+    production: true
+nodes:
+  - hostname: pdns-primary-dc1
+    site: DC1
+    roles: [auth-primary, hidden-primary]
+    clientFacing: false
+  - hostname: pdns-secondary-dc2
+    site: DC2
+    roles: [auth-secondary]
+    clientFacing: true
+transfer:
+  zone: corp.internal.
+  mode: axfr
+  ixfrStatus: not-proven-documented
+  tsig:
+    name: corp-transfer
+    algorithm: hmac-sha256
+    custody: file-key
+  allowedTargets:
+    - pdns-secondary-dc2
+ports:
+  primaryAuth: 1155
+  secondaryAuth: 1255

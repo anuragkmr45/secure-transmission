@@ -1,0 +1,102 @@
+{
+  "row_id": "ORCH-007",
+  "slice_id": "S0",
+  "feature": "Project-scoped development cleanup",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "Prompt section 11 Cleanup rules"
+  ],
+  "adr_ids": [],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "deploy/compose/docker-compose.yml",
+    "Node.js >=20"
+  ],
+  "implementation_paths": [
+    "scripts/dev/cleanup.mjs",
+    "package.json"
+  ],
+  "migration_paths": [],
+  "api_paths": [],
+  "test_paths": [
+    "test/dev-clean.test.js"
+  ],
+  "developer_test_commands": [
+    "node --test test/dev-clean.test.js",
+    "npm run dev:clean -- --dry-run --project hexshield-cp3",
+    "npm run dev:clean",
+    "npm test",
+    "npm run lint",
+    "npm run fmt",
+    "npm run build",
+    "npm run secret-scan",
+    "npm run ga-readiness",
+    "npm run tracker:validate",
+    "git diff --check"
+  ],
+  "developer_test_results": [
+    "PASS: node --test test/dev-clean.test.js returned 7 pass, 0 fail",
+    "PASS: npm run dev:clean -- --dry-run --project hexshield-cp3 emitted a HexShield-scoped Docker Compose down plan and allowed temporary file plan without invoking Docker",
+    "PASS: npm run dev:clean completed Docker Compose down for hexshield-cp1, hexshield-cp2, and hexshield-cp3 with project-scoped volume/orphan cleanup; allowed temporary root CA files were already missing",
+    "PASS: npm test returned 203 pass, 0 fail",
+    "PASS: npm run lint, npm run fmt, npm run build, npm run secret-scan, npm run ga-readiness, npm run tracker:validate, and git diff --check"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway",
+    "identity",
+    "observability",
+    "integration-hexdns",
+    "qa",
+    "failure-test",
+    "airgap"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING: developer dry-run verified the public command shape, but no independent QA/UAT signer has accepted the cleanup workflow"
+  ],
+  "negative_test_results": [
+    "PASS: unsafe Compose project name `default` is rejected",
+    "PASS: non-HexShield temporary file paths are rejected",
+    "PASS: implementation avoids global Docker prune commands",
+    "PASS: cleanup supplies a non-secret Compose interpolation fallback so `down` works when HEXSHIELD_DB_SECRET is absent"
+  ],
+  "security_test_results": [
+    "Cleanup scope is restricted to Compose project names matching `hexshield-*`",
+    "Temporary cleanup paths must resolve under `/tmp` or `/private/tmp` and basename must start with `hexshield-`",
+    "No `docker system prune` or `docker volume prune` command is used"
+  ],
+  "failure_test_results": [
+    "PASS: unsafe project and unsafe path refusal paths are covered by focused tests"
+  ],
+  "regression_result": "Full commit-gate regression passed: npm test returned 203 pass, 0 fail; lint, format, build, secret scan, GA readiness, tracker validation, and git diff --check passed",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "README.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "The dry-run command proves scope planning only; actual container cleanup depends on local Docker availability and running HexShield Compose projects",
+    "The command intentionally refuses resources outside HexShield project scope and does not prune the user's broader Docker environment"
+  ],
+  "blockers": [],
+  "skipped_tests": [],
+  "commit_shas": [
+    "d471ff1e459f8663cbe95819d7add3afb50383ce"
+  ],
+  "verified_at": "2026-07-23T16:59:52Z",
+  "verified_by_role": "developer",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

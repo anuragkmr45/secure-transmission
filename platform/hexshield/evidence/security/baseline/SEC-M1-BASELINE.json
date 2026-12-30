@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "phase": "SEC-M1",
+  "title": "Threat model, attack surface, and verified security baseline",
+  "classification": "LOCAL_AUTOMATED_PARTIAL",
+  "started_at": "2026-08-03T14:26:00Z",
+  "recorded_at": "2026-08-03T17:14:07Z",
+  "repository_root": "/Users/anuragkumar/Desktop/HexTool/HexShield",
+  "starting_branch": "main",
+  "upstream": "origin/main",
+  "audit_branch_created": false,
+  "audit_branch_reason": "Repository AGENTS.md prohibits creating a branch unless the user asks; no branch request was made.",
+  "starting_commit": "63cc2bd6de13a992ab2117f65a7d5d8d0a26f5e6",
+  "baseline_commit": "561685b2113383c429be9bdc3446f305493ddd56",
+  "reference_commit_is_ancestor": true,
+  "reference_commit": "a85db6d",
+  "version": "0.17.2-s17c",
+  "preexisting_user_changes": [
+    ".DS_Store",
+    "evidence/execution/CURRENT_STATE.json"
+  ],
+  "tools": {
+    "node": "v24.12.0",
+    "npm": "11.6.2",
+    "docker": "29.5.3",
+    "docker_compose": "v5.1.4",
+    "openssl": "3.6.1",
+    "jq": "1.7.1",
+    "postgresql_client": "TOOLING_UNAVAILABLE",
+    "semgrep": "1.172.0, digest-pinned container",
+    "gitleaks": "8.30.1, digest-pinned container",
+    "trufflehog": "3.96.0, digest-pinned container",
+    "trivy": "0.73.0, digest-pinned container",
+    "grype": "0.116.1, digest-pinned container",
+    "osv_scanner": "2.4.0, digest-pinned container",
+    "syft": "1.50.0, digest-pinned container",
+    "cosign": "3.1.2, digest-pinned container",
+    "zap": "2.17.0, digest-pinned container",
+    "testssl": "3.2.4, digest-pinned container",
+    "h2spec": "2.6.0, digest-pinned container"
+  },
+  "component_versions": {
+    "node_runtime_image": "24-alpine, digest sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd",
+    "postgresql": "16.14, runtime-inspected from configured digest",
+    "envoy": "1.38.0, runtime-inspected from configured digest",
+    "keycloak": "26.4.7, exact smoke-script tag/digest pulled and scanned during SEC-M1",
+    "opa": "1.11.1-static, exact smoke-script tag/digest pulled and scanned during SEC-M1",
+    "step_ca": "0.30.2, runtime-inspected from locally built reference image",
+    "prometheus": "2.55.1, configured tag/digest and effective image digest inspected",
+    "alertmanager": "0.27.0, configured tag/digest and effective image digest inspected",
+    "grafana": "11.3.1, configured tag/digest and effective image digest inspected",
+    "otel_collector": "0.115.1, configured tag/digest and effective image digest inspected"
+  },
+  "executed_commands": [
+    {
+      "command": "npm test",
+      "result": "PASS",
+      "summary": "350 tests: 348 passed, 0 failed, 2 runtime tests skipped because disposable database variables were absent"
+    },
+    {
+      "command": "npm run lint",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run build",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run tracker:validate",
+      "result": "PASS",
+      "summary": "202 pre-campaign rows validated"
+    },
+    {
+      "command": "npm run evidence:findings:validate",
+      "result": "PASS",
+      "summary": "20 legacy finding records validated"
+    },
+    {
+      "command": "npm run ga-readiness",
+      "result": "PASS_WITH_EXTERNAL_GATES",
+      "summary": "HexDNS L3 remains DEV_PARTIAL"
+    },
+    {
+      "command": "npm audit --omit=dev --json",
+      "result": "PASS",
+      "summary": "0 advisories across 93 production dependencies"
+    },
+    {
+      "command": "npm run qa:supply-chain",
+      "result": "PASS_WITH_TOOLING_GAPS"
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "PASS_STATIC_ONLY"
+    },
+    {
+      "command": "npm run qa:sp:m1",
+      "result": "PASS",
+      "summary": "87 tests passed"
+    },
+    {
+      "command": "npm run qa:sp:m2",
+      "result": "PASS",
+      "summary": "worker runtime 8, restore runtime 2, focused suite 63"
+    },
+    {
+      "command": "npm run qa:sp:m3",
+      "result": "PASS",
+      "summary": "21 tests passed"
+    },
+    {
+      "command": "npm run qa:sp:m4",
+      "result": "PASS_WITH_DECLARED_EXTERNAL_GATES"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "reference Compose start with project-scoped resources",
+      "result": "BLOCKED_LOCAL_COLLISION",
+      "summary": "Loopback port 15432 was already owned by an unrelated project; the partial HexShield project was removed without changing the owner"
+    },
+    {
+      "command": "reference Compose plus temporary port-only override, profiles pki/gateway/observability/ha",
+      "result": "PASS_LOCAL_DEV_LAB",
+      "summary": "18 current-HEAD containers created; 17 running, one successful one-shot initializer, and all 11 declared health checks healthy"
+    },
+    {
+      "command": "sanitized Docker inspect/top/network/listener inventory",
+      "result": "PASS",
+      "summary": "Per-service images, identities, mounts, filesystem modes, capabilities, security options, resources, network attachments, health, and loopback publications retained without environment or secret values"
+    },
+    {
+      "command": "project-scoped Compose down --volumes --remove-orphans and exact temporary override removal",
+      "result": "PASS",
+      "summary": "Zero hexshield-sec-m1 containers, networks, or volumes remained; unrelated lab network remained present"
+    },
+    {
+      "command": "isolated image version inspection for PostgreSQL, Envoy, and step-ca",
+      "result": "PASS",
+      "summary": "PostgreSQL 16.14, Envoy 1.38.0, and step-ca 0.30.2; version containers used no network, read-only roots, dropped capabilities, no-new-privileges, and bounded resources"
+    },
+    {
+      "command": "digest-pinned Semgrep with semgrep-rules commit 40b8c63f75dc7c22c8a77482d73bfb864b146f7e",
+      "result": "EXECUTED_REQUIRES_TRIAGE",
+      "summary": "492 tracked files, 319 rules, 98 low-confidence or correctness-oriented results, and one syntax warning; manual review found no confirmed vulnerability and retained the parse warning as incomplete coverage"
+    },
+    {
+      "command": "digest-pinned Gitleaks full-history scan with 100 percent redaction",
+      "result": "EXECUTED_REVIEWED",
+      "summary": "15 generic-key heuristics, all in historical test or fixture paths; no candidate value was retained or externally verified"
+    },
+    {
+      "command": "digest-pinned TruffleHog Git scan with verification and updates disabled",
+      "result": "EXECUTED_REVIEWED",
+      "summary": "Two unverified URI candidates in test files; Raw and RawV2 were removed before persistence"
+    },
+    {
+      "command": "digest-pinned OSV-Scanner against package-lock.json",
+      "result": "EXECUTED_TIME_BOUNDED",
+      "summary": "98 packages inspected through the live osv.dev API on 2026-08-03 with zero matches; live advisory data is mutable and this is not proof of absence"
+    },
+    {
+      "command": "digest-pinned Syft source-tree CycloneDX 1.7 generation",
+      "result": "EXECUTED_PARTIAL",
+      "summary": "96 components and 47 dependency relationships; source inventory only, not release, image, Helm, or provenance completeness proof"
+    },
+    {
+      "command": "digest-pinned Trivy and Grype source scans with recorded database snapshots",
+      "result": "EXECUTED_REVIEWED",
+      "summary": "No source dependency vulnerability matches from either tool; Trivy reported one low Dockerfile healthcheck heuristic that is satisfied by the reference Compose service"
+    },
+    {
+      "command": "digest-pinned Trivy and Grype offline scans of ten exact Compose-runtime and smoke image archives",
+      "result": "EXECUTED_REQUIRES_TRIAGE",
+      "summary": "Eight Compose-runtime images plus exact Keycloak and OPA smoke images produced advisory matches, including fix-available high or critical scanner severities; Trivy found zero image secret candidates. Counts diverged between tools and require official-advisory applicability and reachability review before confirmation"
+    },
+    {
+      "command": "exact temporary scanner workspace cleanup",
+      "result": "PASS",
+      "summary": "The mode-0700 scanner workspace, raw intermediate output, image archives, database caches, and temporary rule checkout were deleted after the sanitized aggregate was complete"
+    },
+    {
+      "command": "SEC-M1 final repository verification gate",
+      "result": "PASS_WITH_DECLARED_EXTERNAL_GATES",
+      "summary": "npm test passed 395 of 397 tests with zero failures and two expected database-environment skips; lint, format, build, secret scan, 20 legacy findings, 30 security findings, baseline/scanner evidence, 207 tracker rows, GA readiness, supply-chain, Docker hardening, and git diff checks passed"
+    }
+  ],
+  "scanners": {
+    "npm_audit": {
+      "status": "EXECUTED",
+      "database_freshness": "registry response retrieved 2026-08-03"
+    },
+    "repository_secret_scan": {
+      "status": "EXECUTED",
+      "database_freshness": "NOT_APPLICABLE_PATTERN_GATE"
+    },
+    "semgrep": {
+      "status": "EXECUTED_REQUIRES_TRIAGE",
+      "image": "semgrep/semgrep@sha256:65dcd4408adda7c183a6b4550cb1e9b19f7f627a6fbb7e0559bd466bedc44d7b",
+      "rule_snapshot": "semgrep/semgrep-rules commit 40b8c63f75dc7c22c8a77482d73bfb864b146f7e",
+      "database_freshness": "Rules commit pinned; retrieved 2026-08-03",
+      "result": "98 results and one syntax warning; manual triage found no confirmed vulnerability"
+    },
+    "gitleaks": {
+      "status": "EXECUTED_REVIEWED",
+      "image": "zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+      "database_freshness": "Built-in rules from immutable 8.30.1 image",
+      "result": "15 redacted test or fixture heuristics; no retained raw candidate values"
+    },
+    "trufflehog": {
+      "status": "EXECUTED_REVIEWED",
+      "image": "trufflesecurity/trufflehog@sha256:aa821cf4ace8861c7d096d83818cdf7bb9719028a52d37a52eaad44086a52577",
+      "database_freshness": "Built-in detectors from immutable 3.96.0 image; updates disabled",
+      "result": "Two unverified test-file URI candidates; verification disabled and raw fields omitted"
+    },
+    "trivy": {
+      "status": "EXECUTED_REQUIRES_TRIAGE",
+      "image": "aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c",
+      "database_freshness": "DB updated 2026-08-03T14:43:04.772935128Z; local DB sha256 5dce6a7b7d6596c8595a11f14a6f1ae6406bc4b1ed31dc6f6f3fe0494faa6ba7; OCI DB sha256:3d9ac2dcf97e923fad3065ddb2262b0790426a7f87b3ec06b70462dc7b5ddc6a; checks sha256:a55ef4122a1683407bb0f85cbfa95b5b4622376292463b908f71230ae1534b02; Java DB updated 2026-08-03T01:24:02.348348214Z, OCI sha256:8a8e6f28332f81c09f8cd575f8fda8b1c30fb5fe4c30f7f55ce06a01a6cc93c7, local sha256 37d20897c8027d1831285676276e1142dd97446bd9d6989db532583b32dcf91c",
+      "result": "Source: zero vulnerabilities, one low Compose-satisfied Dockerfile heuristic, zero secret candidates. Ten images: advisory matches requiring triage, zero secret candidates"
+    },
+    "grype": {
+      "status": "EXECUTED_REQUIRES_TRIAGE",
+      "image": "anchore/grype@sha256:1e71065c0a4cff3e6bd3b8add525ffac4343eb4971694eb90a31cf6d4d3e85db",
+      "database_freshness": "Schema v6.1.9 built 2026-08-03T07:21:25Z; source archive checksum sha256:f262605b2343e2e6dd336f8def08eb60fc6f89932a14d3831c40e7b9ed7e9396; local DB sha256 5bb0025881e5b53ffefd74627399145b3a488febfd6f01ea067cfbcb891e7a79",
+      "result": "Source: zero matches. Ten images: advisory matches requiring triage; cross-tool counts differ"
+    },
+    "osv_scanner": {
+      "status": "EXECUTED_TIME_BOUNDED",
+      "image": "ghcr.io/google/osv-scanner@sha256:5116601dedc01c1c580eb92371883ec052fc4c13c3fbc109d621a63ac416d475",
+      "database_freshness": "osv.dev live API retrieved 2026-08-03; mutable source",
+      "result": "Zero package-lock matches across 98 packages"
+    },
+    "syft": {
+      "status": "EXECUTED_PARTIAL",
+      "image": "anchore/syft@sha256:1288ea4c8b38767b4e620c1e312c8cb26b6e887a99b4f07ab6cd19fc6f225026",
+      "database_freshness": "Catalogers from immutable 1.50.0 image",
+      "result": "CycloneDX 1.7 source SBOM with 96 components and 47 relationships; sha256 98b2c5ada47bed56ffd956632b39bc3e759a236c05092f9ea8ae946140735678"
+    },
+    "cosign": {
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED",
+      "image": "gcr.io/projectsigstore/cosign@sha256:d91bc4e7e95e8d2f549c747a72dc174f90579e410a1695f57f686674f84ce849",
+      "database_freshness": "Not applicable; version 3.1.2 verified",
+      "result": "Production trust root and custody remain external; local release-integrity use is pending SEC-M2"
+    },
+    "zap_baseline": {
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED",
+      "image": "ghcr.io/zaproxy/zaproxy@sha256:8d387b1a63e3425beef4846e39719f5af2a787753af2d8b6558c6257d7a577a2",
+      "database_freshness": "Immutable ZAP 2.17.0 image; add-on inventory will be recorded at execution",
+      "result": "Bounded project-local DAST pending SEC-M2"
+    },
+    "testssl": {
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED",
+      "image": "drwetter/testssl.sh@sha256:c1a54a31bb596e09f79f91823468512e9c0794eb522340ff228875971514695c",
+      "database_freshness": "Immutable 3.2.4 image",
+      "result": "Bounded project-local TLS scan pending SEC-M2"
+    },
+    "h2spec": {
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED",
+      "image": "summerwind/h2spec@sha256:5f4a65c30cae8569558ced048b4bfe0dcf01a221e36767ae504ccd8348a7aeb0",
+      "database_freshness": "Immutable 2.6.0 image",
+      "result": "Bounded project-local HTTP/2 conformance scan pending SEC-M2"
+    }
+  },
+  "scanner_evidence": "evidence/security/scanners/SEC-M1-SCANNER-SUMMARY.json",
+  "runtime_baseline": {
+    "initial_project_containers": 0,
+    "initial_project_networks": 0,
+    "initial_project_volumes": 0,
+    "reference_compose_attempt": "BLOCKED_LOCAL_COLLISION",
+    "reference_compose_detail": "Reference Compose hard-coded loopback ports 15432 and 18080. Port 15432 was already owned by an unrelated local project, which remained untouched.",
+    "isolated_port_override_attempt": "PASS_LOCAL_DEV_LAB",
+    "isolated_project": "hexshield-sec-m1",
+    "runtime_evidence": "evidence/security/baseline/SEC-M1-CONTAINER-RUNTIME.json",
+    "runtime_summary": "18 containers were inspected: 17 running and one successful one-shot initializer. Declared health checks were healthy, all host publications were loopback-only, all root filesystems were read-only, and all services had no-new-privileges. The PostgreSQL and PKI initializer capability exceptions were recorded. PID and CPU limits were absent and all services shared one bridge.",
+    "cleanup": "PASS: zero project containers, networks, and volumes remained; the exact temporary override was removed; the unrelated lab network remained present"
+  },
+  "security_assertions": {
+    "no_live_hexdns_evidence": true,
+    "no_production_evidence": true,
+    "no_human_signoff": true,
+    "raw_secret_evidence_retained": false,
+    "unrelated_docker_projects_changed": false
+  },
+  "phase_status": "COMPLETE",
+  "verification_level": "DEV_FULL",
+  "maturity": "NOT_MATURE"
+}

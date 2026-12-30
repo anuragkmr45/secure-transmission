@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SecureTransmission.Client.Service</RootNamespace>
+    <AssemblyName>SecureTransmission.VpnClient.Service</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SecureTransmission.Client.Core/SecureTransmission.Client.Core.csproj" />
+    <ProjectReference Include="../SecureTransmission.Client.Platform.Windows/SecureTransmission.Client.Platform.Windows.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecureTransmission.Client.Tests" />
+  </ItemGroup>
+</Project>

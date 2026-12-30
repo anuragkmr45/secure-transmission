@@ -1,0 +1,393 @@
+{
+  "manifest_version": "1.0.0",
+  "product": "HexShield",
+  "last_reconciled": "2026-08-06",
+  "purpose": "Executable inventory for public API authorization, route action/resource binding, CSRF, idempotency, and explicit non-OPA exceptions.",
+  "public_rest_contract": "schemas/hexshield-control-plane.openapi.json",
+  "runtime_owner": "services/api/server.js",
+  "validator": "scripts/qa/api-authorization-surface.mjs",
+  "summary": {
+    "public_operations": 35,
+    "policy_enforced_operations": 23,
+    "bff_self_service_exceptions": 2,
+    "probe_signature_operations": 2,
+    "control_plane_mutations_requiring_idempotency": 10
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "security": "public",
+      "policy_enforced": false,
+      "exception_reason": "Unauthenticated liveness endpoint returns only process status."
+    },
+    {
+      "method": "GET",
+      "path": "/readyz",
+      "security": "public",
+      "policy_enforced": false,
+      "exception_reason": "Unauthenticated readiness endpoint returns only readiness state and fails closed during restore reconciliation."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/config",
+      "security": "public",
+      "policy_enforced": false,
+      "exception_reason": "Unauthenticated configuration endpoint exposes only safe auth/probe mode booleans."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/oidc/login",
+      "security": "public",
+      "policy_enforced": false,
+      "exception_reason": "OIDC login bootstrap creates a browser-bound authorization request before a BFF session exists."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/callback",
+      "security": "public",
+      "policy_enforced": false,
+      "exception_reason": "OIDC callback validates state, nonce, PKCE, browser binding, and tokens before creating a BFF session."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/oidc/backchannel-logout",
+      "security": "public",
+      "policy_enforced": false,
+      "mutation": true,
+      "csrf_required": false,
+      "idempotency_required": false,
+      "exception_reason": "OIDC back-channel logout validates a signed logout token from the configured issuer before revoking matching BFF sessions."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/fixture-login",
+      "security": "public_lab_fixture",
+      "policy_enforced": false,
+      "mutation": true,
+      "csrf_required": false,
+      "idempotency_required": false,
+      "exception_reason": "Fixture login exists only in explicit loopback lab fixture mode and is refused in production profiles."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/local-login",
+      "security": "public",
+      "policy_enforced": false,
+      "mutation": true,
+      "csrf_required": false,
+      "idempotency_required": false,
+      "exception_reason": "Local login authenticates bootstrapped local admin credentials before creating a server-side BFF session and is reachable only in local auth mode."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "security": "bff_session_self_service",
+      "policy_enforced": false,
+      "exception_reason": "Session introspection returns only the caller's public BFF session after cookie validation."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "security": "bff_session_self_service",
+      "policy_enforced": false,
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": false,
+      "exception_reason": "Logout must remain available to the authenticated caller and is limited to revoking that caller's server-side session."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/probe-target",
+      "security": "probe_signature",
+      "policy_enforced": false,
+      "exception_reason": "Independent probe target lookup uses probe request signature authentication instead of BFF policy."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/probe-results",
+      "security": "probe_signature",
+      "policy_enforced": false,
+      "mutation": true,
+      "csrf_required": false,
+      "idempotency_required": false,
+      "exception_reason": "Independent probe result ingestion uses signed probe authentication and correlation matching, not BFF session policy."
+    },
+    {
+      "method": "GET",
+      "path": "/metrics",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "metrics.read",
+      "resource": "metrics:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/policies/runtime",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "policy.read",
+      "resource": "policy:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/policies/audit",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "policy.audit.read",
+      "resource": "policy_audit:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/events/export",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "audit.export.read",
+      "resource": "audit_export:*",
+      "required_roles": ["operator", "security_reviewer", "auditor"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/identity/summary",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "identity.read",
+      "resource": "identity:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/identity/sessions/revoke",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "identity.sessions.revoke",
+      "resource": "identity:*",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/applications",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "applications.read",
+      "resource": "application_collection:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/operations/summary",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "operations.read",
+      "resource": "operations:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/gateways",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "gateways.read",
+      "resource": "gateway_collection:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/certificates",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "certificates.read",
+      "resource": "certificate_collection:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/activations",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "activations.read",
+      "resource": "activation_collection:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "applications.register",
+      "resource": "application_collection:*",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/applications/{id}",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "application.update",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/applications/{id}",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "application.delete",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/enable",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "application.enable",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/disable",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "application.disable",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/reconcile",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "application.reconcile",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/certificates",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "certificate.request",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/dns/manual-request",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "manual_dns.request",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/applications/{id}/dns/manual-observations",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "manual_dns.observe",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator"],
+      "mutation": true,
+      "csrf_required": true,
+      "idempotency_required": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/applications/{id}/activation",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "activation.read",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/applications/{id}",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "application.read",
+      "resource": "application:app-authz-fixture",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    },
+    {
+      "method": "GET",
+      "path": "/dashboard",
+      "security": "bff_session_policy",
+      "policy_enforced": true,
+      "action": "dashboard.read",
+      "resource": "dashboard:*",
+      "required_roles": ["operator", "viewer", "security_reviewer"],
+      "mutation": false,
+      "csrf_required": false,
+      "idempotency_required": false
+    }
+  ]
+}

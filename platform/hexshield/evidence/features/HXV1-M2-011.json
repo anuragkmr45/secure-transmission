@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-011",
+  "slice_id": "HXV1-M2",
+  "feature": "Envoy DNS SAN advisory image remediation gate",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_TESTED",
+  "verified_at": "2026-08-05T18:05:00+05:30",
+  "owner": "HexShield engineering",
+  "date": "2026-08-05",
+  "implemented": [
+    "Moved the active Docker Compose gateway service from Envoy 1.38.0 to the patched Envoy 1.38.3 multi-arch OCI image index digest.",
+    "Added a deterministic `npm run qa:envoy-advisory` gate that rejects the affected 1.38.0 through 1.38.2 line, digestless images, mutable tags, and unexpected Envoy digests.",
+    "Added focused tests for the advisory gate, including regression cases for the prior affected 1.38.0 pin and a digestless patched tag.",
+    "Verified the pulled patched image reports Envoy 1.38.3 when invoking the Envoy binary directly."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/qa/envoy-advisory-gate.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/envoy-advisory-gate.test.js",
+      "result": "passed",
+      "pass": 3,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:envoy-advisory",
+      "result": "passed"
+    },
+    {
+      "command": "docker pull envoyproxy/envoy:v1.38.3@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb",
+      "result": "passed",
+      "evidence": "Docker reported the exact sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb digest."
+    },
+    {
+      "command": "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --memory 256m --pids-limit 128 --entrypoint envoy envoyproxy/envoy:v1.38.3@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb --version",
+      "result": "passed",
+      "evidence": "The binary reported Envoy 1.38.3."
+    },
+    {
+      "command": "HEXSHIELD_DB_SECRET=hexshield-local-dev-only HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway up -d --force-recreate hexshield-api hexshield-worker hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+      "result": "passed",
+      "evidence": "The patched Envoy gateway container started healthy from image ID 5f7c43e11474."
+    },
+    {
+      "command": "npm run cp3:nonroot-key-custody-smoke",
+      "result": "passed"
+    },
+    {
+      "command": "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke",
+      "result": "passed",
+      "evidence": "The aggregate CP3 runtime smoke returned ok=true and IMPLEMENTED_AND_RUNTIME_VERIFIED."
+    }
+  ],
+  "security_checks": [
+    "The active gateway image remains immutable and digest-pinned.",
+    "The advisory gate rejects the prior affected Envoy 1.38.0 pin and digestless patched tags.",
+    "The direct binary version check used no network, no secrets, no private keys, and no persisted runtime configuration.",
+    "The full CP3 runtime handoff smoke passed against the patched Envoy image, including exact SNI/Host, HTTP/2 authority, xDS/SDS mTLS, SDS rotation/NACK retention, backend mTLS negative paths, probe, dashboard, and outage continuity.",
+    "The finding remains open in FIXING state because the embedded-NUL DNS SAN original-path black-box retest and independent retest are not complete.",
+    "No private-key bytes, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, QA_FULL claim, independent QA/UAT signoff, or production-ready claim was added."
+  ],
+  "external_gates": [
+    "safe_embedded_nul_dns_san_runtime_retest",
+    "independent_security_retest",
+    "independent_qa",
+    "uat",
+    "production_approval"
+  ],
+  "evidence_files": [
+    "deploy/compose/docker-compose.yml",
+    "scripts/qa/envoy-advisory-gate.mjs",
+    "test/envoy-advisory-gate.test.js",
+    "evidence/security/findings/HS-SEC-0010.json",
+    "docs/security/SECURITY_REFERENCE_BASELINE.md",
+    "docs/security/REMEDIATION_PLAN.md",
+    "docs/security/SECURITY_AUDIT_REPORT.md",
+    "docs/security/SECURITY_REQUIREMENTS_MATRIX.md",
+    "docs/security/SECURITY_TEST_MATRIX.md"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "embedded_nul_original_path_retested": false,
+    "full_cp3_gateway_runtime_regression_passed": true,
+    "finding_closed": false
+  },
+  "commit": "82fae047a27c608987eb483f3af3ca1f8eaecd90"
+}

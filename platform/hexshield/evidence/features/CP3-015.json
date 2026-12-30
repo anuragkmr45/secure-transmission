@@ -1,0 +1,160 @@
+{
+  "row_id": "CP3-015",
+  "slice_id": "CP3",
+  "feature": "Authenticated xDS node transport",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "Prompt Phase 3 Node authentication",
+    "Prompt Phase 3 xDS service",
+    "Prompt Phase 3 node-scoped configuration",
+    "Prompt Phase 3 ACK/NACK"
+  ],
+  "adr_ids": [
+    "ADR-CP-009",
+    "ADR-CP-022"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP2-001",
+    "CP3-002",
+    "CP3-003",
+    "CP3-008",
+    "CP3-011",
+    "CP3-012"
+  ],
+  "implementation_paths": [
+    "services/xds/server.js",
+    "deploy/envoy/gateway-a.yaml",
+    "deploy/compose/docker-compose.yml",
+    "scripts/cp3/prepare-backend-mtls.mjs",
+    "scripts/cp3/xds-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "POST /v3/discovery:listeners",
+    "POST /v3/discovery:routes",
+    "POST /v3/discovery:clusters",
+    "POST /v3/discovery:endpoints",
+    "GET /state"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/xds-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "HEXSHIELD_DB_SECRET=<redacted> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway config",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "npm run dev:clean -- --project hexshield-cp3",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:xds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke",
+    "npm run dev:clean -- --project hexshield-cp3",
+    "npm run tracker:sync",
+    "npm run tracker:validate",
+    "npm test",
+    "npm run build",
+    "npm run ga-readiness",
+    "legacy DNS product-name repository scan",
+    "docker ps --format '{{.Names}}' | rg '^hexshield-'",
+    "test ! -e /private/tmp/hexshield-cp3-root-ca.crt"
+  ],
+  "developer_test_results": [
+    "PASS: node --test test/cp3-gateway.test.js returned 19 pass, 0 fail",
+    "PASS: lint, format, secret scan, Compose config validation, and git diff --check passed before Docker runtime verification",
+    "PASS: CP2 compose smoke passed after retry once the API readiness endpoint was healthy; the first attempt hit a transient startup socket reset while services were still settling",
+    "PASS: runtime certificate preparation issued backend-server, gateway-client, xds-server, sds-server, and gateway-server-v2 artifacts without printing key material",
+    "PASS: gateway profile started healthy with xDS served over HTTPS mTLS",
+    "PASS: npm run cp3:xds-smoke returned ok=true, transport=https-mtls, authenticated_identity=gateway-a.hexshield.test, authenticated requests for LDS/RDS/CDS/EDS, and unauthenticated discovery rejected with HTTP 403",
+    "PASS: npm run cp3:compose-smoke returned ok=true and xds_authenticated=true while preserving exact SNI/Host, backend mTLS, identity-header sanitization, and direct-backend blocking",
+    "PASS: npm run cp3:qa-public-interface-smoke returned ok=true and preserved the aggregate CP3 runtime checks",
+    "PASS: project-scoped cleanup removed CP3 containers, volumes, and the temporary root CA copy",
+    "PASS: tracker sync completed and tracker validation passed with 109 rows",
+    "PASS: full npm test returned 212 pass, 0 fail",
+    "PASS: build, GA readiness, old DNS product name scan, Docker cleanup check, and temporary root CA absence check passed"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:xds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "black_box_qa_results": [
+    "PASS: developer-run public-interface xDS smoke observed authenticated Envoy xDS requests and rejected unauthenticated discovery over HTTPS",
+    "PASS: developer-run aggregate CP3 handoff harness passed with xDS HTTPS mTLS",
+    "QA_PENDING: this is developer-run runtime evidence, not independent QA/UAT signoff"
+  ],
+  "negative_test_results": [
+    "PASS: direct processDiscoveryRequest rejects missing authenticated identity when expectedClientIdentity is configured",
+    "PASS: direct processDiscoveryRequest rejects wrong authenticated identity",
+    "PASS: public xDS discovery request without a client certificate returns HTTP 403 xds_node_authentication_required"
+  ],
+  "security_test_results": [
+    "xDS discovery requires the gateway client certificate identity gateway-a.hexshield.test when configured",
+    "Envoy validates the xDS server DNS SAN xds.hexshield.test and uses TLS 1.3 for the xDS cluster",
+    "xDS server state records only safe identity and request counters, not certificate bytes or private-key material",
+    "No bearer token or shared secret is committed for xDS node authentication",
+    "Secret scan passed after the xDS mTLS changes",
+    "Repository-wide old DNS product name scan returned zero matches"
+  ],
+  "failure_test_results": [
+    "PASS: unauthenticated xDS discovery is denied with a safe error",
+    "PASS: CP3 outage smoke still passed inside the aggregate harness after xDS and SDS were stopped"
+  ],
+  "regression_result": "Focused CP3 tests, lint, format, secret scan, Compose config validation, git diff whitespace check, Docker xDS smoke, gateway compose smoke, aggregate public-interface handoff harness, full npm test with 212 pass and 0 fail, build, GA readiness, tracker validation with 109 rows, old DNS product name scan, Docker cleanup check, temporary root CA absence check, and project-scoped cleanup passed.",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "docs/architecture/HEXSHIELD_PRODUCT_CONTEXT.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This is the single-gateway Docker reference xDS authentication path, not a multi-gateway or HA ADS design",
+    "Independent QA/UAT remains required before QA_FULL can be claimed",
+    "Production certificate custody approval remains separate site policy work"
+  ],
+  "blockers": [
+    "Independent black-box QA signoff remains pending",
+    "Final production HSM/secret-store custody approval remains open where required by site policy"
+  ],
+  "skipped_tests": [
+    "Independent QA/UAT",
+    "Multi-gateway xDS node-authentication matrix",
+    "Production HSM/TPM/PKCS#11/CSI/SPIRE custody integration"
+  ],
+  "commit_shas": [
+    "6853bd7a047fdd80047a90cde636af1dbfea2ada"
+  ],
+  "verified_at": "2026-07-23T17:36:37Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

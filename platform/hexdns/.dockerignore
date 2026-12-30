@@ -1,0 +1,31 @@
+.git
+.DS_Store
+
+**/node_modules
+**/dist
+**/.output
+**/.vinxi
+**/.tanstack
+**/.nitro
+**/playwright-report
+**/test-results
+
+# Local environment files and generated TLS material must never enter a
+# repository-root Docker build context. Examples remain available from Git/docs.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p8
+**/*.p12
+deploy/onprem/.local
+
+.hexdns-airgap-bundles
+.hexdns-rc-bundles
+.hexdns-backups
+.hexdns-support
+.hexdns-airgap-work
+
+*.log
+*.tmp

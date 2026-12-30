@@ -1,0 +1,65 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+rule_files:
+  - alerts.yml
+  - dns-query-volume.rules.yml
+
+scrape_configs:
+  - job_name: hexdns-manager
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - manager-api:8080
+
+  - job_name: hexdns-agent
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 127.0.0.1:18080
+
+  - job_name: hexdns-dnsdist
+    basic_auth:
+      username: admin
+      password: lab-only
+    static_configs:
+      - targets:
+          - dnsdist:8083
+        labels:
+          environment_id: lab
+          site_id: lab-site
+          cluster_id: lab-dns
+          node_id: lab-dns-1
+          plane: recursive
+    metrics_path: /metrics
+
+  - job_name: hexdns-powerdns
+    static_configs:
+      - targets:
+          - pdns-auth:8081
+        labels:
+          environment_id: lab
+          site_id: lab-site
+          cluster_id: lab-dns
+          node_id: lab-dns-1
+          plane: authoritative
+    metrics_path: /metrics
+
+  - job_name: hexdns-unbound
+    static_configs:
+      - targets:
+          - unbound-exporter:9167
+        labels:
+          environment_id: lab
+          site_id: lab-site
+          cluster_id: lab-dns
+          node_id: lab-dns-1
+          plane: recursive
+    metrics_path: /metrics

@@ -1,0 +1,110 @@
+{
+  "row_id": "CP3-SPLIT",
+  "slice_id": "CP3",
+  "feature": "CP3 internal, external, and human gate split",
+  "classification": "IN_PROGRESS_WITH_EXTERNAL_GATES",
+  "requirement_ids": [
+    "Prompt section 1 immediate continuation rule",
+    "CP3-INTERNAL_IMPLEMENTATION",
+    "CP3-EXTERNAL_INTEGRATION",
+    "CP3-HUMAN_SIGNOFF",
+    "CP3-NO-PROJECT-WIDE-BLOCKER-FROM-HEXDNS"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP3-001",
+    "CP3-013",
+    "CP3-019",
+    "CP3-020",
+    "CP3-021",
+    "CP3-022"
+  ],
+  "implementation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md",
+    "evidence/execution/CURRENT_STATE.json"
+  ],
+  "api_paths": [],
+  "test_paths": [
+    "scripts/tracker/validate.mjs",
+    "scripts/secret-scan.js"
+  ],
+  "developer_test_commands": [
+    "AGENTS.md read",
+    "docs/architecture/HEXSHIELD_PRODUCT_CONTEXT.md read",
+    "evidence/execution/CURRENT_STATE.json read",
+    "IMPLEMENTATION_STATUS.md read",
+    "WORK_QUEUE.md read",
+    "active CP3 tracker rows read",
+    "npm run tracker:sync",
+    "npm run tracker:validate",
+    "npm run secret-scan",
+    "npm run fmt",
+    "retired DNS product-name scan",
+    "git diff --check"
+  ],
+  "developer_test_results": [
+    "CP3 macro status reconciled from global BLOCKED to IN_PROGRESS with CP3A-CP3H gates.",
+    "CP3A through CP3F are internal implementation scopes; CP3G is external HexDNS evidence; CP3H is human QA/UAT signoff.",
+    "No fixture/manual/developer evidence was promoted to live HexDNS evidence, production custody evidence, human signoff, or QA_FULL."
+  ],
+  "docker_profiles": [],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING: no independent human QA/UAT signoff was supplied."
+  ],
+  "negative_test_results": [
+    "The split preserves CP3G as blocked instead of inventing live HexDNS evidence.",
+    "The split preserves CP3H as QA_PENDING instead of inventing human signoff."
+  ],
+  "security_test_results": [
+    "No runtime code, secret handling, DNS mutation, TLS, key material, PowerDNS, HexDNS database, or zone-file path was changed.",
+    "Status text keeps live HexDNS, manual DNS, fixture evidence, production custody, and human signoff distinct."
+  ],
+  "failure_test_results": [
+    "External live HexDNS and human signoff gates remain explicit blockers and cannot be hidden by internal implementation progress."
+  ],
+  "regression_result": "Tracker/status/evidence split only; runtime behavior unchanged.",
+  "blocked_status": "IN_PROGRESS_WITH_EXTERNAL_GATES",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [],
+  "known_limitations": [
+    "Live HexDNS DNS-01 and application-record evidence is still absent.",
+    "Production key-custody validation and human QA/UAT signoff remain external gates.",
+    "This evidence file proves the split only; it does not prove new runtime behavior."
+  ],
+  "required_to_unblock": [
+    "Complete CP3B-CP3F internal implementation and automated verification.",
+    "Run prepared live HexDNS DNS-01 and application-record tests when HexDNS is ready.",
+    "Obtain production custody approval where required.",
+    "Obtain independent QA/UAT signoff."
+  ],
+  "blockers": [
+    "CP3G live HexDNS endpoint, scoped credentials, and dedicated application-record contract unavailable.",
+    "CP3H independent human QA/UAT signoff unavailable."
+  ],
+  "skipped_tests": [
+    "Live HexDNS DNS-01 proof",
+    "Live HexDNS application-record proof",
+    "Independent human QA/UAT signoff"
+  ],
+  "contains_mock_only_evidence": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "commit_shas": [
+    "7b73328"
+  ],
+  "verified_at": "2026-07-23T21:18:29Z",
+  "verified_by_role": "Codex Goal Mode split reconciliation",
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-009",
+  "slice_id": "HXV1-M2",
+  "feature": "Scoped runtime PKI cross-read closure",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-08-05T17:28:23+05:30",
+  "owner": "HexShield engineering",
+  "date": "2026-08-05",
+  "implemented": [
+    "Removed the chmod requirement on the PKI live parent so certificate publication works when Docker exposes only scoped identity subdirectories.",
+    "Closed the local Docker reference-profile HS-SEC-0012 retest by proving own-key positive access and foreign private-key denial across Envoy, backend, xDS, SDS, and probe.",
+    "Adjusted xDS/SDS issued-response acknowledgement handling for observed Envoy behavior: nonce-bound NACKs may report the last accepted or omitted version, ACKs may omit resource names or version when nonce-bound, and version-only REST refreshes are not recorded as ACKs.",
+    "Added safe xDS acknowledgement rejection metadata that records only reason strings, booleans, and counts.",
+    "Retested the complete CP3 public-interface harness from a fresh project-scoped pki plus gateway stack."
+  ],
+  "tests": [
+    {
+      "command": "node --test test/cp2-pki.test.js",
+      "result": "passed",
+      "pass": 11,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/cp3-gateway.test.js",
+      "result": "passed",
+      "pass": 41,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/xds-sds-security.test.js",
+      "result": "passed",
+      "pass": 7,
+      "fail": 0
+    },
+    {
+      "command": "node --check internal/control-plane/pki-issuer.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check internal/control-plane/issued-response-ledger.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check services/xds/server.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check services/sds/server.js",
+      "result": "passed"
+    },
+    {
+      "command": "npm run dev:clean",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp2:prepare-pki-dev",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp3:prepare-dev-auth",
+      "result": "passed"
+    },
+    {
+      "command": "docker compose pki profile up with redacted local DB secret",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp2:compose-smoke",
+      "result": "passed"
+    },
+    {
+      "command": "docker compose worker prepare-backend-mtls with redacted local DB secret",
+      "result": "passed"
+    },
+    {
+      "command": "docker compose gateway profile up with redacted local DB secret",
+      "result": "passed"
+    },
+    {
+      "command": "docker compose copy step-ca root certificate to local temporary root CA path",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp3:nonroot-key-custody-smoke",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp3:qa-public-interface-smoke",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Fresh Docker runtime key-custody smoke proved runtime services can read only their required private keys and cannot read foreign private keys.",
+    "Runtime private keys stayed owner-only mode 0600 and UID/GID 101 in the Docker reference profile; the public trust bundle stayed readable without exposing private material.",
+    "The aggregate CP3 public-interface smoke retained exact SNI/Host/:authority enforcement, backend mTLS, direct-backend isolation, SDS rotation/NACK LKG retention, and control-plane outage continuity after the scoped-mount retest.",
+    "xDS/SDS acknowledgement rejection metadata records only safe reason strings, booleans, and counts; request bodies and key material are not stored.",
+    "No private-key bytes, raw DNS-01 values, tokens, Authorization headers, live HexDNS claim, QA_FULL claim, production custody claim, or production-ready claim was added."
+  ],
+  "external_gates": [
+    "production_key_custody_provider_approval",
+    "live_hexdns",
+    "independent_qa",
+    "uat",
+    "production_readiness",
+    "remaining_p1_findings"
+  ],
+  "evidence_files": [
+    "evidence/security/findings/HS-SEC-0012.json",
+    "internal/control-plane/pki-issuer.js",
+    "internal/control-plane/issued-response-ledger.js",
+    "services/xds/server.js",
+    "services/sds/server.js",
+    "test/cp2-pki.test.js",
+    "test/cp3-gateway.test.js",
+    "test/xds-sds-security.test.js",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": true,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "secret_material_exposed": false,
+    "raw_private_keys_logged": false,
+    "raw_dns01_values_logged": false,
+    "qa_full_claimed": false,
+    "production_readiness_claimed": false,
+    "hs_sec_0012_local_docker_closed": true,
+    "production_custody_claimed": false
+  }
+}

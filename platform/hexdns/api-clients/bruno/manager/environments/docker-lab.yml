@@ -1,0 +1,37 @@
+name: docker-lab
+variables:
+  - name: baseUrl
+    value: http://127.0.0.1:18080
+    enabled: true
+    secret: false
+    description: Manager API exposed by deploy/lab/docker-compose.yml.
+  - name: username
+    value: ""
+    enabled: true
+    secret: false
+    description: Supply with --env-var username=<user> or BRUNO_MANAGER_USERNAME.
+  - name: password
+    value: ""
+    enabled: true
+    secret: true
+    description: Supply with --env-var password=<password> or BRUNO_MANAGER_PASSWORD.
+  - name: token
+    value: ""
+    enabled: true
+    secret: true
+    description: Runtime bearer token. Login smoke sets this automatically; CI may pass --env-var token=<token>.
+  - name: zoneId
+    value: ""
+    enabled: true
+    secret: false
+    description: Optional zone ID for zone-specific requests.
+  - name: nodeId
+    value: ""
+    enabled: true
+    secret: false
+    description: Optional node ID for node-specific requests.
+  - name: backupId
+    value: ""
+    enabled: true
+    secret: false
+    description: Optional backup ID for restore-plan requests.

@@ -1,0 +1,88 @@
+{
+  "finding_id": "HS-SEC-0011",
+  "title": "Pinned Keycloak 26.4.7 smoke runtime falls within two high-severity advisory ranges",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "If JWT Authorization Grant or Policy Enforcer features are enabled, authentication or authorization bypasses may be present in the test/reference identity runtime.",
+  "affected_assets": [
+    "OIDC identity",
+    "authorization decisions"
+  ],
+  "affected_components": [
+    "Keycloak 26.4.7 smoke runtime"
+  ],
+  "trust_boundary": "Identity provider -> BFF/policy consumer",
+  "cwe": [
+    "CWE-347",
+    "CWE-863"
+  ],
+  "capec": [
+    "CAPEC-115"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.2.1"
+  ],
+  "owasp_api_top10": [
+    "API2:2023",
+    "API5:2023"
+  ],
+  "wstg": [],
+  "stride": [
+    "Spoofing",
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Affected optional Keycloak feature is enabled"
+  ],
+  "reproduction_environment": "Manual primary-advisory match against the local smoke image pin.",
+  "reproduction_commands": [
+    "rg -n '26\\.4\\.7' scripts/cp4",
+    "npm run cp4:keycloak-runtime-smoke"
+  ],
+  "observed_result": "The smoke runtime pin is below 26.6.4, the vendor-patched floor for two advisories; feature applicability is not yet established.",
+  "expected_secure_result": "Smoke/runtime identity dependencies use a current patched immutable version and disabled unused affected features.",
+  "exploitability": "Feature-dependent and currently unproven in HexShield's flow.",
+  "blast_radius": "Local identity qualification and any deployment copied from it.",
+  "detection_result": "No current gate maps image features to advisories.",
+  "recovery_complexity": "Pending minimized reproduction and SEC-M2 classification.",
+  "root_cause": "Security advisory freshness was not tied to the smoke image pin.",
+  "affected_paths": [
+    "scripts/cp4/keycloak-runtime-smoke.mjs"
+  ],
+  "proposed_fix": "Upgrade to a patched current Keycloak image, pin its digest, explicitly disable unused affected features, and rerun OIDC/BFF tests.",
+  "tests_required": [
+    "Version/digest pin assertion",
+    "OIDC/BFF runtime regression",
+    "Affected feature disabled assertion"
+  ],
+  "status": "REPRODUCING",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Pending SEC-M2 confirmation and SEC-M3 remediation.",
+  "external_blockers": [],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "applicationGeneration": "2026.07.25-1",
+  "applicationId": "checkout",
+  "applicationOwner": "payments-platform",
+  "approvalContext": {
+    "approvalId": "approval-20260725-hexshield-checkout",
+    "approvedAt": "2026-07-24T23:00:03Z",
+    "approvedBy": "hexshield-policy",
+    "reason": "Approved gateway VIP publication"
+  },
+  "approvedGatewayVIPs": ["10.20.60.81", "10.20.60.82"],
+  "correlationId": "hexshield-corr-20260725-0001",
+  "environment": "prod",
+  "fqdn": "hexshield-app.acme-agent-1784933509.corp.internal.",
+  "gatewayClusterId": "gw-prod-edge-1",
+  "namespace": "payments",
+  "recordType": "A",
+  "requestExpiresAt": "2026-07-25T23:00:03Z",
+  "serviceIdentity": "hexshield-prod",
+  "site": "dc1",
+  "ttl": 60,
+  "values": ["10.20.60.81", "10.20.60.82"],
+  "zone": "acme-agent-1784933509.corp.internal."
+}

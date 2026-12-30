@@ -1,0 +1,15 @@
+{
+  "name": "secure-transmission-gateway-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fail-closed strongSwan/IKEv2 gateway adapter for broker-authorized Secure Transmission IPsec sessions",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node bin/gateway-agent.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "check": "node --check bin/gateway-agent.mjs && node --test \"test/*.test.mjs\""
+  }
+}

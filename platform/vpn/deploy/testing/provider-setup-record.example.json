@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "siteId": "CHANGE_ME_SITE_ID",
+  "scope": "functional",
+  "providers": [
+    {
+      "service": "CHANGE_ME_DATABASE_IDP_CA_DNS_NTP_CNI_LB_HEXDNS_HEXSHIELD_SIEM_BACKUP",
+      "product": "CHANGE_ME_SELECTED_PRODUCT",
+      "version": "CHANGE_ME_EXACT_VERSION",
+      "owner": "CHANGE_ME_NAMED_OWNER",
+      "deploymentTargets": ["CHANGE_ME_TARGET_IDS"],
+      "installRunbookPath": "provider-runbooks/CHANGE_ME.md",
+      "installRunbookSha256": "CHANGE_ME_64_HEX",
+      "offlineArtifactManifestPath": "provider-artifacts/CHANGE_ME.json",
+      "offlineArtifactManifestSha256": "CHANGE_ME_64_HEX",
+      "publicEndpoints": ["CHANGE_ME_INTERNAL_ENDPOINTS"],
+      "publicTrustSha256": ["CHANGE_ME_64_HEX"],
+      "protectedSecretReference": "CHANGE_ME_APPROVED_SECRET_STORE_REFERENCE_ONLY",
+      "configured": false,
+      "readinessEvidence": [],
+      "haRequired": false,
+      "failoverRunbookPath": null,
+      "backupRestoreRunbookPath": null,
+      "rpoSeconds": null,
+      "rtoSeconds": null,
+      "acceptedBy": null
+    }
+  ]
+}

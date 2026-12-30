@@ -1,0 +1,99 @@
+admin:
+  address:
+    socket_address:
+      address: 127.0.0.1
+      port_value: 9901
+
+node:
+  id: gateway-a
+  cluster: hexshield-gateway
+
+dynamic_resources:
+  lds_config:
+    api_config_source:
+      api_type: REST
+      cluster_names:
+        - xds_cluster
+      refresh_delay: 1s
+  cds_config:
+    api_config_source:
+      api_type: REST
+      cluster_names:
+        - xds_cluster
+      refresh_delay: 1s
+
+static_resources:
+  clusters:
+    - name: sds_cluster
+      type: STRICT_DNS
+      connect_timeout: 2s
+      dns_lookup_family: V4_ONLY
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config:
+            http2_protocol_options: {}
+      load_assignment:
+        cluster_name: sds_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: hexshield-sds
+                      port_value: 8085
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: sds.hexshield.test
+          common_tls_context:
+            tls_params:
+              tls_minimum_protocol_version: TLSv1_3
+              tls_maximum_protocol_version: TLSv1_3
+            tls_certificates:
+              - certificate_chain:
+                  filename: /var/lib/hexshield/pki/live/gateway-a.hexshield.test/gateway-client.crt
+                private_key:
+                  filename: /var/lib/hexshield/pki/live/gateway-a.hexshield.test/gateway-client.key
+            validation_context:
+              trusted_ca:
+                filename: /var/lib/hexshield/pki/trust/root_ca.crt
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher:
+                    exact: sds.hexshield.test
+    - name: xds_cluster
+      type: STRICT_DNS
+      connect_timeout: 2s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: xds_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: hexshield-xds
+                      port_value: 8083
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: xds.hexshield.test
+          common_tls_context:
+            tls_params:
+              tls_minimum_protocol_version: TLSv1_3
+              tls_maximum_protocol_version: TLSv1_3
+            tls_certificates:
+              - certificate_chain:
+                  filename: /var/lib/hexshield/pki/live/gateway-a.hexshield.test/gateway-client.crt
+                private_key:
+                  filename: /var/lib/hexshield/pki/live/gateway-a.hexshield.test/gateway-client.key
+            validation_context:
+              trusted_ca:
+                filename: /var/lib/hexshield/pki/trust/root_ca.crt
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher:
+                    exact: xds.hexshield.test

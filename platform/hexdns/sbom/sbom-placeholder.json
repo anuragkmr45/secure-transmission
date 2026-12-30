@@ -1,0 +1,19 @@
+{
+  "bomFormat": "HexDNS-SBOM-Placeholder",
+  "specVersion": "slice11",
+  "metadata": {
+    "component": "HexDNS Airgap",
+    "legalReviewRequired": true
+  },
+  "components": [
+    { "name": "PowerDNS Authoritative", "type": "container-image" },
+    { "name": "Unbound", "type": "container-image" },
+    { "name": "dnsdist", "type": "container-image" },
+    { "name": "PostgreSQL", "type": "container-image" },
+    { "name": "Go", "type": "toolchain" },
+    { "name": "React frontend stack", "type": "application-dependencies" }
+  ],
+  "limitations": [
+    "Placeholder only; generate SPDX or CycloneDX before production release."
+  ]
+}

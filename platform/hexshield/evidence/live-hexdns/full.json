@@ -1,0 +1,90 @@
+{
+  "artifact_type": "hexshield_hexdns_full_live_local_gate",
+  "classification": "LIVE_HEXDNS_DNS01_AND_APPLICATION_RECORD_WORKFLOWS_VERIFIED",
+  "captured_at": "2026-08-08T14:06:00+05:30",
+  "suite": "full",
+  "qa_status": "QA_PENDING",
+  "qa_full_claimed": false,
+  "contains_live_hexdns_evidence": true,
+  "contains_human_qa_signoff": false,
+  "production_ready_claimed": false,
+  "production_gate_eligible": false,
+  "command": "source /tmp/hexshield-hexdns-lab-handoff-full-1786178268.env && npm run qa:hexdns:full",
+  "hexdns_source": {
+    "repository": "/Users/anuragkumar/Desktop/HexTool/hexdns",
+    "branch": "main",
+    "observed_head": "8fc0358ae09cfea9f3c552c38244f8d051613b41",
+    "handoff_implementation_commit": "8fc0358ae09cfea9f3c552c38244f8d051613b41"
+  },
+  "safe_lab_reference": {
+    "zone": "hexshield.test.",
+    "application_fqdn": "app.hexshield.test",
+    "dns01_challenge_fqdn": "_acme-challenge.backend.hexshield.test.",
+    "manager_transport": "https",
+    "token_source": "file",
+    "dns01_token_source": "file",
+    "application_record_token_source": "file",
+    "trust_source": "file",
+    "raw_dns01_txt_redacted": true
+  },
+  "dns01_workflow": {
+    "intent_id_present": true,
+    "record_type": "TXT",
+    "ttl": 30,
+    "provider_status": "cleanup_observed",
+    "agent_status": "cleaned",
+    "propagation_state": "cleaned",
+    "authoritative_observed": true,
+    "cleanup_observed": true,
+    "existing_intent_read_only": true,
+    "status_check_duration_ms": 28
+  },
+  "application_record_workflow": {
+    "application_id": "checkout",
+    "application_generation": "42",
+    "environment": "prod",
+    "site": "dc1",
+    "zone": "hexshield.test.",
+    "fqdn": "app.hexshield.test",
+    "record_type": "A",
+    "values": [
+      "10.20.60.81",
+      "10.20.60.82"
+    ],
+    "ttl": 60,
+    "gateway_cluster_id": "gw-prod-edge-1",
+    "approved_gateway_vips": [
+      "10.20.60.81",
+      "10.20.60.82"
+    ],
+    "change_id_present": true,
+    "mutation_performed_by_hexshield_gate": false,
+    "existing_change_read_only": true,
+    "observed_generation": "soa:2026072503",
+    "authoritative_verification": "observed"
+  },
+  "checks": {
+    "dns01_present_accepted": true,
+    "dns01_authoritative_observed": true,
+    "dns01_cleanup_accepted": true,
+    "dns01_agent_publication_verified": true,
+    "application_record_authoritative_observed": true,
+    "request_accepted_is_live_proof": false
+  },
+  "safety": {
+    "raw_token_printed": false,
+    "authorization_header_printed": false,
+    "raw_dns01_value_printed": false,
+    "private_key_printed": false,
+    "direct_powerdns_allowed": false,
+    "direct_hexdns_database_allowed": false,
+    "zone_file_write_allowed": false,
+    "generic_application_record_crud_allowed": false
+  },
+  "limitations": [
+    "This verifies live HexDNS Manager, Agent publication, authoritative DNS observation, DNS-01 cleanup evidence, and dedicated application-record observation in a bounded local Docker lab.",
+    "The HexShield gate verifies retained DNS-01 and application-record evidence read-only after the HexDNS-owned lab published it through the governed Agent path.",
+    "This is not a full HexShield activation proof through step-ca, SDS, xDS, Keycloak, OPA, backend mTLS, independent probe, and ACTIVE.",
+    "This is not production HexDNS evidence, independent QA, UAT, or production approval."
+  ]
+}

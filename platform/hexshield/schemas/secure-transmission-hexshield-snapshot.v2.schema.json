@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexshield.local/schemas/secure-transmission-hexshield-snapshot.v2.schema.json",
+  "title": "HexShield Secure Transmission Snapshot v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "schemaVersion", "sourceGeneration", "observedAt", "validUntil", "payloadDigestSha256", "projectionScope", "signature", "data"],
+  "properties": {
+    "source": { "const": "hexshield" },
+    "schemaVersion": { "const": 2 },
+    "sourceGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "observedAt": { "$ref": "secure-transmission-hexshield-snapshot.v1.schema.json#/$defs/timestamp" },
+    "validUntil": { "$ref": "secure-transmission-hexshield-snapshot.v1.schema.json#/$defs/timestamp" },
+    "payloadDigestSha256": { "$ref": "secure-transmission-hexshield-snapshot.v1.schema.json#/$defs/sha256" },
+    "projectionScope": { "$ref": "#/$defs/projectionScope" },
+    "signature": { "$ref": "secure-transmission-hexshield-snapshot.v1.schema.json#/$defs/signature" },
+    "data": { "$ref": "secure-transmission-hexshield-snapshot.v1.schema.json#/$defs/data" }
+  },
+  "$defs": {
+    "identifier": { "type": "string", "minLength": 1, "maxLength": 253 },
+    "projectionScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sites", "environments", "zones", "applicationIds", "tenants"],
+      "properties": {
+        "sites": { "type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } },
+        "environments": { "type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } },
+        "zones": { "type": "array", "maxItems": 1000, "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } },
+        "applicationIds": { "type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": { "type": "string", "format": "uuid" } },
+        "tenants": { "type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": { "$ref": "#/$defs/identifier" } }
+      }
+    }
+  }
+}

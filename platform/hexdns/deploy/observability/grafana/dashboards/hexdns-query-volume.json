@@ -1,0 +1,13 @@
+{
+  "title": "HexDNS DNS Query Volume",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {"type":"stat","title":"DNS Queries Received","targets":[{"expr":"sum(site_plane:hexdns_dns_queries:rate1m)"}],"fieldConfig":{"defaults":{"unit":"qps"}},"gridPos":{"h":6,"w":6,"x":0,"y":0}},
+    {"type":"stat","title":"SERVFAIL Ratio","targets":[{"expr":"sum(site_plane:hexdns_dns_servfail:ratio_rate5m)"}],"fieldConfig":{"defaults":{"unit":"percentunit"}},"gridPos":{"h":6,"w":6,"x":6,"y":0}},
+    {"type":"stat","title":"Resolver Cache Hit Ratio","targets":[{"expr":"sum(site_plane:hexdns_dns_cache_hit:ratio_rate5m)"}],"fieldConfig":{"defaults":{"unit":"percentunit"}},"gridPos":{"h":6,"w":6,"x":12,"y":0}},
+    {"type":"timeseries","title":"Queries Received by Site and Plane","targets":[{"expr":"site_plane:hexdns_dns_queries:rate1m","legendFormat":"{{site_id}} / {{plane}}"}],"fieldConfig":{"defaults":{"unit":"qps"}},"gridPos":{"h":9,"w":18,"x":0,"y":6}},
+    {"type":"timeseries","title":"Response Codes","targets":[{"expr":"site_plane_rcode:hexdns_dns_responses:rate5m","legendFormat":"{{rcode}}"}],"fieldConfig":{"defaults":{"unit":"ops"}},"gridPos":{"h":9,"w":18,"x":0,"y":15}}
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 2,
+  "policyId": "ST-OSS-GOV-001",
+  "policyStatus": "APPROVED",
+  "recordedAt": "2026-07-29",
+  "decision": "OpenVPN is not the production tunnel. This is not a blanket ban on approved open-source components.",
+  "scope": {
+    "productionTunnel": "strongswan-ikev2-ipsec-required",
+    "openVpnProductionPath": "prohibited",
+    "approvedOpenSourceComponents": "allowed-with-sbom-provenance-support-and-acceptance-evidence",
+    "historicalEvidence": "retained-only-when-marked-superseded"
+  },
+  "releaseRule": "Production promotion is denied if manifests, endpoint discovery, client transport wiring, or gateway runtime readiness expose OpenVPN UDP 1194, OpenVPN management sockets, or /dev/net/tun as the target packet path. Approved OSS such as strongSwan, Linux XFRM, nftables, Kubernetes, PostgreSQL, Node.js, and .NET may ship only with retained SBOM, provenance, vulnerability/support, license, hardening, and acceptance evidence.",
+  "components": [
+    {
+      "id": "TUNNEL-001",
+      "category": "production-vpn-data-plane",
+      "current": "OpenVPN/DCO management path",
+      "disposition": "RETIRED_FROM_PRODUCTION",
+      "target": "strongSwan IKEv2/IPsec using VICI lifecycle events, Linux XFRM, UDP 500/4500, and stxfrm0-style policy enforcement",
+      "closureEvidence": [
+        "VICI adapter tests",
+        "IKEv2 endpoint discovery tests",
+        "Kubernetes/systemd OpenVPN-port rejection guards",
+        "revocation and SA termination tests",
+        "strongSwan/charon integration evidence on target gateways"
+      ]
+    },
+    {
+      "id": "OSS-001",
+      "category": "approved-open-source-platform",
+      "current": "strongSwan, Linux XFRM, nftables, Kubernetes, PostgreSQL, Node.js, .NET and supporting libraries",
+      "disposition": "APPROVED_GOVERNED",
+      "target": "Retain protocol-independent broker, tunnel assertions, policy snapshots, firewall reconciliation, gateway lifecycle, WFP/DNS controls, audit, and HexDNS/HexShield integration boundaries",
+      "closureEvidence": [
+        "complete release SBOM",
+        "source/provenance and license notices",
+        "security patch and support process",
+        "offline update and rollback evidence",
+        "target deployment acceptance evidence"
+      ]
+    },
+    {
+      "id": "HEX-001",
+      "category": "trust-lifecycle-authorities",
+      "current": "HexDNS/HexShield signed event and snapshot integration",
+      "disposition": "APPROVED_BOUNDARY",
+      "target": "Trust Metadata API, Certificate API, Entropy API, and signed lifecycle webhooks/snapshots for public trust, certificate, QRNG package metadata, and rotation state",
+      "closureEvidence": [
+        "forbidden private key/PFX/raw entropy rejection tests",
+        "monotonic generation and stale event rejection tests",
+        "revocation-to-SA-termination tests",
+        "QRNG outage behavior evidence",
+        "signed snapshot reconciliation evidence"
+      ]
+    },
+    {
+      "id": "PQC-001",
+      "category": "post-quantum-tunnel-profile",
+      "current": "classical IKEv2 can ship first",
+      "disposition": "PQC_STRICT_BLOCKED_UNTIL_CLIENT_PROVES_NEGOTIATION",
+      "target": "RFC 9370 hybrid IKEv2 additional key exchange with ML-KEM-768, downgrade forbidden, and no fallback PQ claim",
+      "closureEvidence": [
+        "client RFC 9370/ML-KEM interoperability proof",
+        "downgrade rejection proof",
+        "negotiated additional key exchange session evidence",
+        "fragmentation/rekey/failure/load evidence",
+        "independent cryptographic review"
+      ]
+    }
+  ]
+}

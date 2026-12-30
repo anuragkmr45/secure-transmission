@@ -1,0 +1,185 @@
+info:
+  name: Verify a DNS query through the configured internal DNS path
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/dns/query"
+  body:
+    type: json
+    data: |-
+      {
+        "queryName": "hexdns.corp.internal.",
+        "queryType": "A",
+        "expectedValue": "192.168.0.6",
+        "expectedAnswers": [],
+        "server": "",
+        "port": 0,
+        "protocol": "udp",
+        "timeoutMs": 0
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: DNS query verification result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/query"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "queryName": "hexdns.corp.internal.",
+            "queryType": "A",
+            "expectedValue": "192.168.0.6",
+            "expectedAnswers": [],
+            "server": "",
+            "port": 0,
+            "protocol": "udp",
+            "timeoutMs": 0
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+  - name: 400 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/query"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "queryName": "hexdns.corp.internal.",
+            "queryType": "A",
+            "expectedValue": "192.168.0.6",
+            "expectedAnswers": [],
+            "server": "",
+            "port": 0,
+            "protocol": "udp",
+            "timeoutMs": 0
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/query"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "queryName": "hexdns.corp.internal.",
+            "queryType": "A",
+            "expectedValue": "192.168.0.6",
+            "expectedAnswers": [],
+            "server": "",
+            "port": 0,
+            "protocol": "udp",
+            "timeoutMs": 0
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 403 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/dns/query"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "queryName": "hexdns.corp.internal.",
+            "queryType": "A",
+            "expectedValue": "192.168.0.6",
+            "expectedAnswers": [],
+            "server": "",
+            "port": 0,
+            "protocol": "udp",
+            "timeoutMs": 0
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Requires `dns:export`. The Manager queries the configured DNS probe target, defaulting to the lab `dnsdist:53` listener, so users can verify records from the dashboard instead of running terminal `dig`.

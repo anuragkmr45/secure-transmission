@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_m4_local_release_supply_chain_evidence",
+  "ok": true,
+  "classification": "M4_LOCAL_RELEASE_SUPPLY_CHAIN_EVIDENCE_PASSED_WITH_EXTERNAL_APPROVALS_PENDING",
+  "started_at": "2026-08-05T18:13:56.575Z",
+  "completed_at": "2026-08-05T18:13:58.628Z",
+  "commit": "74299e3918a4fefc73ac73cb54b4ad2c66bc27d6",
+  "branch": "main",
+  "tested_worktree_clean": true,
+  "qa_status": "QA_PENDING",
+  "release_candidate_creation_allowed": false,
+  "release_candidate_created": false,
+  "release_candidate_claimed": false,
+  "production_approved": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false,
+  "contains_sbom_evidence": true,
+  "contains_vulnerability_report_evidence": true,
+  "contains_license_inventory_evidence": true,
+  "contains_provenance_evidence": true,
+  "contains_signed_checksum_evidence": true,
+  "contains_production_release_signing_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "gates": [
+    {
+      "id": "supply_chain_policy",
+      "status": "PASSED",
+      "command": "npm run qa:supply-chain",
+      "duration_ms": 809,
+      "exit_code": 0,
+      "summary": {
+        "ok": null,
+        "classification": "PASSED",
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "external_scanners": {
+          "trivy": "BLOCKED_TOOL_UNAVAILABLE",
+          "grype": "BLOCKED_TOOL_UNAVAILABLE",
+          "osv_scanner": "BLOCKED_TOOL_UNAVAILABLE"
+        },
+        "production_gate_eligible": false,
+        "contains_production_release_signing_evidence": false,
+        "production_ready_claimed": false,
+        "qa_full_claimed": false
+      },
+      "output_tail": "\n> hexshield@0.17.2-s17c qa:supply-chain\n> node scripts/qa/supply-chain.mjs\n\n{\n  \"schema_version\": 1,\n  \"classification\": \"PASSED\",\n  \"lockfile_version\": 3,\n  \"vulnerabilities\": {\n    \"info\": 0,\n    \"low\": 0,\n    \"moderate\": 0,\n    \"high\": 0,\n    \"critical\": 0,\n    \"total\": 0\n  },\n  \"issues\": [],\n  \"external_scanners\": {\n    \"trivy\": \"BLOCKED_TOOL_UNAVAILABLE\",\n    \"grype\": \"BLOCKED_TOOL_UNAVAILABLE\",\n    \"osv_scanner\": \"BLOCKED_TOOL_UNAVAILABLE\"\n  },\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false\n}\n\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.\n",
+      "error": null
+    },
+    {
+      "id": "release_integrity_lab_attestation",
+      "status": "PASSED",
+      "command": "npm run cp6:release-integrity-smoke",
+      "duration_ms": 1124,
+      "exit_code": 0,
+      "summary": {
+        "ok": true,
+        "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+        "vulnerabilities": null,
+        "external_scanners": null,
+        "production_gate_eligible": false,
+        "contains_production_release_signing_evidence": false,
+        "production_ready_claimed": false,
+        "qa_full_claimed": false
+      },
+      "output_tail": "\n> hexshield@0.17.2-s17c cp6:release-integrity-smoke\n> node scripts/cp6/release-integrity-smoke.mjs\n\n{\n  \"ok\": true,\n  \"classification\": \"IMPLEMENTED_AND_RUNTIME_VERIFIED\",\n  \"verified_by_role\": \"Codex Goal Mode developer verification\",\n  \"qa_status\": \"QA_PENDING\",\n  \"qa_full_claimed\": false,\n  \"contains_release_signing_evidence\": true,\n  \"contains_provenance_evidence\": true,\n  \"contains_anti_rollback_evidence\": true,\n  \"contains_upgrade_rollback_test_evidence\": true,\n  \"contains_production_release_signing_evidence\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_ready_claimed\": false,\n  \"release_integrity\": {\n    \"key_id\": \"local-cp6-release-key\",\n    \"source_commit\": \"74299e3918a4fefc73ac73cb54b4ad2c66bc27d6\",\n    \"previous_attested\": true,\n    \"next_attested\": true,\n    \"tampered_attested_before_tamper\": true,\n    \"extra_member_attested_before_extra_member\": true,\n    \"upgrade_verified\": true,\n    \"blocked_rollback_issue\": \"release_rollback_not_allowed\",\n    \"explicit_rollback_verified\": true,\n    \"tamper_issue\": \"release_manifest_hash_mismatch\",\n    \"extra_member_issue\": \"release_offline_bundle_verification_failed\",\n    \"complete_offline_verification_issue\": \"offline_bundle_unmanifested_member\"\n  },\n  \"cleanup\": {\n    \"ok\": true,\n    \"removed_temp_root\": true\n  },\n  \"limitations\": [\n    \"This is local release-integrity smoke evidence with a generated lab signing key, not production release signing approval, provenance-service attestation, independent QA, UAT, or production readiness.\",\n    \"Live HexDNS evidence and production custody gates remain external.\"\n  ]\n}\n\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.\n",
+      "error": null
+    }
+  ],
+  "sbom": {
+    "format": "package-lock-summary",
+    "source": "package-lock.json",
+    "root_package": {
+      "name": "hexshield",
+      "version": "0.17.2-s17c",
+      "license": "UNDECLARED"
+    },
+    "component_count": 98,
+    "production_component_count": 94,
+    "development_component_count": 4,
+    "component_digest_sha256": "e0881d0aa5435f795de68b3fafc31c624c0138921ce8dae8fb9755e9f2284d7d"
+  },
+  "vulnerability_report": {
+    "status": "LOCAL_POLICY_PASS",
+    "npm_audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "external_scanners": {
+      "trivy": "BLOCKED_TOOL_UNAVAILABLE",
+      "grype": "BLOCKED_TOOL_UNAVAILABLE",
+      "osv_scanner": "BLOCKED_TOOL_UNAVAILABLE"
+    },
+    "evidence_source": "npm run qa:supply-chain"
+  },
+  "license_inventory": {
+    "source": "package-lock.json",
+    "package_count": 98,
+    "unique_license_count": 6,
+    "unknown_license_count": 0,
+    "inventory": [
+      {
+        "license": "(BSD-3-Clause OR GPL-2.0)",
+        "count": 1
+      },
+      {
+        "license": "0BSD",
+        "count": 2
+      },
+      {
+        "license": "Apache-2.0",
+        "count": 7
+      },
+      {
+        "license": "BSD-3-Clause",
+        "count": 11
+      },
+      {
+        "license": "ISC",
+        "count": 5
+      },
+      {
+        "license": "MIT",
+        "count": 72
+      }
+    ],
+    "inventory_digest_sha256": "db34fbb9d4db699d4781b4b467fcee7039765cf7c6061bb73cf439baa9d6b2cd"
+  },
+  "image_inventory": {
+    "sources": [
+      "deploy/compose/docker-compose.yml",
+      "deploy/docker/node-runtime.Dockerfile",
+      "deploy/docker/step-ca.Dockerfile"
+    ],
+    "reference_count": 22,
+    "runtime_image_count": 19,
+    "digest_pinned_runtime_image_count": 6,
+    "approved_local_built_runtime_image_count": 13,
+    "all_runtime_images_pinned": true,
+    "inventory_digest_sha256": "42b2a0a0c24636fa935e213fd35a5417215e93a995b98e71192f3dbaedde2a3f"
+  },
+  "provenance": {
+    "source_commit": "74299e3918a4fefc73ac73cb54b4ad2c66bc27d6",
+    "branch": "main",
+    "working_tree_clean": true,
+    "package_name": "hexshield",
+    "package_version": "0.17.2-s17c",
+    "source_digest_sha256": "4115101335027779d060a6058f142cc163f7994b249c964b6a6fc6bbaba5cd6b",
+    "tracked_file_count": 665,
+    "generated_by": "scripts/qa/release-supply-chain.mjs"
+  },
+  "signed_checksums": {
+    "mode": "LOCAL_LAB_SIGNATURE_ONLY",
+    "algorithm": "Ed25519",
+    "key_id": "local-m4-release-supply-chain-key",
+    "payload_sha256": "23b1b7bd74a954f505307debccf32f39e964a4efd86c660286cf315b02282b75",
+    "signature_sha256": "6f400de8f8ebde8bb05327d6f39e12bb684c8b480fe42092e791038c5b28cdb0",
+    "verified": true,
+    "production_release_signing": false,
+    "private_key_exported": false
+  },
+  "external_gates": [
+    {
+      "id": "production_release_signing",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "reason": "Local lab signing proves verification mechanics only; production signing authority, key custody, signer identity, and release-owner approval remain absent."
+    },
+    {
+      "id": "external_scanners",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "Pinned external scanner reports require available Trivy, Grype, OSV Scanner, and Semgrep tooling or approved equivalent evidence for the exact release candidate."
+    },
+    {
+      "id": "release_candidate_artifact",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No exact 1.0.0-rc.N artifact, image digest set, offline import bundle, or release-owner approval exists."
+    }
+  ],
+  "limitations": [
+    "This is local release supply-chain evidence for the current commit, not a created release candidate.",
+    "The local Ed25519 signature is generated only to prove checksum binding and verification mechanics; it is not production release signing approval.",
+    "External scanner gaps, production signing/provenance approval, live HexDNS, production custody, independent QA, UAT, and production approval remain pending."
+  ],
+  "result_digest": "625e2e01d1775276dc9edacd2a9282419d228045c1b39bcad169b99e62d59acf"
+}

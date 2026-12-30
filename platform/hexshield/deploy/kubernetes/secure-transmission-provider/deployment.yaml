@@ -1,0 +1,154 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hexshield-secure-transmission-provider
+  namespace: hexshield-system
+  labels: &labels
+    app.kubernetes.io/name: hexshield
+    app.kubernetes.io/component: secure-transmission-provider
+spec:
+  replicas: 3
+  minReadySeconds: 15
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: hexshield-secure-transmission-provider
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: prepare-protected-files
+          image: registry.local/hexshield/node-runtime:0.17.2-s17c
+          command:
+            - node
+            - -e
+            - |
+              const fs=require('node:fs');
+              for (const name of fs.readdirSync('/source')) {
+                fs.copyFileSync('/source/'+name, '/runtime/'+name);
+                fs.chownSync('/runtime/'+name, 1000, 1000);
+                fs.chmodSync('/runtime/'+name, 0o600);
+              }
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN"] }
+          volumeMounts:
+            - { name: source-protected, mountPath: /source, readOnly: true }
+            - { name: protected-runtime, mountPath: /runtime }
+      containers:
+        - name: provider
+          image: registry.local/hexshield/node-runtime:0.17.2-s17c
+          command: ["node", "services/secure-transmission-provider/server.js"]
+          ports:
+            - { name: https, containerPort: 8443, protocol: TCP }
+          env:
+            - { name: HEXSHIELD_DEPLOYMENT_PROFILE, value: production }
+            - { name: HEXSHIELD_DB_PURPOSE, value: snapshot }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: hexshield-snapshot-database, key: url } }
+            - { name: HEXSHIELD_DB_SSL_ROOT_CERT, value: /run/hexshield/database-ca.crt }
+            - { name: HEXSHIELD_DB_SSL_CERT, value: /run/hexshield/database-client.crt }
+            - { name: HEXSHIELD_DB_SSL_KEY, value: /run/hexshield/database-client.key }
+            - { name: HEXSHIELD_DB_REQUIRE_CLIENT_CERT, value: "true" }
+            - { name: HEXSHIELD_API_TLS_ENABLED, value: "true" }
+            - { name: HEXSHIELD_API_TLS_CERT_FILE, value: /run/hexshield/provider-tls.crt }
+            - { name: HEXSHIELD_API_TLS_KEY_FILE, value: /run/hexshield/provider-tls.key }
+            - { name: HEXSHIELD_API_TLS_CLIENT_CA_FILE, value: /run/hexshield/reader-client-ca.crt }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_ENABLED, value: "true" }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_KEY_ID, value: hexshield-snapshot-v1 }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_PRIVATE_KEY_FILE, value: /run/hexshield/snapshot-signing.key }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_SIGNING_PUBLIC_KEY_FILE, value: /run/hexshield/snapshot-signing.pub }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_V2_SECURITY_APPROVED, value: "false" }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_ID, value: secure-transmission-worker }
+            - { name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_TOKEN_FILE, value: /run/hexshield/reader.token }
+            - name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_CERT_SHA256
+              valueFrom: { secretKeyRef: { name: hexshield-secure-transmission-reader, key: certificate-sha256 } }
+            - name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_EXPIRES_AT
+              valueFrom: { secretKeyRef: { name: hexshield-secure-transmission-reader, key: expires-at } }
+            - name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_SITES
+              valueFrom: { secretKeyRef: { name: hexshield-secure-transmission-reader, key: sites } }
+            - name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_ENVIRONMENTS
+              valueFrom: { secretKeyRef: { name: hexshield-secure-transmission-reader, key: environments } }
+            - name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_APPLICATION_IDS
+              valueFrom: { secretKeyRef: { name: hexshield-secure-transmission-reader, key: application-ids } }
+            - name: HEXSHIELD_SECURE_TRANSMISSION_SNAPSHOT_READER_TENANTS
+              valueFrom: { secretKeyRef: { name: hexshield-secure-transmission-reader, key: tenants } }
+          startupProbe:
+            tcpSocket: { port: https }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          livenessProbe:
+            tcpSocket: { port: https }
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 4
+          readinessProbe:
+            tcpSocket: { port: https }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: protected-runtime, mountPath: /run/hexshield, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector: { matchLabels: *labels }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: { matchLabels: *labels }
+      volumes:
+        - name: source-protected
+          projected:
+            defaultMode: 256
+            sources:
+              - secret:
+                  name: hexshield-snapshot-provider-tls
+                  items:
+                    - { key: tls.crt, path: provider-tls.crt }
+                    - { key: tls.key, path: provider-tls.key }
+                    - { key: client-ca.crt, path: reader-client-ca.crt }
+              - secret:
+                  name: hexshield-snapshot-signing
+                  items:
+                    - { key: private.key, path: snapshot-signing.key }
+                    - { key: public.key, path: snapshot-signing.pub }
+              - secret:
+                  name: hexshield-secure-transmission-reader
+                  items:
+                    - { key: token, path: reader.token }
+              - secret:
+                  name: hexshield-snapshot-database-tls
+                  items:
+                    - { key: ca.crt, path: database-ca.crt }
+                    - { key: tls.crt, path: database-client.crt }
+                    - { key: tls.key, path: database-client.key }
+        - name: protected-runtime
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 32Mi }

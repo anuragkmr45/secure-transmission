@@ -1,0 +1,47 @@
+{
+  "title": "HexDNS HA Topology",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Sites By Status",
+      "targets": [{"expr": "sum by (status) (hexdns_sites_total)"}],
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4}
+    },
+    {
+      "type": "stat",
+      "title": "Topology Validation",
+      "targets": [{"expr": "sum by (result) (hexdns_topology_validation_total)"}],
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4}
+    },
+    {
+      "type": "timeseries",
+      "title": "Authoritative Cluster Health",
+      "targets": [{"expr": "hexdns_authoritative_cluster_health"}],
+      "gridPos": {"x": 0, "y": 4, "w": 8, "h": 6}
+    },
+    {
+      "type": "timeseries",
+      "title": "Resolver And Edge Pool Health",
+      "targets": [
+        {"expr": "hexdns_resolver_pool_health"},
+        {"expr": "hexdns_edge_pool_health"}
+      ],
+      "gridPos": {"x": 8, "y": 4, "w": 8, "h": 6}
+    },
+    {
+      "type": "timeseries",
+      "title": "Zone Replication Status",
+      "targets": [{"expr": "hexdns_zone_replication_status"}],
+      "gridPos": {"x": 0, "y": 10, "w": 8, "h": 6}
+    },
+    {
+      "type": "stat",
+      "title": "Failover Events",
+      "targets": [{"expr": "sum by (site,result) (hexdns_failover_events_total)"}],
+      "gridPos": {"x": 8, "y": 10, "w": 8, "h": 6}
+    }
+  ]
+}

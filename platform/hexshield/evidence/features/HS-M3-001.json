@@ -1,0 +1,133 @@
+{
+  "row_id": "HS-M3-001",
+  "slice_id": "HS-M3",
+  "feature": "Macro recovery operations dashboard and automated QA gate",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T10:12:44Z",
+  "owner": "HexShield engineering",
+  "starting_commit": "0600c2b9233fbb360a25d806a98b2d3b3e6649cd",
+  "implementation_commit": "955bc97",
+  "requirement_ids": [
+    "Goal objective HS-M3",
+    "CP6A",
+    "CP6B",
+    "CP6C",
+    "CP6D",
+    "CP6E",
+    "CP6F",
+    "CP6G",
+    "CP6H",
+    "CP6I",
+    "CP6J",
+    "CP6K",
+    "CP7A",
+    "CP7C"
+  ],
+  "implemented": [
+    "Fresh CP6 verification proved local Prometheus scraping of HexShield API metrics.",
+    "Fresh CP6 verification proved local Grafana dashboard provisioning and Prometheus alert-rule loading.",
+    "Fresh CP6 verification proved local Prometheus to Alertmanager to HexShield-controlled webhook delivery.",
+    "Fresh CP6 verification proved local OpenTelemetry metrics pipeline, trace export, and log export acceptance.",
+    "Fresh CP6 verification proved local PostgreSQL logical backup and restore of persisted API state.",
+    "Fresh CP6 verification proved local multi-API and multi-worker state sharing through the HA profile.",
+    "Fresh CP6 verification proved local release attestation, provenance hash binding, anti-rollback, explicit rollback target, and tamper detection.",
+    "Fresh CP6 verification proved local failure regression across DNS/DNS-01, gateway/backend identity, identity/policy, certificate lifecycle, and release-integrity failures.",
+    "Fresh CP6 verification proved local release regression across unit tests, build/lint, format, secret scan, tracker validation, GA readiness, release integrity, failure regression, diff check, cleanup dry-run, retired-name scan, and temporary release cleanup.",
+    "Fresh CP7 verification proved local automated QA handoff across dashboard accessibility/workflow fixtures, CP4 auth/policy/dashboard API gates, failure regression, and release regression.",
+    "Fresh CP7 evidence-readiness validation proved tracker/schema mirrors, feature-manifest flags, manual DNS evidence boundaries, human UAT/custody boundaries, and production-ready claim guards."
+  ],
+  "tests_run": [
+    "npm run cp6:prometheus-runtime-smoke",
+    "npm run cp6:grafana-alerts-smoke",
+    "npm run cp6:alert-delivery-smoke",
+    "npm run cp6:otel-runtime-smoke",
+    "npm run cp6:telemetry-export-smoke",
+    "npm run cp6:backup-restore-smoke",
+    "npm run cp6:ha-runtime-smoke",
+    "npm run cp6:release-integrity-smoke",
+    "npm run cp6:failure-regression-smoke",
+    "npm run cp6:release-regression-smoke",
+    "npm run cp7:automated-qa-smoke",
+    "npm run cp7:evidence-readiness-smoke"
+  ],
+  "test_results": [
+    "PASS: prometheus runtime smoke returned ok true and removed project volumes.",
+    "PASS: grafana alerts smoke returned ok true and removed project volumes.",
+    "PASS: alert delivery smoke returned ok true with one delivered HexShieldAlertDeliverySmoke alert.",
+    "PASS: OpenTelemetry metrics smoke returned ok true with 13 accepted metric points.",
+    "PASS: telemetry export smoke returned ok true with one accepted span and one accepted log record.",
+    "PASS: backup restore smoke returned ok true with restored reference domain and no retained dump file.",
+    "PASS: HA runtime smoke returned ok true with primary and secondary API application counts matching and outbox processed by workers.",
+    "PASS: release integrity smoke returned ok true with unauthorized rollback blocked and signed-manifest tamper rejected.",
+    "PASS: failure regression smoke returned ok true with all five fail-closed groups passed.",
+    "PASS: release regression smoke returned ok true with npm test 299 passing tests and all local release gates passed.",
+    "PASS: automated QA smoke returned ok true with dashboard, identity, failure, and release gates passed.",
+    "PASS: evidence-readiness smoke returned ok true with 83 manifests and zero production-gate-eligible manifests."
+  ],
+  "runtime_evidence": {
+    "prometheus_runtime_verified": true,
+    "grafana_dashboard_verified": true,
+    "alert_delivery_verified": true,
+    "otel_metrics_points": 13,
+    "otel_accepted_spans": 1,
+    "otel_accepted_log_records": 1,
+    "backup_restore_verified": true,
+    "ha_multi_api_worker_verified": true,
+    "release_integrity_verified": true,
+    "failure_regression_verified": true,
+    "release_regression_verified": true,
+    "automated_qa_verified": true,
+    "evidence_readiness_manifest_count": 83,
+    "production_gate_eligible_manifest_count": 0
+  },
+  "negative_test_results": [
+    "Failure regression covered non-ACME DNS names, non-TXT DNS-01 requests, broad HexDNS scopes, propagated=false failure, and DNS-01 cleanup failure path.",
+    "Failure regression covered wrong backend DNS SAN, expired backend certificate, untrusted backend chain, wrong SPIFFE URI SAN, and bad SDS/xDS generation or replay.",
+    "Failure regression covered CSRF/session expiry/revocation, OIDC token validation, OPA tamper/stale/expired states, and role/MFA/device policy denials.",
+    "Failure regression covered renewal payload failures, retryable issuance failure, revoked/expired activation blocks, stale trust-bundle versions, and unsafe-material forward recovery.",
+    "Failure regression and release integrity covered unauthorized rollback, explicit rollback requirements, signed-manifest tamper, and provenance hash mismatch."
+  ],
+  "security_test_results": [
+    "No private-key material, raw DNS-01 TXT values, tokens, Authorization headers, client secrets, live HexDNS credentials, release signing private keys, telemetry secrets, retained backup dumps, human signoff, QA_FULL, or production-ready claim is added.",
+    "Observability ports are local/loopback or internal-network only in the documented local Docker profiles.",
+    "Release signing evidence uses local lab keys only and is not production release-signing approval.",
+    "Telemetry export payloads are deterministic TEST_FIXTURE_ONLY records and not production retention evidence.",
+    "Evidence-readiness validation reports live HexDNS and production custody as BLOCKED_EXTERNAL and independent QA/UAT as QA_SIGNOFF_PENDING."
+  ],
+  "user_perspective_results": [
+    "Operator can run CP6 package scripts to verify local observability, alerting, backup/restore, HA, release integrity, failure regression, and release regression with redacted output.",
+    "Operator can run CP7 package scripts to verify local automated QA handoff and evidence readiness while live HexDNS and human gates remain explicit."
+  ],
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is developer-run local runtime and automated QA evidence, not independent QA signoff.",
+    "Production telemetry retention, production paging/incident-response signoff, production DR/PITR, production load-balancer/database HA/failover, production release signing/provenance approval, human UAT, and production readiness remain external or human gates.",
+    "Fixture dashboard checks are not live browser QA or human accessibility signoff."
+  ],
+  "required_to_unblock": [
+    "Obtain independent QA and UAT signoff before QA_FULL.",
+    "Complete production operations approvals for telemetry retention, paging/incident response, DR/PITR, HA/failover, and release signing/provenance.",
+    "Run live HexDNS evidence after HS-M4 external prerequisites are met."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "xds_response_called_active_without_ack": false,
+    "ack_called_active_without_probe": false,
+    "certificate_called_active_without_served_serial": false,
+    "backend_mtls_claimed_from_config_only": false
+  }
+}

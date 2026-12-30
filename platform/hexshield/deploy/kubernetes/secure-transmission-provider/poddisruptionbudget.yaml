@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hexshield-secure-transmission-provider
+  namespace: hexshield-system
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hexshield
+      app.kubernetes.io/component: secure-transmission-provider

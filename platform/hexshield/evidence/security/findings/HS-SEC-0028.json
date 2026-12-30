@@ -1,0 +1,85 @@
+{
+  "finding_id": "HS-SEC-0028",
+  "title": "Prometheus 2.55.1, Alertmanager 0.27.0, and OpenTelemetry Collector Contrib 0.115.1 form a stale observability baseline",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "Stale monitoring and telemetry components may retain security or reliability defects that can expose telemetry, disrupt alert delivery, or reduce detection visibility if an applicable path is reachable.",
+  "affected_assets": [
+    "monitoring data",
+    "alert delivery",
+    "telemetry pipeline",
+    "security visibility"
+  ],
+  "affected_components": [
+    "Prometheus 2.55.1",
+    "Alertmanager 0.27.0",
+    "OpenTelemetry Collector Contrib 0.115.1"
+  ],
+  "trust_boundary": "HexShield metrics and telemetry -> observability services -> operator alerts",
+  "cwe": [
+    "CWE-1104"
+  ],
+  "capec": [],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V15.2.1"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "The affected images are used by the local/reference observability profile; production reachability and production paging are not assumed."
+  ],
+  "attack_preconditions": [
+    "An attacker can reach an affected observability component or influence data processed by it",
+    "At least one scanner-reported package advisory is applicable to an executed component path"
+  ],
+  "reproduction_environment": "Sanitized SEC-M1 image-scan summary, immutable Compose pin review, and manual comparison with primary upstream support and release histories; no individual scanner match was treated as confirmed.",
+  "reproduction_commands": [
+    "rg -n 'prom/prometheus:v2\\.55\\.1|prom/alertmanager:v0\\.27\\.0|opentelemetry-collector-contrib:0\\.115\\.1' deploy/compose/docker-compose.yml",
+    "jq '.runtime_image_results.images[] | select((.image // \"\") | test(\"prometheus|alertmanager|opentelemetry-collector-contrib\"))' evidence/security/scanners/SEC-M1-SCANNER-SUMMARY.json"
+  ],
+  "observed_result": "For Prometheus, the retained summary reports 189 Trivy matches with 4 critical and 78 high, and 111 Grype matches with 7 critical and 46 high. Alertmanager reports 197 Trivy matches with 4 critical and 72 high, and 112 Grype matches with 7 critical and 44 high. OpenTelemetry Collector Contrib reports 130 Trivy matches with 4 critical and 54 high, and 101 Grype matches with 9 critical and 41 high. The counts are candidates and diverge across tools. Primary upstream records show Prometheus 2.55 is outside the current LTS lines and that current Alertmanager and Collector Contrib releases have advanced well beyond the pinned versions.",
+  "expected_secure_result": "Each observability component is pinned to a reviewed current upstream release, with its actual support policy recorded, and every high-impact scanner match is manually dispositioned against the packaged version, enabled features, configuration, and runtime reachability.",
+  "exploitability": "Staleness and scanner candidates are established, but advisory-specific package presence and execution-path reachability remain unproven.",
+  "blast_radius": "Local/reference metrics collection, alert routing, telemetry processing, and any deployment copied from these pins.",
+  "detection_result": "Current tests verify observability behavior but do not enforce upstream support windows or a maximum dependency-age policy.",
+  "recovery_complexity": "Pending package-level triage, compatibility qualification, and SEC-M2 classification.",
+  "root_cause": "The observability image pins were retained across multiple upstream release cycles without a support-life and advisory-refresh gate.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml"
+  ],
+  "proposed_fix": "Upgrade each component independently to a reviewed current upstream digest-pinned release, record the project's actual support policy, manually disposition remaining matches, and rerun scrape, alert-delivery, dashboard, and telemetry-pipeline regressions.",
+  "tests_required": [
+    "Reviewed-current-version and immutable-digest assertions with support policy recorded",
+    "Prometheus scrape and rules regression",
+    "Alertmanager delivery regression",
+    "OpenTelemetry pipeline and health regression"
+  ],
+  "status": "REPRODUCING",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Pending SEC-M2 confirmation and SEC-M3 remediation.",
+  "external_blockers": [],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T16:59:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 scanner and primary-release-history review opened the aggregate supply-chain candidate for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T17:00:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "Safe package and runtime applicability checks were assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-041",
+  "slice_id": "HXV1-M2",
+  "feature": "SDS generation manifest and persistence-failure rollback",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T21:24:24Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "faa4204a71329cf711ae9ff53939b224ed0c9c83",
+  "implemented": [
+    "Added validated SDS generation manifests for gateway certificate/key rotations.",
+    "Added validated SDS generation manifests for trust-bundle rotations.",
+    "Generation manifests include safe certificate, public-key, key-reference, and trust-bundle digests plus validation-state checks without private-key bytes.",
+    "SDS rotations now persist the validated generation manifest before generation advancement and stream push.",
+    "Persistence failure after validation restores the prior SDS generation, current version, and secret metadata without pushing a stream response."
+  ],
+  "tests": [
+    {
+      "command": "node --check services/sds/server.js && node --check test/xds-sds-security.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/xds-sds-security.test.js",
+      "result": "passed",
+      "pass": 11,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/xds-sds-security.test.js test/cp5-certificate-lifecycle.test.js test/cp3-gateway.test.js",
+      "result": "passed",
+      "pass": 72,
+      "fail": 0
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Validated SDS gateway rotations store a generation manifest with safe material digests before generation advancement.",
+    "Validated SDS trust-bundle rotations store a generation manifest with a trust-bundle digest before generation advancement.",
+    "Generation manifests record certificate and public-key fingerprints plus a key-reference digest, not private-key bytes.",
+    "Durable-state failure after validation restores the prior generation and current version and sends no stream update.",
+    "No private-key bytes, certificate private material, token, Authorization header, raw DNS-01 value, live HexDNS evidence, QA_FULL, UAT, production custody, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Owner and production custody-provider validation",
+    "Broader PKI artifact crash and partial-write proof",
+    "Full atomic publication proof across PKI artifact staging and SDS promotion",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "services/sds/server.js",
+    "test/xds-sds-security.test.js",
+    "evidence/features/HXV1-M2-041.json",
+    "evidence/security/findings/HS-SEC-0018.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

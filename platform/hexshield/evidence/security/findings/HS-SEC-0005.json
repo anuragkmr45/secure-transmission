@@ -1,0 +1,136 @@
+{
+  "finding_id": "HS-SEC-0005",
+  "title": "Backend URL validation is prefix-only and not bound to backend identity",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+  "cvss_score": 5.4,
+  "business_impact": "Malformed, credential-bearing, loopback, or identity-mismatched backend locations can be persisted and exposed to later consumers.",
+  "affected_assets": [
+    "backend routing configuration",
+    "embedded URL credentials"
+  ],
+  "affected_components": [
+    "application registry"
+  ],
+  "trust_boundary": "API input -> durable routing configuration",
+  "cwe": [
+    "CWE-20",
+    "CWE-918"
+  ],
+  "capec": [
+    "CAPEC-664"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V1.3.6"
+  ],
+  "owasp_api_top10": [
+    "API7:2023",
+    "API10:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-INPV-19"
+  ],
+  "stride": [
+    "Tampering",
+    "Information Disclosure"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Caller can register an application backend"
+  ],
+  "reproduction_environment": "Local fake-pool service tests; no outbound target is contacted.",
+  "reproduction_commands": [
+    "node --test test/control-plane.test.js test/api-contract-negative.test.js"
+  ],
+  "observed_result": "Before 7b88ab7d3615656f55b12a53955fa61871c69015, a startsWith check accepted malformed/incomplete HTTPS strings, userinfo, loopback destinations, and host-to-identity mismatch.",
+  "expected_secure_result": "A parsed absolute URL uses exact https protocol, no credentials/query/fragment, a DNS hostname, an approved backend TLS port, root path only, and a host bound to the declared backend identity.",
+  "exploitability": "Requires application registration privilege; SSRF is not yet proven because no current fetch consumer was identified.",
+  "blast_radius": "Durable configuration and any future routing consumer of one application.",
+  "detection_result": "Focused developer regression now rejects malformed, credential-bearing, IP-literal, identity-mismatched, non-root-path, query, fragment, and unapproved-port backend URLs.",
+  "recovery_complexity": "Low local code fix: centralize backend URL parsing and bind the normalized URL host to the declared backend identity.",
+  "root_cause": "Validation treats the URL as a string prefix rather than a structured security identity.",
+  "affected_paths": [
+    "internal/control-plane/application-registry.js"
+  ],
+  "proposed_fix": "Parse with URL, require exact protocol and allowed fields, reject unsafe DNS/IP shapes, and bind hostname to backend DNS identity policy.",
+  "tests_required": [
+    "Malformed/userinfo/loopback denial",
+    "Host-to-identity mismatch denial",
+    "Valid DNS identity cases"
+  ],
+  "status": "FIXED_DEV",
+  "fix_commits": [
+    "7b88ab7d3615656f55b12a53955fa61871c69015"
+  ],
+  "retest_commands": [
+    "node --check internal/control-plane/application-registry.js",
+    "node --test test/control-plane.test.js test/api-contract-negative.test.js test/api-probe-security.test.js",
+    "npm run api:contract:check",
+    "npm run api:negative",
+    "npm test -- --test-reporter=dot",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run evidence:security-findings:validate",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED focused control-plane/API negative regression: backend URL parser rejects malformed, credentialed, loopback/IP-literal, identity-mismatched, unapproved-port, non-root-path, query, and fragment cases while preserving approved HTTPS DNS backend identity normalization.",
+    "PASSED full local regression: npm test, lint, format check, secret scan, API contract check, API negative tests, and security finding evidence validation all completed successfully before evidence update."
+  ],
+  "regression_results": [
+    "PASSED negative regression: malformed backend_url `https://` is rejected with backend_url_invalid.",
+    "PASSED negative regression: credential-bearing userinfo backend_url is rejected with backend_url_credentials_forbidden.",
+    "PASSED negative regression: loopback, link-local-style, IPv4, and IPv6 literal backend_url hosts are rejected before persistence.",
+    "PASSED negative regression: backend_url host mismatch against backend_identity is rejected with backend_url_identity_mismatch.",
+    "PASSED negative regression: backend_url query string, fragment, non-root path, and unapproved port are rejected.",
+    "PASSED positive regression: approved HTTPS DNS backend URL with mixed-case host normalizes to lowercase host and root path."
+  ],
+  "residual_risk": "Local developer remediation is fixed for DNS backend URL parsing and backend_identity binding. Independent retest, QA/UAT, live deployment validation, broader SSRF scanning, and any future SPIFFE backend URL policy remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T18:43:24Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T18:40:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Focused local tests confirmed application registration accepted malformed, credential-bearing, IP-literal, and host-to-backend-identity-mismatched HTTPS backend URLs before the fix."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T18:41:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Root-cause fix planned at application registration validation: parse backend_url as a URL and require exact HTTPS DNS host identity binding before persistence."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T18:42:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Implemented structured backend URL validation, normalization, API contract update, and focused negative regression coverage."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T18:43:24Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Focused and full local developer regressions passed after commit 7b88ab7d3615656f55b12a53955fa61871c69015. Independent retest, QA/UAT, live deployment validation, and future SPIFFE backend URL policy remain pending."
+    }
+  ]
+}

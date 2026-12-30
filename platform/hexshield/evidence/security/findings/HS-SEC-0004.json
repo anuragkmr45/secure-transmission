@@ -1,0 +1,133 @@
+{
+  "finding_id": "HS-SEC-0004",
+  "title": "Application activation trusted caller-asserted authoritative DNS evidence",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N",
+  "cvss_score": 5.1,
+  "business_impact": "A caller can assert that DNS is authoritative and advance lifecycle state without an independent DNS observation.",
+  "affected_assets": [
+    "application activation state",
+    "DNS identity"
+  ],
+  "affected_components": [
+    "application DNS service",
+    "activation service",
+    "probe"
+  ],
+  "trust_boundary": "Caller-provided evidence -> control-plane activation",
+  "cwe": [
+    "CWE-345"
+  ],
+  "capec": [
+    "CAPEC-148"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V2.2.2"
+  ],
+  "owasp_api_top10": [
+    "API6:2023",
+    "API10:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-BUSL-03"
+  ],
+  "stride": [
+    "Spoofing",
+    "Tampering",
+    "Elevation of Privilege"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Caller is permitted to submit application DNS observation"
+  ],
+  "reproduction_environment": "Local injected authoritative resolver and control-plane service fixture.",
+  "reproduction_commands": [
+    "node --test test/hexdns-application-records.test.js test/control-plane.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-030, a boolean authoritative flag plus caller-supplied values could satisfy the manual DNS observation gate. HXV1-M2-030 now requires trusted observer evidence before the public manual DNS observation path can advance activation.",
+  "expected_secure_result": "Activation accepts only independently obtained authoritative DNS evidence or signed evidence from a separately authenticated verifier.",
+  "exploitability": "Requires mutation access to the DNS-observation endpoint.",
+  "blast_radius": "One application generation may activate with unverified DNS.",
+  "detection_result": "HXV1-M2-030 records trusted observer source, resolver id, timestamp, and digest in manual DNS evidence while preserving caller assertions separately for mismatch detection.",
+  "recovery_complexity": "Local developer remediation implemented; independent retest, live HexDNS proof, and production topology approval remain pending.",
+  "root_cause": "The evidence boundary is an unauthenticated data assertion rather than a trusted resolver/verifier integration.",
+  "affected_paths": [
+    "internal/control-plane/application-dns.js",
+    "internal/control-plane/activation.js",
+    "services/probe/server.js"
+  ],
+  "proposed_fix": "Implemented in HXV1-M2-030: require a trusted manual DNS observer dependency, fail closed when absent, compare caller assertions to trusted evidence, and bind stored evidence to application, generation, resolver, timestamp, and digest.",
+  "tests_required": [
+    "Negative regression: caller-asserted authoritative DNS denied without trusted observer",
+    "Negative regression: claimed-versus-observed mismatch denial",
+    "Positive regression: trusted observer exact gateway RRset advances manual DNS observation",
+    "Idempotency replay regression"
+  ],
+  "status": "FIXED_DEV",
+  "fix_commits": [
+    "3f3c92a94aba3c5041623592e712d3c632cbeb50"
+  ],
+  "retest_commands": [
+    "node --check internal/control-plane/application-dns.js && node --check services/api/server.js",
+    "node --test test/control-plane.test.js test/api-contract-negative.test.js",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for application DNS and API server.",
+    "PASSED focused control-plane/API negative tests: 22 pass, 0 fail.",
+    "PASSED whitespace validation."
+  ],
+  "regression_results": [
+    "PASSED negative regression: public manual DNS observation with caller-supplied authoritative=true is rejected with trusted_dns_observer_required when no trusted observer is configured.",
+    "PASSED negative regression: trusted observer evidence showing the backend target rejects DNS_OBSERVED advancement and records caller_assertion_mismatch.",
+    "PASSED positive regression: trusted observer evidence for the approved gateway CNAME advances the application and generation to DNS_OBSERVED.",
+    "PASSED idempotency regression: duplicate manual DNS observation returns the original stored response for the same idempotency key."
+  ],
+  "residual_risk": "Finding is locally fixed for developer evidence only. Independent retest, human QA/UAT, live HexDNS application-record authoritative observation evidence, and production topology approval remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-06T00:58:32+05:30",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-06T00:55:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused source and regression review confirmed the public manual DNS observation path accepted caller-provided authoritative DNS values as activation evidence."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-06T00:56:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Root-cause fix planned at the manual DNS evidence boundary: require a trusted observer result, compare caller assertions to trusted evidence, and fail closed when no observer is configured."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-06T00:57:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Implemented trusted observer injection, lab-only fixture observer wiring, caller/trusted mismatch detection, trusted provenance evidence, and focused regressions."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-06T00:58:32+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-030 implementation commit 3f3c92a94aba3c5041623592e712d3c632cbeb50 requires trusted manual DNS observer evidence before activation can advance, fails closed when no observer is configured, and blocks caller/trusted evidence mismatches with focused regressions."
+    }
+  ]
+}

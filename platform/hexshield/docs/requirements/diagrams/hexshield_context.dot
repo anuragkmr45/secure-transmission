@@ -1,0 +1,26 @@
+
+digraph G {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.45", ranksep="0.6"];
+  node [shape=box, style="rounded,filled", fillcolor="#F7F7F7", color="#333333", fontname="DejaVu Sans", fontsize=10];
+  edge [color="#555555", fontname="DejaVu Sans", fontsize=9];
+  dev [label="Developers\nuse one config + SDK"];
+  platform [label="Platform/SRE\noperate CA, DNS, policy"];
+  security [label="Security Team\ndefine profiles + gates"];
+  sck [label="HexShield\nCLI + agent + policy + adapters", fillcolor="#EAF2FF"];
+  dns [label="Existing On-Prem DNS\nDNS-agnostic adapter", fillcolor="#FFF7E6"];
+  ca [label="Private CA\nstep-ca / internal ACME", fillcolor="#FFF7E6"];
+  proxies [label="Proxy/Sidecar Renderers\nEnvoy, NGINX, HAProxy, stunnel", fillcolor="#EDF7ED"];
+  k8s [label="Kubernetes Integrations\ncert-manager, trust-manager, SPIRE", fillcolor="#EDF7ED"];
+  apps [label="Target Software\nAPIs, devices, DB, cache, S3, realtime, legacy", fillcolor="#F3EDFF"];
+  dev -> sck;
+  platform -> sck;
+  security -> sck;
+  sck -> dns [label="validate/write limited TXT"];
+  sck -> ca [label="issue/renew/revoke certs"];
+  sck -> proxies [label="render secure configs"];
+  sck -> k8s [label="Helm/CRDs/policies"];
+  proxies -> apps [label="TLS/mTLS over network"];
+  k8s -> apps [label="workload certs + trust"];
+  ca -> apps [label="certificates + bundles"];
+  dns -> apps [label="strict names"];
+}

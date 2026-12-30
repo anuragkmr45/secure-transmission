@@ -1,0 +1,7 @@
+Area,Status,Owner,Evidence/Notes,Next Action
+HexDNS ACME DNS-01 Manager API,PASS,HexDNS Team,capabilities/present/check/cleanup endpoints verified,Keep contract stable
+HexDNS L2 network proof,PASS,HexDNS Team,non-loopback lab network path verified,Use only as lab evidence
+HexDNS L3 HTTPS/mTLS proof,PASS,HexDNS Team,https://hexdns-manager.lab.internal:8443; SAN + client auth verified,Replace lab certs/FQDN for production
+SecureCommKit HexDNS DNS-01 over L3,PASS,SecureCommKit Team,"Direct, adapter, and mixed flows pass",Proceed to L4
+S17D L4 step-ca certificate issuance,BLOCKED_STEPCA_MISSING,SecureCommKit Team,No local step-ca artifact found,Stage offline step-ca runtime
+Production deployment proof,PENDING,Both Teams,"Requires real internal FQDN/IP, mTLS, CA/SAN verification",Run network portability hardening

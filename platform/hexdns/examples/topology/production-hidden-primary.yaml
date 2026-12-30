@@ -1,0 +1,39 @@
+product: HexDNS Airgap
+deploymentName: production-hidden-primary
+environment: production
+strictAirgap: true
+secretCustodyMode: file-key
+tsigPolicy:
+  required: true
+  custodyMode: file-key
+  encryptionEnabled: true
+backupRequirement:
+  required: true
+supportBundleRequirement:
+  required: true
+acceptanceRequirements:
+  required: true
+  checks: [manager-ready, replication-slo, external-recursion-blocked]
+rollbackPolicy:
+  required: true
+  mode: last-known-good
+  lastKnownGood: true
+replicationSLO:
+  enabled: true
+  warningSeconds: 300
+  criticalSeconds: 900
+maintenanceWindow: 2026-06-10T22:00:00Z/PT2H
+sites:
+  - code: DC1
+    production: true
+  - code: DC2
+    production: true
+nodes:
+  - hostname: pdns-primary-dc1
+    site: DC1
+    roles: [auth-primary]
+    hiddenPrimary: true
+    clientFacing: false
+  - hostname: pdns-secondary-dc2
+    site: DC2
+    roles: [auth-secondary]

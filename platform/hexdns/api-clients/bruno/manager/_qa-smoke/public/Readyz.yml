@@ -1,0 +1,21 @@
+info:
+  name: Readyz
+  type: http
+  seq: 2
+  tags:
+    - public-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/readyz"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("readyz returns an envelope", function () {
+          expect([200, 503]).to.include(res.status);
+          expect(res.body).to.have.property("data");
+          expect(res.body).to.have.property("meta");
+          expect(res.body).to.have.property("errors").that.is.an("array");
+        });

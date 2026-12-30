@@ -1,0 +1,135 @@
+{
+  "finding_id": "HS-SEC-0010",
+  "title": "Envoy gateway pin is being remediated for DNS SAN validation advisory GHSA-f8x4-rw5x-f3r7",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:H/AT:P/PR:H/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+  "cvss_score": 4.4,
+  "business_impact": "A certificate DNS SAN containing an embedded NUL may bypass intended hostname validation in an affected Envoy runtime.",
+  "affected_assets": [
+    "gateway upstream identity",
+    "backend mTLS"
+  ],
+  "affected_components": [
+    "Envoy 1.38.0 before HXV1-M2-011",
+    "Active gateway candidate Envoy 1.38.3 after HXV1-M2-011"
+  ],
+  "trust_boundary": "Backend certificate -> Envoy upstream TLS identity",
+  "cwe": [
+    "CWE-20",
+    "CWE-295"
+  ],
+  "capec": [
+    "CAPEC-459"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V12.3.2",
+    "OWASP ASVS 5.0.0 V15.2.1"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [
+    "WSTG-v42-CRYP-01"
+  ],
+  "stride": [
+    "Spoofing"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "A malicious or compromised CA can issue a crafted certificate or an attacker obtains such a certificate",
+    "Affected Envoy DNS SAN matcher is exercised"
+  ],
+  "reproduction_environment": "Manual primary-advisory match against the prior digest-pinned Compose version plus current static, binary-version, and Docker reference embedded-NUL runtime remediation checks.",
+  "reproduction_commands": [
+    "git show 88497829fd8c91d14342b4757f23a5deac6e30ba:deploy/compose/docker-compose.yml | rg -n 'envoyproxy/envoy:v1.38.0'",
+    "npm run qa:envoy-advisory",
+    "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --memory 256m --pids-limit 128 --entrypoint envoy envoyproxy/envoy:v1.38.3@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb --version",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "observed_result": "The prior active gateway Compose pin used Envoy 1.38.0. The official advisory lists the 1.38 line as affected and 1.38.3 as patched. The active gateway Compose pin has been changed to the Envoy 1.38.3 multi-arch OCI index digest; the local advisory gate, direct binary version check, and Docker reference embedded-NUL DNS SAN original-path retest pass.",
+  "expected_secure_result": "The runtime uses a patched immutable Envoy release and rejects embedded-NUL and wrong SAN identities.",
+  "exploitability": "Requires a crafted certificate from a trusted chain and data-plane positioning; the local Docker reference original-path retest now rejects a trusted backend certificate whose DNS SAN is DER-encoded as `backend.hexshield.test\\0.attacker.test`, but independent retest remains pending.",
+  "blast_radius": "Backend identity verification for affected gateway routes.",
+  "detection_result": "TLS failure/success telemetry does not distinguish this crafted SAN class.",
+  "recovery_complexity": "The version remediation is straightforward; the safe crafted-certificate original-path retest and full gateway regression pass locally, while closure still requires independent retest plus QA/UAT and production approval where applicable.",
+  "root_cause": "The pinned Envoy patch version predates the vendor fix.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml"
+  ],
+  "proposed_fix": "Keep the active gateway on the digest-pinned Envoy 1.38.3 patched release or an approved later patched release, then rerun full routing/mTLS tests and the safe original-path DNS SAN edge case before moving to fixed or closed status.",
+  "tests_required": [
+    "Image pin assertion",
+    "Patched Envoy binary version check",
+    "Wrong/embedded-NUL DNS SAN negative runtime test",
+    "Full Envoy regression"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "82fae047a27c608987eb483f3af3ca1f8eaecd90",
+    "68ba75f99d8c15d51a6c588c74807e48aa9e29b3"
+  ],
+  "retest_commands": [
+    "node --check scripts/qa/envoy-advisory-gate.mjs",
+    "node --check scripts/qa/envoy-advisory-retest.mjs",
+    "node --test test/envoy-advisory-gate.test.js",
+    "node --test test/envoy-advisory-retest.test.js test/envoy-advisory-gate.test.js",
+    "npm run qa:envoy-advisory",
+    "npm run qa:envoy-advisory:retest",
+    "node --check scripts/cp3/envoy-embedded-nul-san-smoke.mjs",
+    "node --test test/cp3-gateway.test.js",
+    "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --memory 256m --pids-limit 128 --entrypoint envoy envoyproxy/envoy:v1.38.3@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb --version",
+    "npm run cp3:nonroot-key-custody-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke"
+  ],
+  "retest_results": [
+    "PASSED local original-path retest: `HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke` included `envoy_embedded_nul_san_runtime` and returned crafted_san_der_present=true, embedded_nul_san_status=503, embedded_nul_san_rejected=true, original_material_restored=true, and recovered_status=200.",
+    "PASSED focused static/runtime wiring: `node --check scripts/cp3/envoy-embedded-nul-san-smoke.mjs` and `node --test test/cp3-gateway.test.js` passed.",
+    "PASSED local aggregate retest: `npm run qa:envoy-advisory:retest` returned ENVOY_ADVISORY_LOCAL_RETEST_PASSED_WITH_EXTERNAL_GATES; static advisory policy passed; focused negative tests passed; local image inspect found the pinned Envoy 1.38.3 digest; isolated Docker `envoy --version` reported 1.38.3."
+  ],
+  "regression_results": [
+    "PASSED static negative regression: `npm run qa:envoy-advisory` rejects the prior affected Envoy 1.38.0 gateway image pin and digestless patched tags.",
+    "PASSED aggregate local regression: `node --test test/envoy-advisory-retest.test.js test/envoy-advisory-gate.test.js` passed 5/5 and the dry-run output preserved independent QA/UAT/production approval boundaries.",
+    "PASSED runtime regression: the patched digest binary reports Envoy 1.38.3 and the Docker reference gateway starts healthy from the patched image ID 5f7c43e11474.",
+    "PASSED CP3 runtime regression: `npm run cp3:nonroot-key-custody-smoke` and `HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:qa-public-interface-smoke` passed against the patched Envoy image.",
+    "PASSED embedded-NUL runtime regression: the Docker reference gateway rejected a trusted backend certificate whose DNS SAN was DER-encoded as `backend.hexshield.test\\0.attacker.test` with HTTP 503, then recovered to HTTP 200 after original backend material restoration."
+  ],
+  "residual_risk": "Active Compose version remediation, the full CP3 runtime regression, the local embedded-NUL original-path retest, and the local aggregate advisory retest passed. Independent retest, QA_FULL, UAT, and production approval remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T16:18:11Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T12:20:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "The prior active Compose gateway pin matched Envoy 1.38.0 and the primary advisory records the 1.38 line as affected with 1.38.3 patched."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T12:24:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "The selected remediation is a digest-pinned Envoy 1.38.3 gateway image plus permanent static advisory gating and runtime regression."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T12:28:42Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "The active Compose gateway image was moved to the patched 1.38.3 multi-arch digest and a static advisory gate plus binary-version and CP3 runtime checks were added; original-path embedded-NUL runtime retest was still pending at this lifecycle point."
+    }
+  ]
+}

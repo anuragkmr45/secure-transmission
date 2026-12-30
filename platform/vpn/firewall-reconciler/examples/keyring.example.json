@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "keys": [
+    {
+      "keyId": "replace-with-real-key-id",
+      "algorithm": "Ed25519",
+      "notBefore": "2026-07-01T00:00:00.000Z",
+      "notAfter": "2026-10-01T00:00:00.000Z",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nREPLACE_WITH_A_REAL_ED25519_PUBLIC_KEY\n-----END PUBLIC KEY-----\n"
+    }
+  ]
+}

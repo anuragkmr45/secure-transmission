@@ -1,0 +1,90 @@
+{
+  "artifact_type": "hexdns_contract_candidate_observation",
+  "classification": "CONTRACT_CANDIDATE_VALIDATED_READ_ONLY",
+  "captured_at": "2026-07-28T00:00:00+05:30",
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "hexdns_source": {
+    "repository": "/Users/anuragkumar/Desktop/hexdns",
+    "read_only": true,
+    "branch_at_capture": "work/coding-dev",
+    "head_at_validation": "10ddd1e6bf29dfc6a1a815f660f106f707b742c9",
+    "working_tree_clean": true,
+    "candidate_reported_hexdns_commit": "27024565fd8c17187640c231783f939c2ea1d236",
+    "candidate_reported_version": "0.22.0-rc3",
+    "commands_run": [
+      "git -C /Users/anuragkumar/Desktop/hexdns rev-parse HEAD",
+      "git -C /Users/anuragkumar/Desktop/hexdns status --porcelain=v1 -uall",
+      "git -C /Users/anuragkumar/Desktop/hexdns branch --show-current",
+      "git -C /Users/anuragkumar/Desktop/hexdns ls-files | rg -i 'hexshield|contract|candidate|acme|dns01|application-record|app-record|openapi'",
+      "python3 /Users/anuragkumar/Desktop/hexdns/scripts/quality/check_hexshield_contract_candidate.py"
+    ],
+    "validator_result": "PASS"
+  },
+  "candidate_contract": {
+    "schema": "hexdns-hexshield-integration-candidate-v1",
+    "integration_candidate": true,
+    "generated_at": "2026-07-27T09:16:14Z",
+    "product": "HexDNS",
+    "product_version": "0.22.0-rc3",
+    "manager_openapi_version": "0.22.0-rc3",
+    "contract_semantic_version": "1.0.0",
+    "api_version": "hexdns-hexshield-application-record-v1",
+    "contract_package": "contracts/hexdns-hexshield/v1",
+    "authentication_method": "Bearer API token or authenticated Manager actor context",
+    "required_tls_mode": "HTTPS for Manager API transport; deployment profiles may additionally require service-to-service mTLS",
+    "release_eligibility": "not_production_ready_bounded_integration_candidate",
+    "live_evidence_level": "IMPLEMENTED_AND_RUNTIME_VERIFIED_BOUNDED_LOCAL_LAB"
+  },
+  "application_record_contract": {
+    "dedicated_contract_found": true,
+    "status": "READY_FOR_HEXSHIELD_IMPLEMENTATION_PLANNING",
+    "feature_flag_current_hexshield_default": "HEXDNS_APPLICATION_RECORDS_ENABLED=false",
+    "generic_record_crud_substitute_allowed": false,
+    "routes": [
+      "GET /api/v1/integrations/hexshield/capabilities",
+      "POST /api/v1/integrations/hexshield/application-records",
+      "GET /api/v1/integrations/hexshield/application-records/{changeId}",
+      "GET /api/v1/integrations/hexshield/application-records/{changeId}/desired-state",
+      "GET /api/v1/integrations/hexshield/application-records/{changeId}/observed-state",
+      "GET /api/v1/integrations/hexshield/application-records/{changeId}/authoritative-verification"
+    ],
+    "required_hexshield_followup": [
+      "Pin and import contract fixtures into HexShield tests.",
+      "Implement the dedicated live application-record adapter against this contract only.",
+      "Keep the adapter disabled by default until scoped endpoint and credentials are configured.",
+      "Run prepared live HexDNS application-record and authoritative suites before claiming live evidence."
+    ]
+  },
+  "dns01_contract": {
+    "routes": [
+      "POST /api/v1/integrations/acme-dns01/present",
+      "GET /api/v1/integrations/acme-dns01/status/{intentId}",
+      "POST /api/v1/integrations/acme-dns01/cleanup",
+      "POST /api/v1/integrations/acme-dns01/cleanup-stale",
+      "POST /api/v1/integrations/acme-dns01/check"
+    ],
+    "exact_txt_cleanup": true,
+    "txt_sibling_preservation": true,
+    "bounded_polling": true,
+    "fenced_agent_publication": true,
+    "independent_authoritative_observation": true
+  },
+  "external_blockers": [
+    "No live HexDNS endpoint or scoped credentials were supplied to HexShield.",
+    "No production safe test domains were supplied.",
+    "HexShield has not yet implemented or runtime-verified the new dedicated application-record adapter.",
+    "No independent QA/UAT signoff exists."
+  ],
+  "safety": {
+    "raw_dns01_value_returned": false,
+    "scoped_token_returned": false,
+    "authorization_header_returned": false,
+    "private_key_returned": false,
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "production_readiness_claimed": false
+  }
+}

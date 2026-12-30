@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_local_release_candidate_technical_gate",
+  "ok": true,
+  "classification": "M4_LOCAL_RC_CORE_TECHNICAL_GATE_PASSED_WITH_RETEST_REQUIRED",
+  "started_at": "2026-08-05T17:30:23.591Z",
+  "completed_at": "2026-08-05T17:31:20.104Z",
+  "commit": "297385e639bef45de085c308309e813ba15d54e7",
+  "branch": "main",
+  "tested_worktree_clean": false,
+  "qa_status": "QA_PENDING",
+  "release_candidate_creation_allowed": false,
+  "release_candidate_created": false,
+  "release_candidate_claimed": false,
+  "production_approved": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false,
+  "contains_release_regression_evidence": true,
+  "contains_current_commit_benchmark_evidence": true,
+  "contains_bounded_soak_pass": false,
+  "contains_production_topology_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "benchmark_profile": {
+    "type": "local_disposable_postgresql_current_commit",
+    "production_topology": false,
+    "settings": {
+      "HEXSHIELD_BENCHMARK_APPLICATIONS": "1200",
+      "HEXSHIELD_BENCHMARK_OPERATIONS_EVENTS": "12000",
+      "HEXSHIELD_BENCHMARK_WORKER_EVENTS": "12000",
+      "HEXSHIELD_BENCHMARK_WORKER_PENDING": "250",
+      "HEXSHIELD_BENCHMARK_REQUESTS": "80",
+      "HEXSHIELD_BENCHMARK_CONCURRENCY": "8",
+      "HEXSHIELD_BENCHMARK_SOAK_APPLICATIONS": "250",
+      "HEXSHIELD_BENCHMARK_SOAK_SECONDS": "20",
+      "HEXSHIELD_BENCHMARK_SOAK_INTERVAL_MS": "100"
+    }
+  },
+  "gates": [
+    {
+      "id": "release_readiness",
+      "kind": "required",
+      "blocking": true,
+      "status": "PASSED",
+      "command": "npm run qa:m4:release-readiness",
+      "duration_ms": 171,
+      "exit_code": 0,
+      "summary": {
+        "ok": true,
+        "classification": "M4_RELEASE_READINESS_PACKAGE_READY_WITH_APPROVALS_PENDING",
+        "benchmark": null,
+        "qa_status": "QA_PENDING",
+        "release_candidate_created": false,
+        "production_ready_claimed": false,
+        "production_gate_eligible": null,
+        "result_digest": null
+      },
+      "output_tail": "    \"live_hexdns\",\n    \"production_custody\",\n    \"production_release_signing\",\n    \"production_topology\",\n    \"production_performance_approval\"\n  ],\n  \"human_gates\": [\n    \"security_signoff\",\n    \"qa_signoff\",\n    \"uat_signoff\",\n    \"operations_signoff\",\n    \"custody_signoff\",\n    \"release_signoff\",\n    \"performance_target_approval\"\n  ]\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    },
+    {
+      "id": "supply_chain",
+      "kind": "required",
+      "blocking": true,
+      "status": "PASSED",
+      "command": "npm run qa:supply-chain",
+      "duration_ms": 1437,
+      "exit_code": 0,
+      "summary": {
+        "ok": null,
+        "classification": "PASSED",
+        "benchmark": null,
+        "qa_status": null,
+        "release_candidate_created": null,
+        "production_ready_claimed": null,
+        "production_gate_eligible": false,
+        "result_digest": null
+      },
+      "output_tail": "    \"info\": 0,\n    \"low\": 0,\n    \"moderate\": 0,\n    \"high\": 0,\n    \"critical\": 0,\n    \"total\": 0\n  },\n  \"issues\": [],\n  \"external_scanners\": {\n    \"trivy\": \"BLOCKED_TOOL_UNAVAILABLE\",\n    \"grype\": \"BLOCKED_TOOL_UNAVAILABLE\",\n    \"osv_scanner\": \"BLOCKED_TOOL_UNAVAILABLE\"\n  },\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    },
+    {
+      "id": "local_api_benchmark",
+      "kind": "required",
+      "blocking": true,
+      "status": "PASSED",
+      "command": "npm run benchmark:api",
+      "duration_ms": 2522,
+      "exit_code": 0,
+      "summary": {
+        "ok": null,
+        "classification": "PASSED",
+        "benchmark": "control-plane-api",
+        "qa_status": null,
+        "release_candidate_created": null,
+        "production_ready_claimed": null,
+        "production_gate_eligible": false,
+        "result_digest": null
+      },
+      "output_tail": "    \"rss_growth_percent\": 89.358,\n    \"heap_used_before_bytes\": 10876360,\n    \"heap_used_after_bytes\": 22255560,\n    \"cpu_percent\": 107.055,\n    \"database_connections\": {\n      \"total\": 4,\n      \"idle\": 4,\n      \"waiting\": 0\n    }\n  },\n  \"contains_fixture_evidence\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false,\n  \"objectives\": \"PROVISIONAL_PRODUCT_SRE_APPROVAL_PENDING\"\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    },
+    {
+      "id": "local_dashboard_benchmark",
+      "kind": "required",
+      "blocking": true,
+      "status": "PASSED",
+      "command": "npm run benchmark:dashboard",
+      "duration_ms": 2395,
+      "exit_code": 0,
+      "summary": {
+        "ok": null,
+        "classification": "PASSED",
+        "benchmark": "control-plane-dashboard",
+        "qa_status": null,
+        "release_candidate_created": null,
+        "production_ready_claimed": null,
+        "production_gate_eligible": false,
+        "result_digest": null
+      },
+      "output_tail": "    \"rss_growth_percent\": 117.344,\n    \"heap_used_before_bytes\": 10864664,\n    \"heap_used_after_bytes\": 23166368,\n    \"cpu_percent\": 132.206,\n    \"database_connections\": {\n      \"total\": 4,\n      \"idle\": 4,\n      \"waiting\": 0\n    }\n  },\n  \"contains_fixture_evidence\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false,\n  \"objectives\": \"PROVISIONAL_PRODUCT_SRE_APPROVAL_PENDING\"\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    },
+    {
+      "id": "local_worker_benchmark",
+      "kind": "required",
+      "blocking": true,
+      "status": "PASSED",
+      "command": "npm run benchmark:worker",
+      "duration_ms": 2454,
+      "exit_code": 0,
+      "summary": {
+        "ok": null,
+        "classification": "PASSED",
+        "benchmark": "control-plane-worker",
+        "qa_status": null,
+        "release_candidate_created": null,
+        "production_ready_claimed": null,
+        "production_gate_eligible": false,
+        "result_digest": null
+      },
+      "output_tail": "    \"rss_growth_percent\": 11.578,\n    \"heap_used_before_bytes\": 10616984,\n    \"heap_used_after_bytes\": 12462976,\n    \"cpu_percent\": 28.717,\n    \"database_connections\": {\n      \"total\": 1,\n      \"idle\": 1,\n      \"waiting\": 0\n    }\n  },\n  \"contains_fixture_evidence\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false,\n  \"objectives\": \"PROVISIONAL_PRODUCT_SRE_APPROVAL_PENDING\"\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    },
+    {
+      "id": "local_short_soak",
+      "kind": "required_measurement_before_rc",
+      "blocking": false,
+      "status": "FAILED",
+      "command": "npm run benchmark:soak",
+      "duration_ms": 21971,
+      "exit_code": 1,
+      "summary": {
+        "ok": null,
+        "classification": "FAILED",
+        "benchmark": "control-plane-soak",
+        "qa_status": null,
+        "release_candidate_created": null,
+        "production_ready_claimed": null,
+        "production_gate_eligible": false,
+        "result_digest": null
+      },
+      "output_tail": "      \"rss_bytes\": 160301056,\n      \"file_descriptors\": 39,\n      \"database_connections\": 4,\n      \"database_waiting\": 0,\n      \"pending_queue\": 0\n    },\n    \"database_waiting\": 0,\n    \"sample_interval_seconds\": 0.4,\n    \"growth_method\": \"first post-warmup sample compared with final sample\"\n  },\n  \"contains_fixture_evidence\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false,\n  \"objectives\": \"PROVISIONAL_PRODUCT_SRE_APPROVAL_PENDING\"\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    },
+    {
+      "id": "release_regression",
+      "kind": "required",
+      "blocking": true,
+      "status": "PASSED",
+      "command": "npm run cp6:release-regression-smoke",
+      "duration_ms": 25544,
+      "exit_code": 0,
+      "summary": {
+        "ok": true,
+        "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+        "benchmark": null,
+        "qa_status": "QA_PENDING",
+        "release_candidate_created": null,
+        "production_ready_claimed": false,
+        "production_gate_eligible": null,
+        "result_digest": null
+      },
+      "output_tail": "    {\n      \"id\": \"production_release_signing\",\n      \"status\": \"BLOCKED_EXTERNAL\",\n      \"reason\": \"Production release signing/provenance authority approval is not present.\"\n    },\n    {\n      \"id\": \"human_qa_uat\",\n      \"status\": \"QA_SIGNOFF_PENDING\",\n      \"reason\": \"Independent QA/UAT signoff has not been supplied.\"\n    }\n  ],\n  \"limitations\": [\n    \"This is local automated release-regression evidence, not independent QA, UAT, live HexDNS evidence, production signing approval, or production readiness.\",\n    \"Skipped or blocked external gates are reported separately and are not converted into passed gates.\"\n  ]\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+      "error": null
+    }
+  ],
+  "retest_required": [
+    {
+      "id": "local_short_soak",
+      "reason": "Short local soak measurement did not satisfy the existing bounded-resource threshold; run the documented full-duration soak before creating a release candidate."
+    }
+  ],
+  "external_gates": [
+    {
+      "id": "production_topology_load",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No approved production-like topology, load shape, database-pool saturation target, or Product/SRE approval artifact is present."
+    },
+    {
+      "id": "live_hexdns",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No approved live HexDNS endpoint, scoped credentials, trust material, safe domain, gateway target, or Agent-publication evidence is present."
+    },
+    {
+      "id": "production_release_signing",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No production signing/provenance authority approval or release-owner signed checksum evidence is present."
+    },
+    {
+      "id": "production_custody",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No production hardware or approved external custody provider execution evidence is present."
+    },
+    {
+      "id": "human_approvals",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "reason": "Security, QA, UAT, operations, custody, release, and Product/SRE approvals remain pending."
+    }
+  ],
+  "limitations": [
+    "This is local release-candidate technical evidence, not a created release candidate.",
+    "The benchmark profile uses disposable local PostgreSQL and reduced workloads by default; it is not production-topology load evidence or Product/SRE approval.",
+    "Release-candidate creation remains disallowed until full-duration soak, production-topology performance, supply-chain provenance, live HexDNS, custody, and human approval gates are complete.",
+    "External and human gates are reported separately and are not converted into passed gates."
+  ],
+  "result_digest": "93b39f98042291990972231bfe4451b267feeb6f99b1c7dadb75e160f99ff59f"
+}

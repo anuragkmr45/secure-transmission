@@ -1,0 +1,11 @@
+hex_shield:
+  version: v1alpha1
+  app_id: unsafe-api
+  environment: prod
+  profile: tls-server
+
+  tls_policy:
+    min_version: TLS1.3
+    verify_server_name: true
+    production_http_allowed: true
+    endpoint_url: http://service.prod.infra.local

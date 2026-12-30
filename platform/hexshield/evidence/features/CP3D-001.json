@@ -1,0 +1,107 @@
+{
+  "row_id": "CP3D-001",
+  "slice_id": "CP3D",
+  "feature": "Backend identity failure validation",
+  "classification": "INTERNAL_IMPLEMENTATION_DEV_VERIFIED",
+  "requirement_ids": [
+    "Prompt section 7 DNS SAN reference path",
+    "Prompt section 9.5 Backend mTLS",
+    "CP3D-BACKEND-IDENTITY-FAILURE-COVERAGE"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP3-002",
+    "CP3-016",
+    "CP3-019",
+    "CP3-SPLIT"
+  ],
+  "implementation_paths": [
+    "internal/control-plane/backend-identity.js"
+  ],
+  "api_paths": [
+    "validateBackendCertificateIdentity"
+  ],
+  "test_paths": [
+    "test/cp3-gateway.test.js"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js"
+  ],
+  "developer_test_results": [
+    "PASS: 31 CP3 gateway/xDS/SDS/backend identity tests passed.",
+    "PASS: exact DNS_SAN backend certificate is accepted when issued by the configured trust bundle.",
+    "PASS: wrong backend DNS SAN is rejected with backend_certificate_dns_san_mismatch.",
+    "PASS: expired-at-validation-time backend certificate is rejected with backend_certificate_validity_failed and certificate_expired.",
+    "PASS: certificate not issued by the configured trust bundle is rejected with backend_certificate_untrusted_chain.",
+    "PASS: existing SPIFFE_URI_SAN wrong/missing URI rejection remains covered."
+  ],
+  "docker_profiles": [
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING: independent QA/UAT signer has not supplied acceptance evidence."
+  ],
+  "negative_test_results": [
+    "Wrong DNS SAN rejected.",
+    "Expired backend certificate rejected using explicit validation time.",
+    "Untrusted backend certificate chain rejected.",
+    "Wrong SPIFFE URI SAN and missing URI SAN rejected."
+  ],
+  "security_test_results": [
+    "Certificate parsing and trust checks use node:crypto X509Certificate.",
+    "No hostname verification bypass, insecureSkipVerify, rejectUnauthorized=false, sslmode=disable, custom TLS stack, custom cryptography, direct PowerDNS, HexDNS database, zone-file, broad DNS admin, or generic DNS CRUD was added.",
+    "Local lab private keys are temporary test files and are deleted by the test helper.",
+    "No raw private keys, tokens, Authorization headers, or ACME DNS-01 values are written to evidence."
+  ],
+  "failure_test_results": [
+    "Wrong DNS SAN, expired validation time, untrusted chain, wrong SPIFFE URI, and missing SPIFFE URI fail closed."
+  ],
+  "regression_result": "Focused CP3 gateway/xDS/SDS/backend identity regression passed; Docker runtime behavior unchanged for the default DNS_SAN reference path.",
+  "blocked_status": "RUNTIME_DOCKER_NEGATIVE_SMOKES_REMAIN_IN_PROGRESS",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This slice is local lab certificate failure coverage. It does not claim Docker Envoy runtime rejection for swapped wrong-SAN, expired, or untrusted backend certificates.",
+    "Production SPIFFE/SPIRE issuance and production key custody remain external gates.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Add Docker runtime negative smokes that swap wrong-SAN, expired, and untrusted backend certificates and prove Envoy blocks routing.",
+    "Obtain production SPIFFE/SPIRE issuance and custody evidence where required.",
+    "Obtain independent QA/UAT signoff."
+  ],
+  "blockers": [
+    "Independent human QA/UAT signoff is not supplied.",
+    "Production SPIFFE/SPIRE issuance and production key-custody approval are not supplied.",
+    "Docker runtime swapped-certificate negative smokes are still pending."
+  ],
+  "skipped_tests": [
+    "Docker runtime wrong backend SAN rejection smoke",
+    "Docker runtime expired backend certificate rejection smoke",
+    "Docker runtime untrusted backend chain rejection smoke",
+    "Independent human QA/UAT signoff"
+  ],
+  "contains_mock_only_evidence": false,
+  "contains_fixture_evidence": true,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "commit_shas": [
+    "390bb79"
+  ],
+  "verified_at": "2026-07-23T21:32:12Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

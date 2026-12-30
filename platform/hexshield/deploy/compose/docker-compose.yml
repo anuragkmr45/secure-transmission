@@ -1,0 +1,776 @@
+x-hexshield-node-service: &hexshield-node-service
+  image: hexshield/node-runtime:0.17.2-s17c
+  build:
+    context: ../..
+    dockerfile: deploy/docker/node-runtime.Dockerfile
+  user: "1000:1000"
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=32m,mode=1777
+    - /usr/local/lib/node_modules/npm:rw,noexec,nosuid,nodev,size=64k,mode=0555
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  deploy:
+    resources:
+      limits:
+        memory: 256M
+
+services:
+  hexshield-db:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    environment:
+      POSTGRES_USER: hexshield
+      POSTGRES_PASSWORD: ${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}
+      POSTGRES_DB: hexshield
+    labels:
+      com.hexshield.security.runtime-user: "image-entrypoint-drops-to-postgres"
+      com.hexshield.security.capability-exception: "image-entrypoint-initializes-owned-data-volume"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m,mode=1777
+      - /run/postgresql:rw,noexec,nosuid,size=8m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    volumes:
+      - hexshield-db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${HEXSHIELD_COMPOSE_DB_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hexshield -d hexshield"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - hexshield-data
+
+  hexshield-api:
+    <<: *hexshield-node-service
+    image: hexshield/node-runtime:0.17.2-s17c
+    working_dir: /workspace
+    command: ["node", "services/api/server.js"]
+    environment:
+      DATABASE_URL: postgres://hexshield:${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}@hexshield-db:5432/hexshield
+      HEXSHIELD_DEPLOYMENT_PROFILE: lab
+      HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB: "true"
+      PORT: "8080"
+      HEXSHIELD_AUTH_MODE: disabled
+      HEXSHIELD_AUTH_REQUIRED: "false"
+      HEXSHIELD_AUTH_LAB_OPT_OUT: "true"
+      HEXSHIELD_MANUAL_DNS_OBSERVER_MODE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_MODE:-fixture}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS:-5000}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID: ${HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE:-}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE:-CNAME}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET:-gateway-a.hexshield.test}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL:-60}
+      HEXSHIELD_PROBE_AUTH_SECRET_REF: file:/run/secrets/probe_auth
+      HEXSHIELD_PROBE_ID: hexshield-independent-probe
+    volumes:
+      - ../..:/workspace:ro
+    secrets:
+      - probe_auth
+    ports:
+      - "127.0.0.1:${HEXSHIELD_COMPOSE_API_PORT:-18080}:8080"
+    depends_on:
+      hexshield-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - hexshield-data
+      - hexshield-control
+
+  hexshield-api-secondary:
+    <<: *hexshield-node-service
+    profiles: ["ha"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "1000:1000"
+    working_dir: /workspace
+    command: ["node", "services/api/server.js"]
+    environment:
+      DATABASE_URL: postgres://hexshield:${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}@hexshield-db:5432/hexshield
+      HEXSHIELD_DEPLOYMENT_PROFILE: lab
+      HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB: "true"
+      PORT: "8080"
+      HEXSHIELD_AUTH_MODE: disabled
+      HEXSHIELD_AUTH_REQUIRED: "false"
+      HEXSHIELD_AUTH_LAB_OPT_OUT: "true"
+      HEXSHIELD_MANUAL_DNS_OBSERVER_MODE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_MODE:-fixture}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS:-5000}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID: ${HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE:-}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE:-CNAME}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET:-gateway-a.hexshield.test}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL:-60}
+      HEXSHIELD_PROBE_AUTH_SECRET_REF: file:/run/secrets/probe_auth
+      HEXSHIELD_PROBE_ID: hexshield-independent-probe
+    volumes:
+      - ../..:/workspace:ro
+    secrets:
+      - probe_auth
+    depends_on:
+      hexshield-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - hexshield-data
+      - hexshield-control
+
+  hexshield-step-ca:
+    profiles: ["pki"]
+    image: hexshield/step-ca:0.30.2-go1.26.2-s17c
+    build:
+      context: ../..
+      dockerfile: deploy/docker/step-ca.Dockerfile
+    user: "step"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m,mode=1777
+    cap_drop:
+      - ALL
+    entrypoint: ["/bin/sh", "/workspace/scripts/cp2/step-ca-entrypoint.sh"]
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-step-ca:/home/step
+    secrets:
+      - step_ca_password
+    dns:
+      - 172.31.2.53
+    depends_on:
+      hexshield-hexdns-fixture:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "step ca health 2>/dev/null | grep '^ok' >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      hexshield-pki:
+        aliases:
+          - step-ca.hexshield.test
+
+  hexshield-hexdns-fixture:
+    <<: *hexshield-node-service
+    profiles: ["pki"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    working_dir: /workspace
+    command: ["node", "services/hexdns-fixture/server.js"]
+    environment:
+      HEXDNS_FIXTURE_ZONE: hexshield.test
+      HEXDNS_FIXTURE_HTTP_PORT: "8081"
+      HEXDNS_FIXTURE_DNS_PORT: "53"
+    volumes:
+      - ../..:/workspace:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${HEXSHIELD_HEXDNS_FIXTURE_PORT:-18081}:8081"
+    networks:
+      hexshield-pki:
+        ipv4_address: 172.31.2.53
+
+  hexshield-worker:
+    <<: *hexshield-node-service
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "101:101"
+    working_dir: /workspace
+    command: ["node", "services/worker/worker.js"]
+    environment:
+      DATABASE_URL: postgres://hexshield:${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}@hexshield-db:5432/hexshield
+      HEXSHIELD_DEPLOYMENT_PROFILE: lab
+      HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB: "true"
+      HEXSHIELD_WORKER_INTERVAL_MS: "1000"
+      HEXSHIELD_CP2_ISSUANCE_ENABLED: ${HEXSHIELD_CP2_ISSUANCE_ENABLED:-false}
+      HEXSHIELD_STEP_CA_ACME_DIRECTORY_URL: https://hexshield-step-ca:9000/acme/acme/directory
+      HEXSHIELD_STEP_CA_TRUST_BUNDLE: /step-ca/certs/root_ca.crt
+      HEXSHIELD_HEXDNS_DNS01_MANAGER_URL: http://hexshield-hexdns-fixture:8081
+      HEXSHIELD_HEXDNS_DNS01_ALLOW_HTTP: "true"
+      HEXSHIELD_HEXDNS_DNS01_ZONE: hexshield.test
+      HEXDNS_APPLICATION_RECORDS_ENABLED: ${HEXDNS_APPLICATION_RECORDS_ENABLED:-false}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_MANAGER_URL: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_MANAGER_URL:-}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_TOKEN_FILE: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_TOKEN_FILE:-}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP:-false}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_MODE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_MODE:-fixture}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS:-5000}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID: ${HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE:-}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE:-CNAME}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET:-gateway-a.hexshield.test}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL:-60}
+      HEXSHIELD_PKI_ARTIFACT_ROOT: /var/lib/hexshield/pki
+      HEXSHIELD_PKI_RUNTIME_OWNER_UID: "101"
+      HEXSHIELD_PKI_RUNTIME_OWNER_GID: "101"
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-step-ca:/step-ca:ro
+      - hexshield-pki-requests:/var/lib/hexshield/pki/requests
+      - hexshield-pki-accounts:/var/lib/hexshield/pki/accounts
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust
+      - hexshield-pki-live:/var/lib/hexshield/pki/live
+      - hexshield-pki-app:/var/lib/hexshield/pki/live/app.hexshield.test
+      - hexshield-pki-gateway-client:/var/lib/hexshield/pki/live/gateway-a.hexshield.test
+      - hexshield-pki-backend:/var/lib/hexshield/pki/live/backend.hexshield.test
+      - hexshield-pki-xds:/var/lib/hexshield/pki/live/xds.hexshield.test
+      - hexshield-pki-sds:/var/lib/hexshield/pki/live/sds.hexshield.test
+      - hexshield-pki-control:/var/lib/hexshield/pki/live/control-plane.hexshield.test
+    depends_on:
+      hexshield-db:
+        condition: service_healthy
+      hexshield-pki-init:
+        condition: service_completed_successfully
+    networks:
+      - hexshield-data
+      - hexshield-pki
+
+  hexshield-worker-secondary:
+    <<: *hexshield-node-service
+    profiles: ["ha"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "101:101"
+    working_dir: /workspace
+    command: ["node", "services/worker/worker.js"]
+    environment:
+      DATABASE_URL: postgres://hexshield:${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}@hexshield-db:5432/hexshield
+      HEXSHIELD_DEPLOYMENT_PROFILE: lab
+      HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB: "true"
+      HEXSHIELD_CP2_ISSUANCE_ENABLED: ${HEXSHIELD_CP2_ISSUANCE_ENABLED:-false}
+      HEXSHIELD_STEP_CA_ACME_DIRECTORY_URL: https://hexshield-step-ca:9000/acme/acme/directory
+      HEXSHIELD_STEP_CA_TRUST_BUNDLE: /step-ca/certs/root_ca.crt
+      HEXSHIELD_HEXDNS_DNS01_MANAGER_URL: http://hexshield-hexdns-fixture:8081
+      HEXSHIELD_HEXDNS_DNS01_ALLOW_HTTP: "true"
+      HEXSHIELD_HEXDNS_DNS01_ZONE: hexshield.test
+      HEXDNS_APPLICATION_RECORDS_ENABLED: ${HEXDNS_APPLICATION_RECORDS_ENABLED:-false}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_MANAGER_URL: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_MANAGER_URL:-}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_TOKEN_FILE: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_TOKEN_FILE:-}
+      HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP: ${HEXSHIELD_HEXDNS_APPLICATION_RECORDS_ALLOW_HTTP:-false}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_MODE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_MODE:-fixture}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SERVERS:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_AUTHORITATIVE:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS: ${HEXSHIELD_MANUAL_DNS_OBSERVER_TIMEOUT_MS:-5000}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID: ${HEXSHIELD_MANUAL_DNS_OBSERVER_RESOLVER_ID:-}
+      HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE: ${HEXSHIELD_MANUAL_DNS_OBSERVER_SOURCE:-}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_RECORD_TYPE:-CNAME}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TARGET:-gateway-a.hexshield.test}
+      HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL: ${HEXSHIELD_GATEWAY_DNS_TARGET_GATEWAY_A_TTL:-60}
+      HEXSHIELD_PKI_ARTIFACT_ROOT: /var/lib/hexshield/pki
+      HEXSHIELD_PKI_RUNTIME_OWNER_UID: "101"
+      HEXSHIELD_PKI_RUNTIME_OWNER_GID: "101"
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-step-ca:/step-ca:ro
+      - hexshield-pki-requests:/var/lib/hexshield/pki/requests
+      - hexshield-pki-accounts:/var/lib/hexshield/pki/accounts
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust
+      - hexshield-pki-live:/var/lib/hexshield/pki/live
+      - hexshield-pki-app:/var/lib/hexshield/pki/live/app.hexshield.test
+      - hexshield-pki-gateway-client:/var/lib/hexshield/pki/live/gateway-a.hexshield.test
+      - hexshield-pki-backend:/var/lib/hexshield/pki/live/backend.hexshield.test
+      - hexshield-pki-xds:/var/lib/hexshield/pki/live/xds.hexshield.test
+      - hexshield-pki-sds:/var/lib/hexshield/pki/live/sds.hexshield.test
+      - hexshield-pki-control:/var/lib/hexshield/pki/live/control-plane.hexshield.test
+    depends_on:
+      hexshield-db:
+        condition: service_healthy
+      hexshield-pki-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - hexshield-data
+      - hexshield-pki
+
+  hexshield-pki-init:
+    image: hexshield/node-runtime:0.17.2-s17c
+    build:
+      context: ../..
+      dockerfile: deploy/docker/node-runtime.Dockerfile
+    user: "0:0"
+    read_only: true
+    tmpfs:
+      - /usr/local/lib/node_modules/npm:rw,noexec,nosuid,nodev,size=64k,mode=0555
+    command: ["sh", "-c", "mkdir -p /var/lib/hexshield/pki/requests /var/lib/hexshield/pki/accounts /var/lib/hexshield/pki/trust /var/lib/hexshield/pki/live /var/lib/hexshield/pki/live/app.hexshield.test /var/lib/hexshield/pki/live/gateway-a.hexshield.test /var/lib/hexshield/pki/live/backend.hexshield.test /var/lib/hexshield/pki/live/xds.hexshield.test /var/lib/hexshield/pki/live/sds.hexshield.test /var/lib/hexshield/pki/live/control-plane.hexshield.test && chown -R 101:101 /var/lib/hexshield/pki/requests /var/lib/hexshield/pki/accounts /var/lib/hexshield/pki/trust /var/lib/hexshield/pki/live /var/lib/hexshield/pki/live/app.hexshield.test /var/lib/hexshield/pki/live/gateway-a.hexshield.test /var/lib/hexshield/pki/live/backend.hexshield.test /var/lib/hexshield/pki/live/xds.hexshield.test /var/lib/hexshield/pki/live/sds.hexshield.test /var/lib/hexshield/pki/live/control-plane.hexshield.test && chmod 0700 /var/lib/hexshield/pki/requests /var/lib/hexshield/pki/accounts /var/lib/hexshield/pki/trust /var/lib/hexshield/pki/live /var/lib/hexshield/pki/live/app.hexshield.test /var/lib/hexshield/pki/live/gateway-a.hexshield.test /var/lib/hexshield/pki/live/backend.hexshield.test /var/lib/hexshield/pki/live/xds.hexshield.test /var/lib/hexshield/pki/live/sds.hexshield.test /var/lib/hexshield/pki/live/control-plane.hexshield.test && chmod 0755 /var/lib/hexshield/pki/trust"]
+    volumes:
+      - hexshield-pki-requests:/var/lib/hexshield/pki/requests
+      - hexshield-pki-accounts:/var/lib/hexshield/pki/accounts
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust
+      - hexshield-pki-live:/var/lib/hexshield/pki/live
+      - hexshield-pki-app:/var/lib/hexshield/pki/live/app.hexshield.test
+      - hexshield-pki-gateway-client:/var/lib/hexshield/pki/live/gateway-a.hexshield.test
+      - hexshield-pki-backend:/var/lib/hexshield/pki/live/backend.hexshield.test
+      - hexshield-pki-xds:/var/lib/hexshield/pki/live/xds.hexshield.test
+      - hexshield-pki-sds:/var/lib/hexshield/pki/live/sds.hexshield.test
+      - hexshield-pki-control:/var/lib/hexshield/pki/live/control-plane.hexshield.test
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    networks:
+      - hexshield-pki
+
+  hexshield-test-backend:
+    <<: *hexshield-node-service
+    profiles: ["gateway"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "101:101"
+    working_dir: /workspace
+    command: ["node", "services/test-backend/server.js"]
+    environment:
+      PORT: "8082"
+      HEXSHIELD_BACKEND_TLS_ENABLED: "true"
+      HEXSHIELD_BACKEND_TLS_CERT: /var/lib/hexshield/pki/live/backend.hexshield.test/backend-server.crt
+      HEXSHIELD_BACKEND_TLS_KEY: /var/lib/hexshield/pki/live/backend.hexshield.test/backend-server.key
+      HEXSHIELD_BACKEND_TLS_CA: /var/lib/hexshield/pki/trust/root_ca.crt
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust:ro
+      - hexshield-pki-backend:/var/lib/hexshield/pki/live/backend.hexshield.test:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('node:net');const s=net.connect(8082,'127.0.0.1',()=>{s.destroy();process.exit(0)});s.setTimeout(1500,()=>{s.destroy();process.exit(1)});s.on('error',()=>process.exit(1));"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      hexshield-pki-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      hexshield-backend:
+        ipv4_address: 172.31.1.82
+
+  hexshield-xds:
+    <<: *hexshield-node-service
+    profiles: ["gateway"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "101:101"
+    working_dir: /workspace
+    command: ["node", "services/xds/server.js"]
+    environment:
+      PORT: "8083"
+      HEXSHIELD_DEPLOYMENT_PROFILE: lab
+      HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB: "true"
+      HEXSHIELD_XDS_CA: /var/lib/hexshield/pki/trust/root_ca.crt
+      HEXSHIELD_XDS_SERVER_CERT: /var/lib/hexshield/pki/live/xds.hexshield.test/xds-server.crt
+      HEXSHIELD_XDS_SERVER_KEY: /var/lib/hexshield/pki/live/xds.hexshield.test/xds-server.key
+      HEXSHIELD_XDS_CLIENT_IDENTITY: gateway-a.hexshield.test
+      HEXSHIELD_XDS_CONTROLLER_IDENTITIES: control-plane.hexshield.test
+      HEXSHIELD_XDS_STATE_DATABASE_URL: postgres://hexshield:${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}@hexshield-db:5432/hexshield
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust:ro
+      - hexshield-pki-xds:/var/lib/hexshield/pki/live/xds.hexshield.test:ro
+    ports:
+      - "127.0.0.1:${HEXSHIELD_XDS_PORT:-18083}:8083"
+    depends_on:
+      hexshield-test-backend:
+        condition: service_healthy
+      hexshield-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('node:net');const s=net.connect(8083,'127.0.0.1',()=>{s.destroy();process.exit(0)});s.setTimeout(1500,()=>{s.destroy();process.exit(1)});s.on('error',()=>process.exit(1));"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - hexshield-data
+      - hexshield-control
+
+  hexshield-sds:
+    <<: *hexshield-node-service
+    profiles: ["gateway"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "101:101"
+    working_dir: /workspace
+    command: ["node", "services/sds/server.js"]
+    environment:
+      HEXSHIELD_DEPLOYMENT_PROFILE: lab
+      HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB: "true"
+      HEXSHIELD_SDS_GRPC_PORT: "8085"
+      HEXSHIELD_SDS_HTTP_PORT: "8086"
+      HEXSHIELD_SDS_MANAGEMENT_PORT: "8087"
+      HEXSHIELD_SDS_ALLOWED_NODE_ID: gateway-a
+      HEXSHIELD_SDS_CLIENT_IDENTITY: gateway-a.hexshield.test
+      HEXSHIELD_SDS_CONTROLLER_IDENTITIES: control-plane.hexshield.test
+      HEXSHIELD_SDS_STATE_DATABASE_URL: postgres://hexshield:${HEXSHIELD_DB_SECRET:?set HEXSHIELD_DB_SECRET}@hexshield-db:5432/hexshield
+      HEXSHIELD_SDS_CA: /var/lib/hexshield/pki/trust/root_ca.crt
+      HEXSHIELD_SDS_GATEWAY_TRUST_BUNDLE: /var/lib/hexshield/pki/trust/root_ca.crt
+      HEXSHIELD_SDS_SERVER_CERT: /var/lib/hexshield/pki/live/sds.hexshield.test/sds-server.crt
+      HEXSHIELD_SDS_SERVER_KEY: /var/lib/hexshield/pki/live/sds.hexshield.test/sds-server.key
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust:ro
+      - hexshield-pki-live:/var/lib/hexshield/pki/live:ro
+      - hexshield-pki-app:/var/lib/hexshield/pki/live/app.hexshield.test:ro
+      - hexshield-pki-sds:/var/lib/hexshield/pki/live/sds.hexshield.test:ro
+    ports:
+      - "127.0.0.1:${HEXSHIELD_SDS_STATE_PORT:-18085}:8087"
+    depends_on:
+      hexshield-test-backend:
+        condition: service_healthy
+      hexshield-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8086/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - hexshield-data
+      - hexshield-control
+
+  envoy-gateway-a:
+    profiles: ["gateway"]
+    image: envoyproxy/envoy:v1.38.3@sha256:5f7c43e1147412fdb3af578c651c67478a3df818eae89d2261e707e06c209cdb
+    user: "101:101"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m,mode=1777
+    cap_drop:
+      - ALL
+    command: ["envoy", "-c", "/etc/envoy/hexshield-gateway-a.yaml", "--log-level", "warning"]
+    environment:
+      ENVOY_UID: "101"
+    ports:
+      - "127.0.0.1:${HEXSHIELD_GATEWAY_PORT:-19443}:9443"
+    volumes:
+      - ../envoy/gateway-a.yaml:/etc/envoy/hexshield-gateway-a.yaml:ro
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust:ro
+      - hexshield-pki-live:/var/lib/hexshield/pki/live:ro
+      - hexshield-pki-app:/var/lib/hexshield/pki/live/app.hexshield.test:ro
+      - hexshield-pki-gateway-client:/var/lib/hexshield/pki/live/gateway-a.hexshield.test:ro
+    depends_on:
+      hexshield-sds:
+        condition: service_healthy
+      hexshield-xds:
+        condition: service_healthy
+      hexshield-test-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "envoy", "--mode", "validate", "-c", "/etc/envoy/hexshield-gateway-a.yaml"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - hexshield-ingress
+      - hexshield-control
+      - hexshield-backend
+
+  hexshield-probe:
+    <<: *hexshield-node-service
+    profiles: ["gateway"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "101:101"
+    working_dir: /workspace
+    command: ["node", "services/probe/server.js"]
+    environment:
+      PORT: "8084"
+      HEXSHIELD_PROBE_API_BASE_URL: http://hexshield-api:8080
+      HEXSHIELD_PROBE_GATEWAY_HOST: envoy-gateway-a
+      HEXSHIELD_PROBE_GATEWAY_PORT: "9443"
+      HEXSHIELD_PROBE_ROOT_CA: /var/lib/hexshield/pki/trust/root_ca.crt
+      HEXSHIELD_PROBE_AUTH_SECRET_REF: file:/run/secrets/probe_auth
+      HEXSHIELD_PROBE_ID: hexshield-independent-probe
+      HEXSHIELD_PROBE_DOMAIN: app.hexshield.test
+      HEXSHIELD_PROBE_XDS_STATE_URL: https://hexshield-xds:8083/state
+      HEXSHIELD_PROBE_XDS_SERVERNAME: xds.hexshield.test
+      HEXSHIELD_PROBE_CONTROL_CERT: /var/lib/hexshield/pki/live/control-plane.hexshield.test/control-plane-client.crt
+      HEXSHIELD_PROBE_CONTROL_KEY: /var/lib/hexshield/pki/live/control-plane.hexshield.test/control-plane-client.key
+      HEXSHIELD_PROBE_EXPECTED_XDS_VERSION: gateway-a-v1
+      HEXSHIELD_PROBE_SDS_STATE_URL: https://hexshield-sds:8087/state
+      HEXSHIELD_PROBE_SDS_SERVERNAME: sds.hexshield.test
+    volumes:
+      - ../..:/workspace:ro
+      - hexshield-pki-trust:/var/lib/hexshield/pki/trust:ro
+      - hexshield-pki-control:/var/lib/hexshield/pki/live/control-plane.hexshield.test:ro
+    secrets:
+      - probe_auth
+    ports:
+      - "127.0.0.1:${HEXSHIELD_PROBE_PORT:-18084}:8084"
+    depends_on:
+      hexshield-api:
+        condition: service_healthy
+      envoy-gateway-a:
+        condition: service_healthy
+      hexshield-xds:
+        condition: service_healthy
+      hexshield-sds:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8084/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - hexshield-ingress
+      - hexshield-control
+
+  hexshield-prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
+    user: "nobody"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.listen-address=0.0.0.0:9090"
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:${HEXSHIELD_CP6_PROMETHEUS_PORT:-19090}:9090"
+    depends_on:
+      hexshield-api:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /prometheus:rw,noexec,nosuid,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - hexshield-control
+      - hexshield-observability
+
+  hexshield-alertmanager:
+    profiles: ["observability"]
+    image: prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5
+    user: "nobody"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      - "--web.listen-address=0.0.0.0:9093"
+    volumes:
+      - ../alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:${HEXSHIELD_CP6_ALERTMANAGER_PORT:-19093}:9093"
+    depends_on:
+      hexshield-alert-webhook:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /alertmanager:rw,noexec,nosuid,size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    networks:
+      - hexshield-observability
+
+  hexshield-alert-webhook:
+    <<: *hexshield-node-service
+    profiles: ["observability"]
+    image: hexshield/node-runtime:0.17.2-s17c
+    user: "1000:1000"
+    working_dir: /workspace
+    command: ["node", "services/alert-webhook/server.js"]
+    environment:
+      PORT: "8087"
+    volumes:
+      - ../..:/workspace:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8087/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    networks:
+      - hexshield-observability
+
+  hexshield-grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:11.3.1@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c
+    user: "472:472"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PATHS_DATA: /var/lib/grafana
+      GF_PATHS_LOGS: /var/log/grafana
+      GF_PATHS_PLUGINS: /var/lib/grafana/plugins
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${HEXSHIELD_CP6_GRAFANA_PORT:-13000}:3000"
+    depends_on:
+      - hexshield-prometheus
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/lib/grafana:rw,noexec,nosuid,size=64m,mode=1777
+      - /var/log/grafana:rw,noexec,nosuid,size=16m,mode=1777
+      - /tmp:rw,noexec,nosuid,size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - hexshield-observability
+
+  hexshield-otel-collector:
+    profiles: ["observability"]
+    image: otel/opentelemetry-collector-contrib:0.115.1@sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8
+    user: "10001:10001"
+    command: ["--config=/etc/otelcol/collector.yml"]
+    volumes:
+      - ../otel/collector.yml:/etc/otelcol/collector.yml:ro
+    ports:
+      - "127.0.0.1:${HEXSHIELD_CP6_OTEL_HEALTH_PORT:-13133}:13133"
+      - "127.0.0.1:${HEXSHIELD_CP6_OTEL_OTLP_PORT:-14318}:4318"
+      - "127.0.0.1:${HEXSHIELD_CP6_OTEL_METRICS_PORT:-18888}:8888"
+    depends_on:
+      hexshield-api:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - hexshield-control
+      - hexshield-observability
+
+networks:
+  hexshield-control:
+    driver: bridge
+  hexshield-data:
+    driver: bridge
+  hexshield-pki:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.2.0/24
+  hexshield-ingress:
+    driver: bridge
+  hexshield-backend:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.1.0/24
+  hexshield-observability:
+    driver: bridge
+
+volumes:
+  hexshield-db-data:
+  hexshield-step-ca:
+  hexshield-pki-requests:
+  hexshield-pki-accounts:
+  hexshield-pki-trust:
+  hexshield-pki-live:
+  hexshield-pki-app:
+  hexshield-pki-gateway-client:
+  hexshield-pki-backend:
+  hexshield-pki-xds:
+  hexshield-pki-sds:
+  hexshield-pki-control:
+
+secrets:
+  step_ca_password:
+    file: ../../.hexshield-dev/step-ca-password.txt
+  probe_auth:
+    file: ../../.hexshield-dev/probe-auth-secret.txt

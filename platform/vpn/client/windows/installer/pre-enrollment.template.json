@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "kind": "secure-transmission.windows-client.generic-pre-enrollment.v1",
+  "apiBaseUri": "https://secure-transmission.invalid/api/v1/",
+  "expectedServerName": "secure-transmission.invalid",
+  "tlsTrustAnchorsBase64Der": [],
+  "issuingTrustAnchorsBase64Der": [],
+  "commissioningAssuranceMode": "raVerified",
+  "expectedRaVerifierKeyId": "replace-with-ra-verifier-key-id",
+  "preEnrollmentNetworkPolicy": {
+    "policyGeneration": 1,
+    "controlEndpoints": [],
+    "bootstrapDnsEndpoints": [],
+    "applicationPaths": []
+  },
+  "commissionedConfigurationTemplate": {}
+}

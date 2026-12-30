@@ -1,0 +1,37 @@
+name: docker-lab
+variables:
+  - name: baseUrl
+    value: http://127.0.0.1:18080
+    enabled: true
+    secret: false
+    description: Manager API exposed by deploy/lab/docker-compose.yml.
+  - name: token
+    value: ""
+    enabled: true
+    secret: true
+    description: Runtime bearer token supplied with --env-var token=<token> or BRUNO_HEXSHIELD_TOKEN.
+  - name: changeId
+    value: ""
+    enabled: true
+    secret: false
+    description: Optional retained HexShield application-record change ID.
+  - name: intentId
+    value: ""
+    enabled: true
+    secret: false
+    description: Optional ACME DNS-01 intent ID.
+  - name: appFqdn
+    value: app.example.internal
+    enabled: true
+    secret: false
+    description: Placeholder application FQDN for request templates.
+  - name: challengeFqdn
+    value: _acme-challenge.example.internal
+    enabled: true
+    secret: false
+    description: Placeholder DNS-01 challenge FQDN for request templates.
+  - name: challengeValue
+    value: placeholder-challenge-value
+    enabled: true
+    secret: false
+    description: Non-secret placeholder challenge value; override in live QA.

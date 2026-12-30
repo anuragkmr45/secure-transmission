@@ -1,0 +1,46 @@
+# References
+
+Last updated: 2026-08-03
+
+- **[R1] ISO/IEC/IEEE 29148:2018 - Requirements engineering.** Defines good requirement constructs, attributes, characteristics, and lifecycle requirements engineering practices. URL: https://www.iso.org/obp/ui/en/
+- **[R2] IEEE/ISO/IEC 29148-2018 standard page.** Public IEEE page summarizing the standard and noting it replaced IEEE 830-1998, IEEE 1233-1998, and IEEE 1362-1998. URL: https://standards.ieee.org/standard/29148-2018.html
+- **[R3] Atlassian PRD guide.** PRD should define product purpose, behavior, features, user needs, and success criteria. URL: https://www.atlassian.com/agile/product-management/requirements
+- **[R4] ISO/IEC/IEEE 42010 Architecture Description Conceptual Model.** Architecture descriptions should organize stakeholder concerns through viewpoints and views. URL: https://www.iso-architecture.org/42010/cm/
+- **[R5] C4 Model.** Architecture diagrams can use context, container, component, and code levels plus deployment/dynamic views. URL: https://c4model.com/
+- **[R6] Google SRE - Production Readiness Review.** PRR is used to evaluate service production readiness and move operational responsibility safely. URL: https://sre.google/sre-book/evolving-sre-engagement-model/
+- **[R7] USENIX login - Production Readiness Reviews.** PRRs commonly assess observability, reliability, incident handling, scalability, security, and disaster recovery. URL: https://www.usenix.org/publications/loginonline/production-readiness-reviews-surprisingly-versatile-practice
+- **[R8] Microsoft Security Development Lifecycle.** SDL phases include requirements, design, implementation, verification, and release, with security checks and approvals. URL: https://learn.microsoft.com/en-us/compliance/assurance/assurance-microsoft-security-development-lifecycle
+- **[R9] Microsoft SDL Threat Modeling.** Threat modeling includes security requirements, diagrams, threat identification, mitigation, and validation. URL: https://www.microsoft.com/en-us/securityengineering/sdl/threatmodeling
+- **[R10] AWS Well-Architected Framework.** Framework evaluates architectures through pillars including operational excellence, security, reliability, performance efficiency, cost optimization, and sustainability. URL: https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html
+- **[R11] NIST SP 800-52 Rev. 2.** TLS selection and configuration guidance for secure transport. URL: https://csrc.nist.gov/pubs/sp/800/52/r2/final
+- **[R12] IETF RFC 9846 - TLS 1.3.** The current TLS 1.3 specification, published July 2026, obsoleting RFC 8446 and RFC 5246. URL: https://www.rfc-editor.org/rfc/rfc9846.html
+- **[R13] OWASP TLS Cheat Sheet.** Web apps should default to TLS 1.3, allow TLS 1.2 for compatibility, and disable SSLv2, SSLv3, TLS 1.0, and TLS 1.1. URL: https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html
+- **[R14] NIST finalized post-quantum cryptography standards.** NIST finalized FIPS 203 ML-KEM, FIPS 204 ML-DSA, and FIPS 205 SLH-DSA in August 2024. URL: https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards
+- **[R15] IETF draft - Post-quantum hybrid ECDHE-MLKEM for TLS 1.3.** Defines hybrid ECDHE plus ML-KEM key agreement mechanisms such as X25519MLKEM768 for TLS 1.3. URL: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/
+- **[R16] OpenSSL 3.5 hybrid ML-KEM feature note.** OpenSSL 3.5 introduced hybrid ML-KEM support relevant to TLS experimentation and migration planning. URL: https://openssl.foundation/news/the-features-of-3-5-hybrid-ml-kem
+- **[R17] IETF RFC 8555 - ACME.** ACME automates certificate management and validates challenges through mechanisms such as dns-01. URL: https://datatracker.ietf.org/doc/html/rfc8555
+- **[R18] Let's Encrypt DNS-01 Challenge Types.** DNS-01 proves control by placing a TXT record under _acme-challenge.<domain>. URL: https://letsencrypt.org/docs/challenge-types/
+- **[R19] Smallstep step-ca overview.** step-ca is an online CA for automated X.509 and SSH certificate management, private ACME, and renewal. URL: https://smallstep.com/docs/step-ca/
+- **[R20] Smallstep step-ca production considerations.** Production operation of step-ca requires careful protection of CA keys, deployment design, and availability planning. URL: https://smallstep.com/docs/step-ca/certificate-authority-server-production/
+- **[R21] cert-manager.** cert-manager manages X.509 certificates for Kubernetes/OpenShift workloads and renews them before expiry. URL: https://cert-manager.io/
+- **[R22] trust-manager.** trust-manager manages/distributes trusted X.509 certificate bundles in Kubernetes and OpenShift. URL: https://cert-manager.io/docs/trust/trust-manager/
+- **[R23] cert-manager CSI driver.** CSI driver can provision per-pod certificates with private keys kept local to nodes and destroyed with pods. URL: https://cert-manager.io/docs/usage/csi-driver/
+- **[R24] SPIFFE/SPIRE.** SPIFFE/SPIRE provide cryptographic workload identities and enable mTLS across heterogeneous environments. URL: https://spiffe.io/
+- **[R25] SPIFFE - Envoy integration.** Envoy can retrieve TLS certificates, private keys, and CA bundles through SDS from SPIRE Agent. URL: https://spiffe.io/docs/latest/microservices/envoy/
+- **[R26] Envoy securing/mTLS quickstart.** Envoy can enforce mTLS by requiring client certificates and a trusted CA. URL: https://www.envoyproxy.io/docs/envoy/latest/start/quick-start/securing
+- **[R27] Istio PeerAuthentication.** Istio PeerAuthentication defines mTLS requirements for incoming connections. URL: https://istio.io/latest/docs/reference/config/security/peer_authentication/
+- **[R28] Linkerd automatic mTLS.** Linkerd automatically enables mTLS for TCP traffic between meshed pods by default. URL: https://linkerd.io/2-edge/features/automatic-mtls/
+- **[R29] OpenBao.** OpenBao is an open-source, community-driven Vault fork under Linux Foundation/OpenSSF governance for managing sensitive data. URL: https://openbao.org/
+- **[R30] HashiCorp BSL announcement.** HashiCorp moved several products to BSL 1.1, which is source-available with conditions rather than traditional fully open source. URL: https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license
+- **[R31] PostgreSQL SSL/TLS docs.** PostgreSQL has native support for SSL/TLS to encrypt client/server communications and supports client certificates. URL: https://www.postgresql.org/docs/current/ssl-tcp.html
+- **[R32] PostgreSQL libpq SSL support.** libpq secure connections use sslmode=verify-full or verify-ca with root certificate verification. URL: https://www.postgresql.org/docs/current/libpq-ssl.html
+- **[R33] Valkey TLS docs.** Valkey can disable the non-TLS port using port 0 and use tls-port for TLS-only operation. URL: https://valkey.io/topics/tls/
+- **[R34] MinIO network encryption.** MinIO supports TLS network encryption, trusted CAs, client certificate validation, and certificate reloading. URL: https://docs.min.io/aistor/installation/linux/network-encryption/
+- **[R35] NATS TLS mutual authentication.** NATS can verify client certificates with a CA and require verification. URL: https://docs.nats.io/running-a-nats-service/configuration/securing_nats/auth_intro/tls_mutual_auth
+- **[R36] stunnel manual.** stunnel wraps non-TLS-aware daemons with TLS without changing application code. URL: https://www.stunnel.org/manual.html
+- **[R37] NGINX stream proxy module.** NGINX stream module proxies TCP/UDP/UNIX-domain streams. URL: https://nginx.org/en/docs/stream/ngx_stream_proxy_module.html
+- **[R38] NGINX stream SSL module.** NGINX stream SSL module enables stream proxy servers to work with SSL/TLS. URL: https://nginx.org/en/docs/stream/ngx_stream_ssl_module.html
+- **[R39] HAProxy client certificate authentication.** HAProxy can authenticate clients with X.509 client certificates signed by an organization CA. URL: https://www.haproxy.com/documentation/haproxy-configuration-tutorials/security/authentication/client-certificate-authentication/
+- **[R40] SLSA v1.2.** The approved SLSA specification defines Build and Source tracks for supply-chain integrity. A level is not claimed without all required evidence. URL: https://slsa.dev/spec/v1.2/
+- **[R41] NIST SSDF / SP 800-218 v1.1.** The final SSDF describes fundamental secure software development practices. SP 800-218 Rev. 1 / SSDF 1.2 is an initial public draft and is supplementary only. URL: https://csrc.nist.gov/pubs/sp/800/218/final
+- **[R42] OWASP SAMM.** SAMM is a measurable, risk-driven maturity model for software assurance across the lifecycle. URL: https://owaspsamm.org/model/

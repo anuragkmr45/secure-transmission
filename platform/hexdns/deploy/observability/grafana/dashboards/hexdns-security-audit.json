@@ -1,0 +1,11 @@
+{
+  "title": "HexDNS Security Audit",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    { "type": "timeseries", "title": "Auth Login Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_auth_login_total[5m]))" }] },
+    { "type": "timeseries", "title": "RBAC Denials", "targets": [{ "expr": "sum by (permission) (rate(hexdns_rbac_denied_total[5m]))" }] },
+    { "type": "timeseries", "title": "Audit Events", "targets": [{ "expr": "sum by (action,result) (rate(hexdns_audit_events_total[5m]))" }] },
+    { "type": "stat", "title": "Audit Write Failures", "targets": [{ "expr": "hexdns_audit_write_failures_total" }] }
+  ]
+}

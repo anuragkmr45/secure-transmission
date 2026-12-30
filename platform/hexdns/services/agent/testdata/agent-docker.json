@@ -1,0 +1,11 @@
+{
+  "nodeId": "n4",
+  "hostname": "dns-rec-1",
+  "managerUrl": "https://manager-1.infra.corp.internal:8443",
+  "listenAddr": "0.0.0.0:18080",
+  "stateDir": "/var/lib/hexdns-agent",
+  "pollIntervalSeconds": 30,
+  "pollJitterPercent": 20,
+  "pollRetryMinSeconds": 2,
+  "pollRetryMaxSeconds": 60
+}

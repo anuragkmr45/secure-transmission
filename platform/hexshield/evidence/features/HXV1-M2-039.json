@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-039",
+  "slice_id": "HXV1-M2",
+  "feature": "Bounded probe and xDS request surfaces",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T21:05:29Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "51fb8930a3a9a928be86c906ea0ead16cbf3ae40",
+  "implemented": [
+    "Added configurable single-flight capacity for POST /run-once in the independent probe service.",
+    "Added configurable probe run deadline handling with stable 504 probe_run_timeout responses.",
+    "Added stable 429 probe_run_concurrency_limit responses while an existing probe run is active.",
+    "Added xDS JSON content-type enforcement for discovery and backend-identity mutation endpoints.",
+    "Added xDS JSON body size and body read timeout limits with stable 413 and 408 responses.",
+    "Added stable xDS malformed JSON and request-read error handling without raw exception payloads."
+  ],
+  "tests": [
+    {
+      "command": "node --check services/probe/server.js && node --check services/xds/server.js && node --check test/api-probe-security.test.js && node --check test/xds-sds-security.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/api-probe-security.test.js test/xds-sds-security.test.js test/alert-webhook-security.test.js test/cp6-observability.test.js",
+      "result": "passed",
+      "pass": 23,
+      "fail": 0
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Probe run-once fan-out is capped before starting another run.",
+    "Probe deadline expiry returns a stable 504 response without logging secrets or raw exception detail.",
+    "xDS discovery and mutation endpoints reject wrong media type, oversized bodies, slow bodies, and malformed JSON with stable 4xx errors.",
+    "No private key, bearer token value, Authorization header, raw DNS-01 value, live HexDNS evidence, QA_FULL, UAT, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Malformed cookie/role/route stable-error coverage",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "services/probe/server.js",
+    "services/xds/server.js",
+    "test/api-probe-security.test.js",
+    "test/xds-sds-security.test.js",
+    "evidence/features/HXV1-M2-039.json",
+    "evidence/security/findings/HS-SEC-0007.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

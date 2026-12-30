@@ -1,0 +1,36 @@
+{
+  "finding_id": "PERF-003",
+  "classification": "CONFIRMED_SCALABILITY_LIMIT",
+  "severity": "P2_MEDIUM",
+  "original_reproduction": "At 1e67ce8, benchmark application list and operations summary with approximately 2000 applications and 100000 outbox rows.",
+  "original_result": "Application list p95 was 141.26 ms with linearly growing payload; operations p95 was 55.93 ms and executed repeated scalar counts.",
+  "root_cause": "List output was unbounded and operations aggregation repeatedly scanned status data.",
+  "files_changed": ["internal/control-plane/application-registry.js", "services/api/server.js", "migrations/011_performance_indexes.sql"],
+  "tests_added": ["test/security-performance.test.js", "test/control-plane.test.js"],
+  "verification_commands": ["npm run qa:sp:m3", "npm run benchmark:api"],
+  "verification_results": [
+    "PASS: stable bounded cursor pagination",
+    "PASS: queue status and age indexes exist",
+    "PASS: current-commit API benchmark at 10000 applications and 100000 outbox events returned application-list p95 58.798 ms, operations-summary p95 54.781 ms, and 0 errors."
+  ],
+  "benchmark_before": {
+    "application_list_2000": {"p95_ms": 141.26, "requests_per_second": 73, "errors": 0},
+    "operations_100000": {"p95_ms": 55.93, "requests_per_second": 205, "errors": 0}
+  },
+  "benchmark_after": {
+    "application_list_10000": {"p50_ms": 23.42, "p95_ms": 58.798, "p99_ms": 68.232, "requests_per_second": 653.197, "response_bytes": 44050, "errors": 0},
+    "operations_100000": {"p50_ms": 51.864, "p95_ms": 54.781, "p99_ms": 56.971, "requests_per_second": 367.878, "response_bytes": 228, "errors": 0}
+  },
+  "accepted_thresholds": {"max_errors": 0, "list_p95_ms_max": 200, "operations_p95_ms_max": 100, "approval": "PRODUCT_SRE_PENDING"},
+  "security_regression": "PASSED: pagination does not broaden application fields",
+  "failure_regression": "PASSED: malformed cursors are rejected",
+  "performance_regression": "PASSED: current-commit application-list and operations-summary benchmarks met provisional thresholds with zero errors",
+  "known_limitations": ["Performance objectives remain provisional until Product/SRE approval."],
+  "external_blockers": ["PRODUCT_SRE_TARGET_APPROVAL"],
+  "commit_shas": ["efb5425", "3eccc62"],
+  "verified_at": "2026-07-24T15:59:35Z",
+  "status": "CLOSED",
+  "evidence_scope": "LOCAL_DOCKER_RUNTIME",
+  "contains_production_evidence": false,
+  "contains_human_signoff": false
+}

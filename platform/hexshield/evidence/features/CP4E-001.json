@@ -1,0 +1,89 @@
+{
+  "row_id": "CP4E-001",
+  "slice_id": "CP4E",
+  "feature": "API-backed identity and policy dashboard state",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T04:32:37.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "9358ec53e95d395cba6fb3b6accf583c905304af",
+  "requirement_ids": [
+    "Prompt section 11 dashboard-first verification",
+    "CP4E-IDENTITY-POLICY-DASHBOARD",
+    "CP4E-SAFE-RUNTIME-STATUS"
+  ],
+  "implemented": [
+    "API route GET /api/v1/identity/summary reports auth mode, policy runtime metadata, and persisted BFF session/device counts.",
+    "Dashboard Access Policies section renders auth mode, policy mode, active signed bundle version, policy digest, and explicit live OPA evidence state.",
+    "Dashboard Users and Devices section renders total, active, revoked, expired, managed-device, and revoked-device session counts from BFF session state.",
+    "Runtime policy smoke verifies identity summary and dashboard panels over real HTTP with a fixture-authenticated session.",
+    "Dashboard and API status expose safe metadata only."
+  ],
+  "tests_run": [
+    "npm run cp4:runtime-policy-smoke",
+    "node --test test/control-plane.test.js",
+    "npm run lint",
+    "npm test",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "retired DNS product name scan"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:runtime-policy-smoke returned 4 passing tests including identity summary and dashboard assertions.",
+    "PASS: node --test test/control-plane.test.js returned 11 passing tests.",
+    "PASS: npm run lint returned success.",
+    "PASS: npm test returned 248 passing tests.",
+    "PASS: npm run fmt returned success.",
+    "PASS: npm run secret-scan returned success.",
+    "PASS: git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches."
+  ],
+  "user_perspective_results": [
+    "Operator can log in with fixture auth and policy enabled.",
+    "Operator can call /api/v1/identity/summary and see safe auth, policy, and session/device status.",
+    "Operator can open /dashboard and see Access policy runtime with signed bundle version and digest.",
+    "Operator can see Users and Devices runtime counts for managed and revoked sessions.",
+    "Dashboard contains no obvious private key, Authorization, bearer token, or client secret markers."
+  ],
+  "security_test_results": [
+    "Identity summary is protected by the same auth and signed policy gate when required.",
+    "Dashboard policy status exposes digest/version only, not signing keys or bundle contents.",
+    "Dashboard device status exposes counts only, not certificates or private material.",
+    "No raw private keys, raw DNS-01 TXT values, direct PowerDNS access, HexDNS database access, zone-file writes, broad DNS admin, live OPA, live Keycloak, QA_FULL, or production-ready claim was added."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": false,
+  "contains_live_opa_evidence": false,
+  "contains_browser_automation": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is runtime fixture dashboard/API evidence, not Playwright/browser automation and not independent QA.",
+    "Policy bundle persistence and decision audit events remain pending.",
+    "Live Keycloak and live OPA remain pending external/runtime work.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Add browser automation for CP4 identity-policy dashboard states.",
+    "Persist policy bundle state and policy decision audit events.",
+    "Run live Keycloak/OIDC flow when configured.",
+    "Run live OPA sidecar/server evidence if required by release criteria.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_opa": false,
+    "fixture_called_live_keycloak": false,
+    "fixture_called_live_hexdns": false,
+    "browser_qa_invented": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

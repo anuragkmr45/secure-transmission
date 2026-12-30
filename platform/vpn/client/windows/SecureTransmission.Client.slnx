@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SecureTransmission.ComputerCollector/SecureTransmission.ComputerCollector.csproj" />
+    <Project Path="src/SecureTransmission.Client.Core/SecureTransmission.Client.Core.csproj" />
+    <Project Path="src/SecureTransmission.IpsecClient/SecureTransmission.IpsecClient.csproj" />
+    <Project Path="src/SecureTransmission.Client.Platform.Windows/SecureTransmission.Client.Platform.Windows.csproj" />
+    <Project Path="src/SecureTransmission.Client.Service/SecureTransmission.Client.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SecureTransmission.Client.Tests/SecureTransmission.Client.Tests.csproj" />
+  </Folder>
+</Solution>

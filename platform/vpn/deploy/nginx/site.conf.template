@@ -1,0 +1,541 @@
+server {
+    listen 8080;
+    access_log off;
+
+    location = /nginx-health {
+        add_header Content-Type text/plain;
+        return 200 'ok\n';
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+# Reject requests whose SNI/Host is not the commissioned application FQDN.
+server {
+    listen 8443 ssl ${EDGE_PROXY_PROTOCOL_LISTEN_PARAMETER} default_server;
+    server_name _;
+    include /tmp/nginx/edge-real-ip.conf;
+    # Reject during TLS negotiation so a no-SNI client cannot select the
+    # portal later by supplying its Host header. The generated include permits
+    # only the explicit IP-based demo exception with broker mTLS disabled.
+    include /tmp/nginx/no-sni-policy.conf;
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    ssl_session_cache off;
+    ssl_session_tickets off;
+    return 444;
+}
+
+# The administrator TLS listener is published separately and restricted at
+# the host edge to the one management device selected at demo start. Keep a
+# rejecting default server so SNI/Host spoofing cannot select the dashboard.
+server {
+    listen ${ADMIN_PORTAL_LISTEN_PORT} ssl ${EDGE_PROXY_PROTOCOL_LISTEN_PARAMETER} default_server;
+    server_name _;
+    include /tmp/nginx/edge-real-ip.conf;
+    ssl_reject_handshake on;
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    ssl_session_cache off;
+    ssl_session_tickets off;
+}
+
+server {
+    listen ${ADMIN_PORTAL_LISTEN_PORT} ssl ${EDGE_PROXY_PROTOCOL_LISTEN_PARAMETER};
+    http2 on;
+    server_name ${PUBLIC_FQDN};
+    include /tmp/nginx/edge-real-ip.conf;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Generated at container start. During recovery it returns 503 unless the
+    # locked recovery workflow supplies its short-lived private validation token.
+    include /tmp/nginx/recovery-gate.conf;
+    # Container and readiness paths are intentionally kept outside the admin
+    # portal network allowlist for local demo host bootstrap checks.
+    location = /recovery/ready {
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host ${PUBLIC_FQDN};
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For 127.0.0.1;
+        proxy_set_header X-Forwarded-Host ${PUBLIC_FQDN};
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP 127.0.0.1;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        proxy_pass http://secure_transmission_api/api/v1/health/ready;
+    }
+
+    location = /index.html {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        add_header Cache-Control "no-store" always;
+        try_files $uri =404;
+    }
+
+    location = / {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        add_header Cache-Control "no-store" always;
+        try_files /index.html =404;
+    }
+
+    location = /api/v1/metrics {
+        # The host firewall already admits this listener only from the exact
+        # management device. Inside Docker Desktop, use the generated admin
+        # gateway include; the API still requires metrics:read authorization.
+        include /tmp/nginx/admin-portal-allow.conf;
+        proxy_set_header X-Forwarded-Port ${ADMIN_PORTAL_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # Device and gateway broker operations live only on the dedicated mTLS
+    # hostname below. Keep them off the administrator/browser TLS server.
+    location = /api/v1/tunnel/assertions {
+        return 404;
+    }
+
+    location = /api/v1/tunnel/assertions/redeem {
+        return 404;
+    }
+
+    location = /api/v1/tunnel/endpoints {
+        return 404;
+    }
+
+    location = /api/v1/tunnel/gateways/heartbeat {
+        return 404;
+    }
+
+    location = /api/v1/tunnel/revocations {
+        return 404;
+    }
+
+    location = /api/v1/tunnel/gateway-policy {
+        return 404;
+    }
+
+    # Managed-client routes derive the device only from the verified
+    # certificate on the dedicated broker listener below. Keeping them off
+    # the browser listener prevents caller-supplied device context from ever
+    # reaching the API boundary.
+    location = /api/v1/client/applications {
+        return 404;
+    }
+
+    location = /api/v1/client/portal-launch {
+        return 404;
+    }
+
+    location = /api/v1/client/session/signout {
+        return 404;
+    }
+
+    location = /api/v1/auth/oidc/session {
+        return 404;
+    }
+
+    location = /api/v1/device-certificates/renew {
+        return 404;
+    }
+
+    location = /api/v1/device-certificates/revoke {
+        return 404;
+    }
+
+    location ~ "^/api/v1/devices/[0-9a-fA-F-]{36}/posture/check-ins$" {
+        return 404;
+    }
+
+    location ~ "^/api/v1/application-access-bindings/[0-9a-fA-F-]{36}$" {
+        return 404;
+    }
+
+    location ~ "^/api/v1/tunnel/sessions/[0-9a-fA-F-]{36}(?:/heartbeat)?$" {
+        return 404;
+    }
+
+    location /api/ {
+        # Authentication alone is not sufficient to reach administration.
+        # This remains defense in depth for deployments whose edge preserves
+        # client source addresses. The Windows demo additionally publishes the
+        # access-only listener below to the LAN because Docker Desktop NAT does
+        # not preserve a distinguishable source address at this layer.
+        include /tmp/nginx/admin-portal-allow.conf;
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${ADMIN_PORTAL_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location ~* \.(?:css|js|ico|png|jpg|jpeg|gif|svg|webp|woff|woff2)$ {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files $uri =404;
+    }
+
+    location = /tools/SecureTransmissionComputerCollector.exe {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        default_type application/octet-stream;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Disposition 'attachment; filename="SecureTransmissionComputerCollector.exe"' always;
+        try_files $uri =404;
+    }
+
+    location = /tools/computers-import-template.csv {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        default_type text/csv;
+        add_header Cache-Control "no-store" always;
+        add_header Content-Disposition 'attachment; filename="computers-import-template.csv"' always;
+        try_files $uri =404;
+    }
+
+    location ^~ /tools/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        return 404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        include /tmp/nginx/admin-portal-allow.conf;
+        add_header Cache-Control "no-store" always;
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# LAN-facing enrolled-device browser surface. The Windows demo publishes this
+# listener to the LAN on the normal HTTPS port. The administrator listener is a
+# different container/host port protected by an exact Windows Firewall remote
+# address. This destination split remains enforceable even when Docker Desktop
+# NAT presents every LAN browser as the same bridge source inside the container.
+server {
+    listen 8443 ssl ${EDGE_PROXY_PROTOCOL_LISTEN_PARAMETER};
+    http2 on;
+    server_name ${PUBLIC_FQDN};
+    include /tmp/nginx/edge-real-ip.conf;
+    root /usr/share/nginx/html;
+
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    ssl_session_cache shared:ACCESS_TLS:2m;
+    ssl_session_timeout 1h;
+    ssl_session_tickets off;
+
+    include /etc/nginx/snippets/security-headers.conf;
+    include /tmp/nginx/recovery-gate.conf;
+
+    # Non-sensitive dependency readiness used by the demo start/recovery
+    # verifier. Force loopback forwarding metadata so callers cannot inject a
+    # LAN identity into API audit or admission logic through this endpoint.
+    location = /recovery/ready {
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host ${PUBLIC_FQDN};
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For 127.0.0.1;
+        proxy_set_header X-Forwarded-Host ${PUBLIC_FQDN};
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP 127.0.0.1;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        proxy_pass http://secure_transmission_api/api/v1/health/ready;
+    }
+
+    location = / {
+        return 308 /access/;
+    }
+
+    location = /access {
+        return 308 /access/;
+    }
+
+    location = /access/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+        try_files /access/index.html =404;
+    }
+
+    location = /styles.css {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files /styles.css =404;
+    }
+
+    location = /js/access.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files /js/access.js =404;
+    }
+
+    location = /js/api.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files /js/api.js =404;
+    }
+
+    location = /js/dom.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files /js/dom.js =404;
+    }
+
+    location = /js/pqc.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+        try_files /js/pqc.js =404;
+    }
+
+    # Personalized archives can approach the bounded 256 MiB package ceiling.
+    # Stream this one exact, session/device-bound response without proxy or
+    # request buffering and allow five minutes of progress between I/O events.
+    # No other control-plane route inherits these longer-lived semantics.
+    location = /api/v1/access/download {
+        limit_req zone=api_per_ip burst=10 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-download.conf;
+    }
+
+    location ^~ /api/v1/access/ {
+        limit_req zone=api_per_ip burst=30 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location ^~ /api/v1/oidc/ {
+        limit_req zone=api_per_ip burst=30 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/pqc-evidence/latest {
+        limit_req zone=api_per_ip burst=30 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # Non-sensitive dependency readiness is required by the commissioned
+    # Windows installer before it consumes its one-use enrollment bearer.
+    location = /api/v1/health/ready {
+        limit_req zone=api_per_ip burst=30 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # Initial enrollment is bearer-bootstrap authenticated and source-bound by
+    # the API. Renewal and revocation remain available only through broker mTLS.
+    location = /api/v1/device-certificates/enroll {
+        limit_req zone=api_per_ip burst=10 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # Public CA revocation data contains no administrator or device secret.
+    location = /api/v1/device-certificates/crl {
+        limit_req zone=api_per_ip burst=30 nodelay;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # No administration HTML, login endpoint, or general control-plane API is
+    # reachable on the LAN listener, regardless of credentials or MFA state.
+    location / {
+        return 404;
+    }
+}
+
+# Kubernetes presents the broker through a dedicated container port, Service,
+# and NodePort. An external L4 load balancer may still share public :443 by
+# routing the TLS ClientHello according to the commissioned SNI without
+# terminating TLS. Reject wrong/no SNI before the named mTLS server is selected.
+server {
+    listen ${TUNNEL_BROKER_LISTEN_PORT} ssl ${EDGE_PROXY_PROTOCOL_LISTEN_PARAMETER} default_server;
+    server_name _;
+    include /tmp/nginx/edge-real-ip.conf;
+    ssl_reject_handshake on;
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    ssl_session_cache off;
+    ssl_session_tickets off;
+}
+
+server {
+    listen ${TUNNEL_BROKER_LISTEN_PORT} ssl ${EDGE_PROXY_PROTOCOL_LISTEN_PARAMETER};
+    http2 on;
+    server_name ${TUNNEL_BROKER_FQDN};
+    include /tmp/nginx/edge-real-ip.conf;
+
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    # A resumed mTLS session can outlive a newly published CRL. The broker
+    # therefore disables both server-side session caching and tickets; every
+    # connection performs current certificate/CRL validation.
+    ssl_session_cache off;
+    ssl_session_tickets off;
+    include /tmp/nginx/mtls-server.conf;
+
+    include /etc/nginx/snippets/security-headers.conf;
+    include /tmp/nginx/recovery-gate.conf;
+
+    # The common proxy snippet overwrites all X-ST certificate headers with
+    # values from NGINX's verified TLS connection.
+    location = /api/v1/tunnel/assertions {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/tunnel/assertions/redeem {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/tunnel/endpoints {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/tunnel/gateways/heartbeat {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/tunnel/revocations {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/tunnel/gateway-policy {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/client/applications {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/client/portal-launch {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/client/session/signout {
+        limit_req zone=api_per_ip burst=30 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # The Windows client exchanges its short-lived, device-bound OIDC token
+    # pair only over the commissioned mTLS broker. The API independently
+    # verifies that the certificate-derived device matches both tokens.
+    location = /api/v1/auth/oidc/session {
+        limit_req zone=api_per_ip burst=20 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/device-certificates/renew {
+        limit_req zone=api_per_ip burst=20 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location = /api/v1/device-certificates/revoke {
+        limit_req zone=api_per_ip burst=20 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    # Continuous endpoint posture is accepted only on this certificate-
+    # verifying mTLS listener. The common proxy snippet overwrites every
+    # caller-supplied certificate identity header with verified TLS evidence.
+    location ~ "^/api/v1/devices/[0-9a-fA-F-]{36}/posture/check-ins$" {
+        limit_req zone=api_per_ip burst=20 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location ~ "^/api/v1/application-access-bindings/[0-9a-fA-F-]{36}$" {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location ~ "^/api/v1/tunnel/sessions/[0-9a-fA-F-]{36}(?:/heartbeat)?$" {
+        limit_req zone=api_per_ip burst=60 nodelay;
+        proxy_set_header X-Forwarded-Port ${TUNNEL_BROKER_PUBLIC_PORT};
+        include /etc/nginx/snippets/proxy-api.conf;
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+# Container-internal recovery validation. This port is intentionally not
+# published by Compose and exposes only the static portal plus dependency-aware
+# readiness; it cannot mutate control-plane state.
+server {
+    listen 9443 ssl;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    ssl_certificate /run/secrets/tls_fullchain;
+    ssl_certificate_key /run/secrets/tls_private_key;
+    ssl_protocols ${TLS_PROTOCOLS};
+    ssl_session_tickets off;
+
+    location = /recovery/portal {
+        add_header Cache-Control "no-store" always;
+        try_files /index.html =404;
+    }
+
+    location = /recovery/ready {
+        allow all;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host ${PUBLIC_FQDN};
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For 127.0.0.1;
+        proxy_set_header X-Forwarded-Host ${PUBLIC_FQDN};
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP 127.0.0.1;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        proxy_pass http://secure_transmission_api/api/v1/health/ready;
+    }
+
+    location / {
+        return 404;
+    }
+}

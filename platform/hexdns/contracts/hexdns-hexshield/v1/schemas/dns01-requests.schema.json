@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexdns.local/contracts/hexdns-hexshield/v1/schemas/dns01-requests.schema.json",
+  "$defs": {
+    "requestId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 512,
+      "pattern": "^[^\\s,\\x00-\\x1F\\x7F](?:[^,\\x00-\\x1F\\x7F]*[^\\s,\\x00-\\x1F\\x7F])?$"
+    },
+    "challengeValue": {
+      "type": "string",
+      "minLength": 43,
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "present": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone", "challenge_fqdn", "value"],
+      "properties": {
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "zone": { "type": "string" },
+        "fqdn": { "type": "string" },
+        "challenge_fqdn": { "type": "string" },
+        "value": { "$ref": "#/$defs/challengeValue" },
+        "ttl": { "type": "integer", "minimum": 30, "maximum": 300 }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone", "challenge_fqdn", "value"],
+      "properties": {
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "zone": { "type": "string" },
+        "fqdn": { "type": "string" },
+        "challenge_fqdn": { "type": "string" },
+        "value": { "$ref": "#/$defs/challengeValue" }
+      }
+    },
+    "cleanupStale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone", "older_than_seconds"],
+      "properties": {
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "zone": { "type": "string" },
+        "older_than_seconds": { "type": "integer", "minimum": 300, "maximum": 2592000 }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zone", "challenge_fqdn", "expected_value"],
+      "properties": {
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "zone": { "type": "string" },
+        "fqdn": { "type": "string" },
+        "challenge_fqdn": { "type": "string" },
+        "expected_value": { "$ref": "#/$defs/challengeValue" },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 300 }
+      }
+    }
+  }
+}

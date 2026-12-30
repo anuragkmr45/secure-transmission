@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_m4_full_duration_soak_retest",
+  "ok": true,
+  "classification": "M4_FULL_DURATION_SOAK_PASSED",
+  "started_at": "2026-08-05T17:35:45.277Z",
+  "completed_at": "2026-08-05T18:05:47.671Z",
+  "commit": "1a3edec1a5a941ac40d9e21aa01129440f6d298f",
+  "branch": "main",
+  "tested_worktree_clean": true,
+  "qa_status": "QA_PENDING",
+  "release_candidate_creation_allowed": false,
+  "release_candidate_created": false,
+  "release_candidate_claimed": false,
+  "production_approved": false,
+  "production_ready_claimed": false,
+  "qa_full_claimed": false,
+  "contains_full_duration_soak_evidence": true,
+  "contains_production_topology_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "gate": {
+    "id": "full_duration_bounded_soak",
+    "status": "PASSED",
+    "command": "npm run benchmark:soak",
+    "exit_code": 0,
+    "duration_ms": 1802392,
+    "summary": {
+      "classification": "PASSED",
+      "benchmark": "control-plane-soak",
+      "duration_seconds": 1800,
+      "requests": 27208,
+      "errors": 0,
+      "p95_ms": 18.683,
+      "rss_growth_percent": 8.405,
+      "file_descriptor_growth_percent": 0,
+      "database_connection_growth_percent": 0,
+      "pending_queue_growth_percent": 0,
+      "threshold_result": "PASS",
+      "production_gate_eligible": false
+    },
+    "output_tail": "      \"rss_bytes\": 180666368,\n      \"file_descriptors\": 31,\n      \"database_connections\": 4,\n      \"database_waiting\": 0,\n      \"pending_queue\": 0\n    },\n    \"database_waiting\": 0,\n    \"sample_interval_seconds\": 1,\n    \"growth_method\": \"first post-warmup sample compared with final sample\"\n  },\n  \"contains_fixture_evidence\": false,\n  \"contains_live_hexdns_evidence\": false,\n  \"contains_human_qa_signoff\": false,\n  \"production_gate_eligible\": false,\n  \"objectives\": \"PROVISIONAL_PRODUCT_SRE_APPROVAL_PENDING\"\n}\nnpm warn Unknown env config \"always-auth\". This will stop working in the next major version of npm.\nnpm warn Unknown user config \"always-auth\". This will stop working in the next major version of npm.",
+    "error": null
+  },
+  "external_gates": [
+    {
+      "id": "production_topology_load",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No approved production-like topology, load shape, database-pool saturation target, or Product/SRE approval artifact is present."
+    },
+    {
+      "id": "live_hexdns",
+      "status": "BLOCKED_EXTERNAL",
+      "reason": "No approved live HexDNS endpoint, scoped credentials, trust material, safe domain, gateway target, or Agent-publication evidence is present."
+    },
+    {
+      "id": "human_approvals",
+      "status": "PENDING_HUMAN_APPROVAL",
+      "reason": "Security, QA, UAT, operations, custody, release, and Product/SRE approvals remain pending."
+    }
+  ],
+  "limitations": [
+    "This is a local full-duration bounded soak retest, not production-topology performance evidence.",
+    "Release-candidate creation remains disallowed until production-topology performance, supply-chain provenance, live HexDNS, custody, signing, and human approval gates are complete."
+  ],
+  "result_digest": "957634c9439200ab566afe5a82a9d1bdc8a8beff44e372ef7a9634f28166e6ae"
+}

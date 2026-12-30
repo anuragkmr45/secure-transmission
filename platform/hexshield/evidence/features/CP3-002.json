@@ -1,0 +1,154 @@
+{
+  "row_id": "CP3-002",
+  "slice_id": "CP3",
+  "feature": "Envoy backend mTLS to internal service",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "CP3-BACKEND-MTLS",
+    "CP3-BACKEND-SAN",
+    "CP3-PKI-RUNTIME",
+    "CP3-BACKEND-ISOLATION"
+  ],
+  "adr_ids": [
+    "ADR-CP-009",
+    "ADR-CP-010",
+    "ADR-CP-011",
+    "ADR-CP-018"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "envoyproxy/envoy:v1.38.0",
+    "CP2 Docker step-ca ACME DNS-01 issuance",
+    "Docker HexDNS DNS-01 fixture",
+    "Docker gateway profile"
+  ],
+  "implementation_paths": [
+    "deploy/compose/docker-compose.yml",
+    "deploy/envoy/gateway-a.yaml",
+    "internal/control-plane/pki-issuer.js",
+    "services/test-backend/server.js"
+  ],
+  "migration_paths": [],
+  "api_paths": [],
+  "test_paths": [
+    "scripts/cp3/prepare-backend-mtls.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "test/cp3-gateway.test.js"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "runtime_certificates": [
+    {
+      "identity": "backend.hexshield.test",
+      "profile_id": "backend-server",
+      "published_artifacts": [
+        "/var/lib/hexshield/pki/live/backend.hexshield.test/backend-server.crt",
+        "/var/lib/hexshield/pki/live/backend.hexshield.test/backend-server.key"
+      ]
+    },
+    {
+      "identity": "gateway-a.hexshield.test",
+      "profile_id": "gateway-client",
+      "published_artifacts": [
+        "/var/lib/hexshield/pki/live/gateway-a.hexshield.test/gateway-client.crt",
+        "/var/lib/hexshield/pki/live/gateway-a.hexshield.test/gateway-client.key"
+      ]
+    }
+  ],
+  "black_box_qa_commands": [
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend envoy-gateway-a",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke"
+  ],
+  "black_box_qa_results": [
+    "PASS: backend-server and gateway-client runtime certificates were issued by Docker step-ca through the HexDNS DNS-01 fixture.",
+    "PASS: backend healthcheck required HTTPS with a trusted gateway client certificate.",
+    "PASS: Envoy reached the backend over TLS 1.3 with gateway-a.hexshield.test as the authorized client certificate subject.",
+    "PASS: Envoy validated backend.hexshield.test with SNI and DNS SAN matching.",
+    "PASS: direct host access to the backend port remained blocked.",
+    "PASS: wrong/missing downstream SNI and wrong/raw-IP/suffix Host negative paths still failed."
+  ],
+  "developer_test_commands": [
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan"
+  ],
+  "developer_test_results": [
+    "PASS: CP3 focused tests verify exact SNI and authority config, backend UpstreamTlsContext, TLS 1.3 upstream, gateway client certificate, trusted CA, and backend DNS SAN validation."
+  ],
+  "docker_integration_tests": [
+    "HEXSHIELD_DB_SECRET=<redacted> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend envoy-gateway-a",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke"
+  ],
+  "negative_test_results": [
+    "Wrong downstream SNI rejected.",
+    "Missing downstream SNI rejected.",
+    "Wrong Host returned 404.",
+    "Raw-IP Host returned 404.",
+    "Malicious suffix Host returned 404.",
+    "Direct backend host port was not reachable."
+  ],
+  "security_test_results": [
+    "Backend service requires client certificate authorization in TLS mode.",
+    "Envoy upstream TLS uses SNI backend.hexshield.test and validates the backend DNS SAN.",
+    "Envoy upstream TLS is bounded to TLS 1.3.",
+    "Backend service has no host port mapping.",
+    "Private keys remain runtime file artifacts and are not committed or stored in PostgreSQL.",
+    "Raw DNS-01 values and private-key material were not printed in smoke output, evidence, or tracker rows."
+  ],
+  "failure_test_results": [
+    "Initial Envoy upstream returned 503 with NO_SUPPORTED_VERSIONS_ENABLED; fixed by setting the upstream TLS maximum protocol version to TLS 1.3.",
+    "Initial smoke expected only downstream behavior; fixed by asserting backend client authorization and gateway-a.hexshield.test client subject."
+  ],
+  "regression_result": "PASS: npm test with 182 pass, 1 expected sandbox skip, 0 fail; npm run lint; npm run fmt; npm run build; npm run secret-scan; npm run ga-readiness; npm run tracker:validate with 95 rows; docker compose pki+gateway config; git diff --check.",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This slice uses static Envoy configuration, not xDS dynamic snapshots.",
+    "This slice uses static file-mounted certificate/key artifacts, not SDS.",
+    "Envoy ACK/NACK and SDS ACK/NACK are not implemented.",
+    "Independent probe service and ACTIVE application state are not implemented.",
+    "Envoy runs with ENVOY_UID=0 in this dev profile so it can read owner-only generated key files; production non-root key custody remains open.",
+    "The backend is an internal Docker test backend and not a production application.",
+    "Runtime certificates were issued through the Docker HexDNS DNS-01 fixture, not live HexDNS."
+  ],
+  "blockers": [
+    "Full CP3 remains in progress until xDS, SDS, ACK/NACK, independent probe, and dashboard activation timeline are implemented and verified.",
+    "Live HexDNS DNS-01 proof remains BLOCKED_EXTERNAL."
+  ],
+  "skipped_tests": [
+    "xDS ACK/NACK not tested.",
+    "SDS delivery and NACK retention not tested.",
+    "Control-plane outage continuity not tested.",
+    "QA_FULL and UAT not run."
+  ],
+  "commit_shas": [
+    "c0eba2a"
+  ],
+  "verified_at": "2026-07-23T19:40:57+05:30",
+  "verified_by_role": "Codex Goal Mode",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

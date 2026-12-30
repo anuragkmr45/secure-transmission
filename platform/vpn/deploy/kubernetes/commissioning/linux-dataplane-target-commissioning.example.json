@@ -1,0 +1,144 @@
+{
+  "kind": "secure-transmission.linux-dataplane-target-commissioning.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "commissioningBatch": "CHANGE_ME_BATCH_ID",
+  "targetHost": {
+    "gatewayId": "CHANGE_ME_GATEWAY_ID",
+    "nodeName": "CHANGE_ME_NODE_NAME",
+    "zone": "CHANGE_ME_ZONE",
+    "requiresDedicatedGatewayFirewallNode": true,
+    "requiresTaintedKubernetesWorker": true,
+    "requiresNodeResidentSystemdDataPlane": true,
+    "requiresNtpSynchronizedBeforeStart": true,
+    "requiresNoOrdinaryWorkloads": true,
+    "requiresPersistentLocalFirewallState": true
+  },
+  "commissionedPaths": {
+    "firewallUnit": "/etc/systemd/system/secure-transmission-firewall.service",
+    "gatewayAgentUnit": "/etc/systemd/system/secure-transmission-gateway-agent.service",
+    "strongSwanUnit": "/etc/systemd/system/strongswan.service",
+    "firewallConfig": "/etc/secure-transmission/firewall.json",
+    "gatewayAgentConfig": "/etc/secure-transmission/gateway-agent.json",
+    "strongSwanConfig": "/etc/swanctl/swanctl.conf",
+    "xfrmInterface": "stxfrm0",
+    "firewallAckPrivateKey": "/etc/secure-transmission/secrets/firewall-ack-private-key.pem",
+    "firewallAckPublicKey": "/etc/secure-transmission/firewall-ack-public-key.pem",
+    "firewallAckKeyring": "/etc/secure-transmission/firewall-ack-keyring.json",
+    "policyInbox": "/run/secure-transmission-gateway-agent/gateway-policy.json",
+    "firewallApplyAcknowledgement": "/run/secure-transmission/firewall-apply-ack.json",
+    "firewallStateDirectory": "/var/lib/secure-transmission/firewall"
+  },
+  "selfChecksRequired": [
+    {
+      "name": "systemd-ordering",
+      "command": "CHANGE_ME_COMMAND_SYSTEMD_ORDERING_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "firewall-default-drop",
+      "command": "CHANGE_ME_COMMAND_FIREWALL_DEFAULT_DROP_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "nftables-policy-readback",
+      "command": "CHANGE_ME_COMMAND_NFTABLES_POLICY_READBACK_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "conntrack-cleanup",
+      "command": "CHANGE_ME_COMMAND_CONNTRACK_CLEANUP_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "strongswan-ipsec-xfrm-packet-path",
+      "command": "CHANGE_ME_COMMAND_STRONGSWAN_IPSEC_XFRM_PACKET_PATH_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "gateway-readiness-withdrawal",
+      "command": "CHANGE_ME_COMMAND_GATEWAY_WITHDRAWAL_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "no-bypass-negative-routes",
+      "command": "CHANGE_ME_COMMAND_NO_BYPASS_NEGATIVE_ROUTE_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    },
+    {
+      "name": "ha-n-plus-one-failover",
+      "command": "CHANGE_ME_COMMAND_HA_N_PLUS_ONE_FAILOVER_CHECK",
+      "mutatesHostState": false,
+      "expectedExitCode": 0
+    }
+  ],
+  "systemdEvidenceRequired": {
+    "firewallBeforeStrongSwanAndGatewayAgent": true,
+    "strongSwanBoundToGatewayAgentAndFirewall": true,
+    "gatewayAgentRequiresFirewallAndStrongSwan": true,
+    "firewallEnforcesBaselineBeforeWatch": true,
+    "gatewayAdvertisesOnlyAfterFreshFirewallAck": true,
+    "fatalFirewallExitWithdrawsGatewayEndpoint": true,
+    "restartKeepsDenyAllUntilPolicyVerified": true,
+    "ackPrivateKeyDeliveredOnlyViaSystemdCredential": true
+  },
+  "firewallKernelEvidenceRequired": {
+    "nftCheckForIpv4Ipv6TcpUdpEmptyAndMaximumPolicies": true,
+    "defaultDropBeforeProtectedInterfaceAdvertised": true,
+    "allowedTuplePassesAndEveryMismatchDrops": true,
+    "removedTupleDropsAfterAtomicCommit": true,
+    "matchingConntrackEntryDeletedForEveryRemovedTuple": true,
+    "snapshotExpiryBecomesDenyAllWithinWatchdog": true,
+    "invalidSignatureWrongGatewayReplayMalformedJsonNeverAddsAccess": true,
+    "stateCorruptionAndCrashRecoveryNeverRestoreOlderPolicy": true,
+    "acknowledgementTamperNeverCreatesReadiness": true
+  },
+  "tunnelGatewayEvidenceRequired": {
+    "reviewedStrongSwanIkev2Build": true,
+    "linuxXfrmPacketPathExercised": true,
+    "hybridPqIkeProfileOrApprovedClassicalException": true,
+    "udp500And4500Only": true,
+    "timerRekeyAndPostRekeyTrafficProof": true,
+    "clientCertificateAndCrlEnforced": true,
+    "brokerAssignedAddressingOnly": true,
+    "gatewayIdBoundAssertionPerFailoverAttempt": true,
+    "disconnectRevocationStopsNewAndExistingSessionsWithinBounds": true
+  },
+  "haNoBypassEvidenceRequired": {
+    "fourGatewayFirewallWorkersAcrossThreeZones": true,
+    "oneNodeLossRetainsAtLeast300Sessions": true,
+    "externalLoadBalancerAdvertisesOnlyReadyLocalGatewayEndpoints": true,
+    "localFirewallFailureWithdrawsEndpoint": true,
+    "protectedVipDirectAccessDeniedFromEveryNonTunnelClass": true,
+    "backendDirectAccessDeniedFromEveryNonGatewayPath": true,
+    "hostInputFirewallDoesNotCreateAdminBypass": true,
+    "cniKubeProxyBgpAndPhysicalAclComposeWithoutBypass": true,
+    "twentyFourToSeventyTwoHourSoakCompleted": true
+  },
+  "packageEvidenceRequired": {
+    "pinnedOsKernelStrongSwanXfrmNftConntrackBuild": true,
+    "checksumVerifiedOfflineBundle": true,
+    "rootOwnedReadOnlyExecutables": true,
+    "protectedConfigAndStatePermissions": true,
+    "uniquePerGatewayAckPrivateKey": true,
+    "ackKeyRotationOverlapAndRetirementTested": true,
+    "rollbackPreservesHighWaterGeneration": true,
+    "auditAndMonitoringExportConfigured": true
+  },
+  "retainedEvidence": {
+    "systemdAnalyzeDotOrCriticalChain": "systemd-critical-chain-report.txt",
+    "nftListRulesetBeforeAndAfterPolicy": "nftables-ruleset-before-after-policy.txt",
+    "conntrackDeletionLog": "conntrack-deletion-log.json",
+    "strongSwanIpsecPacketPathLog": "strongswan-ipsec-xfrm-packet-path-log.json",
+    "loadBalancerWithdrawalLog": "load-balancer-withdrawal-log.json",
+    "negativeNoBypassTestLog": "negative-no-bypass-test-log.json",
+    "nPlusOneFailoverReport": "n-plus-one-failover-report.json",
+    "soakReport": "linux-dataplane-soak-report.json"
+  }
+}

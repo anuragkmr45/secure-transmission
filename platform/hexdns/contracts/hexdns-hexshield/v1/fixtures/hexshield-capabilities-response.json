@@ -1,0 +1,76 @@
+{
+  "applicationRecord": {
+    "allowedRecordTypes": ["A", "AAAA", "CNAME"],
+    "approvedGatewayVIPRequired": true,
+    "broadZoneAdministration": false,
+    "cnameRequiresApproval": true,
+    "completeRRSetRequired": true,
+    "forbiddenRecordTypes": ["NS", "SOA", "DNSKEY", "DS", "TXT", "MX", "SRV", "PTR", "CAA"],
+    "ttl": {
+      "max": 3600,
+      "min": 30
+    }
+  },
+  "authorization": {
+    "permissions": ["hexshield:read", "hexshield:application_records:write"],
+    "scopePrefixes": [
+      "hexshield:zone:",
+      "hexshield:environment:",
+      "hexshield:site:",
+      "hexshield:application:",
+      "hexshield:fqdn:",
+      "hexshield:record-type:",
+      "hexshield:gateway:",
+      "hexshield:gateway-value:",
+      "hexshield:max-ttl:"
+    ]
+  },
+  "contractVersion": "hexdns-hexshield-application-record-v1",
+  "dns01": {
+    "integration": "acme-dns01",
+    "permissions": ["dns01:read", "dns01:present", "dns01:cleanup", "dns01:check"],
+    "routes": {
+      "CheckDNS01Propagation": "/api/v1/integrations/acme-dns01/check",
+      "GetDNS01Status": "/api/v1/integrations/acme-dns01/status/{intentId}",
+      "RequestDNS01Cleanup": "/api/v1/integrations/acme-dns01/cleanup",
+      "RequestDNS01CleanupStale": "/api/v1/integrations/acme-dns01/cleanup-stale",
+      "RequestDNS01Present": "/api/v1/integrations/acme-dns01/present"
+    },
+    "truthModel": {
+      "acceptedIntentDoesNotMean": ["agent_applied", "authoritative_dns_live", "dns01_propagated"],
+      "acceptedIntentStatus": "intent_recorded",
+      "authoritativePollingIsBounded": true,
+      "cleanupPreservesSiblingTXT": true,
+      "cleanupRequiresExactTXTMatch": true,
+      "dns01SuccessRequires": ["fenced_agent_publication", "authoritative_txt_observation"],
+      "rawTXTValueReturnedInStatus": false
+    },
+    "zoneScopePattern": "dns01:zone:<zone-name>"
+  },
+  "operations": [
+    "GetCapabilities",
+    "RequestApplicationRecord",
+    "GetApplicationRecordChange",
+    "GetApplicationRecordDesiredState",
+    "GetApplicationRecordObservedState",
+    "GetAuthoritativeVerification",
+    "RequestDNS01Present",
+    "GetDNS01Status",
+    "RequestDNS01Cleanup",
+    "RequestDNS01CleanupStale",
+    "CheckDNS01Propagation"
+  ],
+  "product": "HexDNS",
+  "truthModel": {
+    "authoritativeSuccessRequires": [
+      "agent_delivery",
+      "PowerDNS_readback",
+      "secondary_convergence",
+      "dnsdist_vip_answer",
+      "independent_observer_evidence",
+      "no_prohibited_drift"
+    ],
+    "requestAccepted": "desired_state_recorded",
+    "requestAcceptedDoesNotMean": ["agent_applied", "authoritative_dns_live", "converged"]
+  }
+}

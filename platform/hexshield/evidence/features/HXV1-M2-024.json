@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-024",
+  "slice_id": "HXV1-M2",
+  "feature": "Fixture authentication lab boundary hardening",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_NOT_RUNTIME_TESTED",
+  "verified_at": "2026-08-05T22:08:58+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "d7727dba32a7b67381dde067919e25fdff30f05e",
+  "implemented": [
+    "Fixture authentication startup now fails closed unless HEXSHIELD_AUTH_FIXTURE_LAB=true is present.",
+    "Fixture authentication startup now requires HEXSHIELD_DEPLOYMENT_PROFILE, HEXSHIELD_ENVIRONMENT, or NODE_ENV to resolve to an explicit local lab profile.",
+    "Fixture authentication startup now requires HEXSHIELD_API_BIND_HOST to be loopback.",
+    "The official API listen path honors HEXSHIELD_API_BIND_HOST when it is configured.",
+    "CP4 local fixture tests and the identity dashboard smoke opt into the lab loopback fixture mode explicitly."
+  ],
+  "tests": [
+    {
+      "command": "node --check services/api/server.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js",
+      "result": "passed",
+      "pass": 15,
+      "fail": 0
+    },
+    {
+      "command": "npm run cp4:identity-dashboard-smoke",
+      "result": "passed",
+      "evidence": "Local HTTP smoke returned ok=true with dashboard, identity, and policy audit status 200 while contains_live_opa_evidence=false, contains_live_keycloak_evidence=false, and qa_full_claimed=false."
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Missing fixture-lab opt-in is rejected before API startup.",
+    "Production deployment profile with fixture auth is rejected before API startup.",
+    "Non-loopback API bind host with fixture auth is rejected before API startup.",
+    "Explicit lab plus loopback fixture auth continues to support local BFF, CSRF, policy, and dashboard workflows.",
+    "No raw session cookie, bearer token, Authorization header, private key, raw DNS-01 value, live Keycloak evidence, live OPA evidence, QA_FULL, UAT, or production-ready claim is added."
+  ],
+  "defects_found_and_fixed": [
+    "HS-SEC-0002: fixture authentication could be enabled without an explicit lab profile and loopback listener declaration."
+  ],
+  "closure_remaining": [
+    "independent QA/UAT",
+    "production Keycloak realm/TLS/HA/governance evidence",
+    "production OPA HA/distribution evidence"
+  ],
+  "evidence_files": [
+    "services/api/server.js",
+    "test/cp4-auth.test.js",
+    "test/cp4-runtime-policy.test.js",
+    "scripts/cp4/identity-dashboard-smoke.mjs",
+    "docs/api/CONTROL_PLANE_API_CONTRACTS.md",
+    "docs/runbooks/IDENTITY_AND_POLICY.md",
+    "docs/security/SECURITY_REQUIREMENTS_MATRIX.md",
+    "docs/security/REMEDIATION_PLAN.md",
+    "docs/security/RESIDUAL_RISK_REGISTER.md",
+    "evidence/security/findings/HS-SEC-0002.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

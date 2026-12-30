@@ -1,0 +1,640 @@
+{
+  "schema_version": 1,
+  "phase": "SEC-M1",
+  "captured_at": "2026-08-03T15:31:11Z",
+  "starting_commit": "63cc2bd6de13a992ab2117f65a7d5d8d0a26f5e6",
+  "classification": "LOCAL_DEV_LAB_RUNTIME_ONLY",
+  "project": "hexshield-sec-m1",
+  "profiles": [
+    "pki",
+    "gateway",
+    "observability",
+    "ha"
+  ],
+  "method": {
+    "description": "The unmodified reference Compose definition was combined with a temporary port-only override because an unrelated local project already owned reference port 15432. No application, image, network, mount, identity, capability, or security-option setting was overridden.",
+    "temporary_override_retained": false,
+    "reproduction_recipe": {
+      "compose_files": [
+        "deploy/compose/docker-compose.yml",
+        "<private-temporary-directory>/compose.override.yml"
+      ],
+      "profiles": [
+        "pki",
+        "gateway",
+        "observability",
+        "ha"
+      ],
+      "project_name": "hexshield-sec-m1",
+      "required_secret_handling": "Provide HEXSHIELD_DB_SECRET only through the invoking process environment; never place or print its value in evidence.",
+      "port_only_override": {
+        "hexshield-db": "127.0.0.1:25432:5432",
+        "hexshield-api": "127.0.0.1:28080:8080",
+        "hexshield-step-ca": "127.0.0.1:29000:9000",
+        "hexshield-hexdns-fixture": "127.0.0.1:28081:8081",
+        "hexshield-xds": "127.0.0.1:28083:8083",
+        "hexshield-sds": "127.0.0.1:28085:8087",
+        "envoy-gateway-a": "127.0.0.1:29443:9443",
+        "hexshield-probe": "127.0.0.1:28084:8084",
+        "hexshield-prometheus": "127.0.0.1:29090:9090",
+        "hexshield-alertmanager": "127.0.0.1:29093:9093",
+        "hexshield-grafana": "127.0.0.1:23000:3000",
+        "hexshield-otel-collector": [
+          "127.0.0.1:23133:13133",
+          "127.0.0.1:24318:4318",
+          "127.0.0.1:28888:8888"
+        ]
+      },
+      "override_semantics": "Each listed service used Compose !override on ports only."
+    },
+    "secret_values_retained": false,
+    "runtime_commands": [
+      "docker ps --filter label=com.docker.compose.project=hexshield-sec-m1",
+      "docker inspect <project container ids> with an explicit sanitized jq projection",
+      "docker network inspect hexshield-sec-m1_hexshield-control with names and addresses only",
+      "docker top hexshield-sec-m1-hexshield-db-1 -eo uid,gid,pid,comm",
+      "docker exec <non-distroless project containers> id -u; id -g",
+      "lsof -nP -iTCP -sTCP:LISTEN filtered to the temporary project ports"
+    ]
+  },
+  "result": {
+    "containers_total": 18,
+    "containers_running": 17,
+    "one_shot_containers_exited_zero": 1,
+    "services_with_declared_healthchecks_healthy": 11,
+    "services_without_declared_healthchecks_running": 6,
+    "networks": [
+      "hexshield-sec-m1_hexshield-control"
+    ],
+    "all_services_share_one_bridge": true,
+    "all_host_publications_loopback_only": true,
+    "all_read_only_root_filesystems": true,
+    "all_no_new_privileges": true,
+    "all_memory_limits_nonzero": true,
+    "all_pid_limits_missing": true,
+    "all_cpu_limits_missing": true,
+    "capability_exceptions": [
+      {
+        "service": "hexshield-db",
+        "disposition": "No explicit cap_drop because the image entrypoint must initialize files before dropping to PostgreSQL UID/GID 70:70. Runtime database processes were UID/GID 70:70."
+      },
+      {
+        "service": "hexshield-pki-init",
+        "disposition": "One-shot UID/GID 0:0 initializer dropped ALL and added only CHOWN, DAC_OVERRIDE, and FOWNER; it exited successfully."
+      }
+    ]
+  },
+  "images": [
+    {
+      "services": [
+        "hexshield-api",
+        "hexshield-api-secondary",
+        "hexshield-alert-webhook",
+        "hexshield-hexdns-fixture",
+        "hexshield-pki-init",
+        "hexshield-probe",
+        "hexshield-sds",
+        "hexshield-test-backend",
+        "hexshield-worker",
+        "hexshield-worker-secondary",
+        "hexshield-xds"
+      ],
+      "configured_image": "node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd",
+      "effective_image_id": "sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd"
+    },
+    {
+      "services": [
+        "hexshield-db"
+      ],
+      "configured_image": "postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
+      "effective_image_id": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
+    },
+    {
+      "services": [
+        "envoy-gateway-a"
+      ],
+      "configured_image": "envoyproxy/envoy:v1.38.0@sha256:8146b97ee61a42cd216514709e4e3198af75f014974e3d9f310aef9c901fcbdf",
+      "effective_image_id": "sha256:8146b97ee61a42cd216514709e4e3198af75f014974e3d9f310aef9c901fcbdf"
+    },
+    {
+      "services": [
+        "hexshield-prometheus"
+      ],
+      "configured_image": "prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3",
+      "effective_image_id": "sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3"
+    },
+    {
+      "services": [
+        "hexshield-alertmanager"
+      ],
+      "configured_image": "prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5",
+      "effective_image_id": "sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5"
+    },
+    {
+      "services": [
+        "hexshield-grafana"
+      ],
+      "configured_image": "grafana/grafana:11.3.1@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c",
+      "effective_image_id": "sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c"
+    },
+    {
+      "services": [
+        "hexshield-otel-collector"
+      ],
+      "configured_image": "otel/opentelemetry-collector-contrib:0.115.1@sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8",
+      "effective_image_id": "sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8"
+    },
+    {
+      "services": [
+        "hexshield-step-ca"
+      ],
+      "configured_image": "hexshield-sec-m1-hexshield-step-ca",
+      "effective_image_id": "sha256:1a7724ffd09790cd1b917174abe335a6b365ab9dc0a86e4ccf194124d0c84640",
+      "build_base": "smallstep/step-ca:0.30.2@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270"
+    }
+  ],
+  "container_inventory": [
+    {
+      "service": "envoy-gateway-a",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/etc/envoy/hexshield-gateway-a.yaml", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-alert-webhook",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "1000:1000",
+      "runtime_user": "1000:1000",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 134217728,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-alertmanager",
+      "state": "running",
+      "health": "not_declared",
+      "configured_user": "nobody",
+      "runtime_user": "65534:65534",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 134217728,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/etc/alertmanager/alertmanager.yml", "mode": "ro"}
+      ],
+      "tmpfs": ["/alertmanager:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-api",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "1000:1000",
+      "runtime_user": "1000:1000",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "bind", "source_class": "compose_secret", "destination": "/run/secrets/probe_auth", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-api-secondary",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "1000:1000",
+      "runtime_user": "1000:1000",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "bind", "source_class": "compose_secret", "destination": "/run/secrets/probe_auth", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-db",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "image_entrypoint",
+      "runtime_user": "70:70",
+      "read_only_rootfs": true,
+      "cap_drop": [],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 536870912,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "volume", "destination": "/var/lib/postgresql/data", "mode": "rw"}
+      ],
+      "tmpfs": [
+        "/tmp:rw,noexec,nosuid,size=32m,mode=1777",
+        "/run/postgresql:rw,noexec,nosuid,size=8m,mode=1777"
+      ]
+    },
+    {
+      "service": "hexshield-grafana",
+      "state": "running",
+      "health": "not_declared",
+      "configured_user": "472:472",
+      "runtime_user": "472:472",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/etc/grafana/provisioning", "mode": "ro"},
+        {"type": "bind", "destination": "/var/lib/grafana/dashboards", "mode": "ro"}
+      ],
+      "tmpfs": [
+        "/var/lib/grafana:rw,noexec,nosuid,size=64m,mode=1777",
+        "/var/log/grafana:rw,noexec,nosuid,size=16m,mode=1777",
+        "/tmp:rw,noexec,nosuid,size=32m,mode=1777"
+      ]
+    },
+    {
+      "service": "hexshield-hexdns-fixture",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "1000:1000",
+      "runtime_user": "1000:1000",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-otel-collector",
+      "state": "running",
+      "health": "not_declared",
+      "configured_user": "10001:10001",
+      "runtime_user": "10001:10001 (configuration; distroless image had no id utility)",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/etc/otelcol/collector.yml", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-pki-init",
+      "state": "exited_zero",
+      "health": "not_declared",
+      "configured_user": "0:0",
+      "runtime_user": "0:0 (configuration; one-shot already exited)",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": ["CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER"],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 33554432,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "rw"}
+      ],
+      "tmpfs": []
+    },
+    {
+      "service": "hexshield-probe",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "ro"},
+        {"type": "bind", "source_class": "compose_secret", "destination": "/run/secrets/probe_auth", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-prometheus",
+      "state": "running",
+      "health": "not_declared",
+      "configured_user": "nobody",
+      "runtime_user": "65534:65534",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/etc/prometheus/prometheus.yml", "mode": "ro"},
+        {"type": "bind", "destination": "/etc/prometheus/alerts.yml", "mode": "ro"}
+      ],
+      "tmpfs": ["/prometheus:rw,noexec,nosuid,size=64m,mode=1777"]
+    },
+    {
+      "service": "hexshield-sds",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-step-ca",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "step",
+      "runtime_user": "1000:1000",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/home/step", "mode": "rw"},
+        {"type": "bind", "source_class": "compose_secret", "destination": "/run/secrets/step_ca_password", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-test-backend",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-worker",
+      "state": "running",
+      "health": "not_declared",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "rw"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-worker-secondary",
+      "state": "running",
+      "health": "not_declared",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "rw"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    },
+    {
+      "service": "hexshield-xds",
+      "state": "running",
+      "health": "healthy",
+      "configured_user": "101:101",
+      "runtime_user": "101:101",
+      "read_only_rootfs": true,
+      "cap_drop": ["ALL"],
+      "cap_add": [],
+      "security_options": ["no-new-privileges:true"],
+      "seccomp_lsm": "No explicit profile in SecurityOpt; host/default enforcement not independently attested",
+      "memory_bytes": 268435456,
+      "pids_limit": null,
+      "nano_cpus": 0,
+      "network_attachments": ["hexshield-sec-m1_hexshield-control"],
+      "mounts": [
+        {"type": "bind", "destination": "/workspace", "mode": "ro"},
+        {"type": "volume", "destination": "/step-ca", "mode": "ro"},
+        {"type": "volume", "destination": "/var/lib/hexshield/pki", "mode": "ro"}
+      ],
+      "tmpfs": ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+    }
+  ],
+  "runtime_identities": [
+    {
+      "services": [
+        "hexshield-api",
+        "hexshield-api-secondary",
+        "hexshield-alert-webhook",
+        "hexshield-hexdns-fixture"
+      ],
+      "uid_gid": "1000:1000"
+    },
+    {
+      "services": [
+        "envoy-gateway-a",
+        "hexshield-probe",
+        "hexshield-sds",
+        "hexshield-test-backend",
+        "hexshield-worker",
+        "hexshield-worker-secondary",
+        "hexshield-xds"
+      ],
+      "uid_gid": "101:101"
+    },
+    {
+      "services": [
+        "hexshield-step-ca"
+      ],
+      "uid_gid": "1000:1000"
+    },
+    {
+      "services": [
+        "hexshield-db"
+      ],
+      "uid_gid": "70:70",
+      "method": "docker top effective database processes"
+    },
+    {
+      "services": [
+        "hexshield-prometheus",
+        "hexshield-alertmanager"
+      ],
+      "uid_gid": "65534:65534"
+    },
+    {
+      "services": [
+        "hexshield-grafana"
+      ],
+      "uid_gid": "472:472"
+    },
+    {
+      "services": [
+        "hexshield-otel-collector"
+      ],
+      "uid_gid": "10001:10001",
+      "method": "configured distroless image identity; no shell was present for exec verification"
+    },
+    {
+      "services": [
+        "hexshield-pki-init"
+      ],
+      "uid_gid": "0:0",
+      "method": "configured one-shot identity"
+    }
+  ],
+  "host_publications": [
+    "127.0.0.1:23000->3000/tcp",
+    "127.0.0.1:23133->13133/tcp",
+    "127.0.0.1:24318->4318/tcp",
+    "127.0.0.1:25432->5432/tcp",
+    "127.0.0.1:28080->8080/tcp",
+    "127.0.0.1:28081->8081/tcp",
+    "127.0.0.1:28083->8083/tcp",
+    "127.0.0.1:28084->8084/tcp",
+    "127.0.0.1:28085->8087/tcp",
+    "127.0.0.1:28888->8888/tcp",
+    "127.0.0.1:29000->9000/tcp",
+    "127.0.0.1:29090->9090/tcp",
+    "127.0.0.1:29093->9093/tcp",
+    "127.0.0.1:29443->9443/tcp"
+  ],
+  "limitations": [
+    "This is disposable local dev/lab evidence, not production, QA, external-scanner, human-signoff, or full penetration-test evidence.",
+    "The backend identity material was prepared using the repository's synthetic local PKI helper after its initial expected unhealthy state; no key or secret contents were captured.",
+    "The temporary port override proves the current stack can run without touching the unrelated project; it does not remediate the hard-coded reference ports.",
+    "The single shared bridge, shared PKI artifact volume, missing PID limits, and missing CPU limits remain attack hypotheses/findings for later campaign phases."
+  ],
+  "cleanup": {
+    "status": "PASS",
+    "project_containers_remaining": 0,
+    "project_networks_remaining": 0,
+    "project_volumes_remaining": 0,
+    "temporary_override_removed": true,
+    "unrelated_lab_network_after_cleanup": "present",
+    "detail": "Removed only project hexshield-sec-m1 containers, network, volumes, and the exact temporary override file; the unrelated lab project remained untouched."
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "finding_id": "HS-SEC-0013",
+  "title": "xDS and SDS last-known-good state advances before exact Envoy ACK",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:N/VI:L/VA:H/SC:N/SI:L/SA:H",
+  "cvss_score": 7.1,
+  "business_impact": "A rejected or never-accepted configuration/secret can become durable current/LKG and be restored after restart, breaking traffic or resurrecting invalid security state.",
+  "affected_assets": [
+    "xDS snapshot",
+    "SDS secret generation",
+    "last-known-good state"
+  ],
+  "affected_components": [
+    "xDS server",
+    "SDS server",
+    "PostgreSQL"
+  ],
+  "trust_boundary": "Control-plane candidate -> Envoy acceptance -> durable state",
+  "cwe": [
+    "CWE-664"
+  ],
+  "capec": [
+    "CAPEC-148"
+  ],
+  "owasp_asvs": [],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering",
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "A normal generated candidate is invalid for Envoy or its ACK is lost"
+  ],
+  "reproduction_environment": "Local xDS/SDS unit interfaces and project-scoped Envoy restart tests.",
+  "reproduction_commands": [
+    "node --test test/xds-sds-security.test.js"
+  ],
+  "observed_result": "Prior implementation promoted xDS snapshots and SDS secrets into durable LKG on delivery or rotation before an exact Envoy ACK. The fixed implementation keeps delivered candidates separate and promotes LKG only after a validated ACK.",
+  "expected_secure_result": "Candidate remains pending until exact intended-node ACK; NACK/loss/restart retains the prior ACKed LKG.",
+  "exploitability": "Can arise from malformed operator/controller input or failure, without an attacker.",
+  "blast_radius": "One node/application secret or route generation; potentially all traffic behind that node.",
+  "detection_result": "Focused regressions now reject pre-ACK LKG promotion and verify NACK/restart retains the previous ACKed LKG.",
+  "recovery_complexity": "Local dev remediation is complete for xDS/SDS ACK-gated LKG. Production runtime QA and human UAT remain separate gates.",
+  "root_cause": "Generated/served state is conflated with accepted state.",
+  "affected_paths": [
+    "internal/control-plane/issued-response-ledger.js",
+    "services/xds/server.js",
+    "services/xds/state-store.js",
+    "services/sds/server.js",
+    "services/sds/state-store.js",
+    "test/xds-sds-security.test.js",
+    "test/cp3-gateway.test.js"
+  ],
+  "proposed_fix": "Introduce pending state and promote current/LKG only on a bound exact ACK; discard/quarantine NACKed candidates and recover prior ACKed state.",
+  "tests_required": [
+    "Negative regression: never-issued NACK is rejected",
+    "Negative regression: NACK for issued candidate retains previous ACKed LKG",
+    "Negative regression: restart recovery serves only ACKed LKG",
+    "ACK promotion positive path for xDS and SDS"
+  ],
+  "status": "CLOSED",
+  "fix_commits": [
+    "1f7640d3ad44a9ef893b6cc19e4741aa0274a472"
+  ],
+  "retest_commands": [
+    "node --test test/xds-sds-security.test.js",
+    "node --test test/cp3-gateway.test.js"
+  ],
+  "retest_results": [
+    "PASSED executed local retest: xDS/SDS ACK promotion, NACK fallback, and restart LKG recovery tests passed."
+  ],
+  "regression_results": [
+    "PASSED negative regression: invented NACK values are rejected and issued-candidate NACK retains the prior ACKed LKG for xDS and SDS."
+  ],
+  "residual_risk": "Closed for local dev xDS/SDS state handling. This does not claim production QA, live Envoy runtime retest, or human UAT.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T09:15:30Z",
+  "verified_by_role": "independent local security retest reviewer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T09:10:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Focused local tests reproduced pre-ACK LKG promotion and missing NACK binding in xDS/SDS state handling."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T09:11:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected issued-response ledger plus ACK-gated LKG promotion for xDS and SDS."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T09:12:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented ledger-backed ACK/NACK validation and separated delivered candidates from ACKed LKG."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T09:13:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Commit 1f7640d3ad44a9ef893b6cc19e4741aa0274a472 added the local code fix and focused regressions."
+    },
+    {
+      "status": "INDEPENDENT_RETEST",
+      "changed_at": "2026-08-05T09:14:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Focused local retest commands were rerun against the fixed tree."
+    },
+    {
+      "status": "RETEST_PASSED",
+      "changed_at": "2026-08-05T09:15:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Retest passed and negative regressions rejected invented NACKs while preserving prior ACKed LKG."
+    },
+    {
+      "status": "CLOSED",
+      "changed_at": "2026-08-05T09:15:30Z",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "Local dev evidence satisfies the finding-specific fix and regression requirements without claiming production QA."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "external_id": "CHANGE_ME_UNIQUE_ASSET_ID",
+  "hostname": "CHANGE_ME_DEVICE_FQDN",
+  "serial_number": "CHANGE_ME_PHYSICAL_SERIAL",
+  "owner_identity_id": "CHANGE_ME_REGISTERED_IDENTITY_UUID",
+  "device_group": "test-endpoints",
+  "certificate_serial": "CHANGE_ME_UNIQUE_PROVISIONAL_HEX_SERIAL",
+  "certificate_status": "valid",
+  "certificate_not_before": "CHANGE_ME_CURRENT_UTC_TIMESTAMP",
+  "certificate_not_after": "CHANGE_ME_FUTURE_UTC_TIMESTAMP",
+  "certificate_revoked_at": null,
+  "posture_state": "unknown",
+  "status": "active",
+  "attributes": {
+    "operating_system": "CHANGE_ME_WINDOWS_MACOS_OR_LINUX",
+    "ipv4_address": "CHANGE_ME_ENDPOINT_IPV4",
+    "mac_address": "CHANGE_ME_MAC_ADDRESS"
+  },
+  "last_seen_at": null
+}

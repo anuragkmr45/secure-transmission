@@ -1,0 +1,11 @@
+{
+  "title": "HexDNS Workflows",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    { "type": "stat", "title": "Change Requests", "targets": [{ "expr": "sum by (status,risk) (hexdns_change_requests_total)" }] },
+    { "type": "stat", "title": "Pending Approvals", "targets": [{ "expr": "hexdns_change_request_pending_approvals" }] },
+    { "type": "timeseries", "title": "Execution Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_change_request_execution_total[5m]))" }] },
+    { "type": "timeseries", "title": "Rollback Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_change_request_rollback_total[5m]))" }] }
+  ]
+}

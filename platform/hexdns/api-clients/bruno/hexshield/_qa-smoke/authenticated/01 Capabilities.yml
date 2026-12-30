@@ -1,0 +1,26 @@
+info:
+  name: 01 Capabilities
+  type: http
+  seq: 1
+  tags:
+    - hexshield-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/integrations/hexshield/capabilities"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HexShield capabilities expose contract identity", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.property("data").that.is.an("object");
+          expect(res.body.data).to.have.property("contractVersion").that.is.a("string").and.is.not.empty;
+          expect(res.body.data).to.have.property("operations").that.is.an("array").and.is.not.empty;
+          expect(res.body.data).to.have.property("dns01").that.is.an("object");
+          expect(res.body.data).to.have.property("applicationRecord").that.is.an("object");
+          expect(res.body).to.have.property("meta").that.is.an("object");
+          expect(res.body).to.have.property("errors").that.is.an("array");
+        });

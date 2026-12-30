@@ -1,0 +1,1037 @@
+openapi: 3.1.0
+info:
+  title: HexDNS HexShield Integration Contract
+  version: 1.0.0
+  description: Stable v1 integration-candidate contract for HexShield application records and DNS-01 delegation.
+servers:
+  - url: https://hexdns-manager.example.internal
+security:
+  - BearerAuth: []
+x-hexdns-hexshield-contract:
+  product: HexDNS
+  contractSemanticVersion: 1.0.0
+  contractApiVersion: hexdns-hexshield-application-record-v1
+  managerOpenAPIVersion: 0.22.0-rc3
+  truthModel: desired state, Agent state, and independently observed authoritative DNS state are distinct.
+paths:
+  /api/v1/integrations/hexshield/capabilities:
+    get:
+      operationId: GetCapabilities
+      summary: Get HexShield integration capabilities.
+      responses:
+        "200":
+          description: Capability envelope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HexShieldCapabilities"
+  /api/v1/integrations/hexshield/application-records:
+    post:
+      operationId: RequestApplicationRecord
+      summary: Request a complete HexShield application RRset change.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HexShieldApplicationRecordRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/HexShieldApplicationRecordResponse"
+        "202":
+          $ref: "#/components/responses/HexShieldApplicationRecordResponse"
+        "400":
+          $ref: "#/components/responses/ErrorEnvelope"
+        "403":
+          $ref: "#/components/responses/ErrorEnvelope"
+        "409":
+          $ref: "#/components/responses/ErrorEnvelope"
+  /api/v1/integrations/hexshield/application-records/{changeId}:
+    get:
+      operationId: GetApplicationRecordChange
+      summary: Get retained HexShield application-record change truth.
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+        - $ref: "#/components/parameters/ApplicationRecordFQDN"
+        - $ref: "#/components/parameters/ApplicationRecordType"
+      responses:
+        "200":
+          $ref: "#/components/responses/HexShieldApplicationRecordResponse"
+        "400":
+          $ref: "#/components/responses/ErrorEnvelope"
+        "403":
+          $ref: "#/components/responses/ErrorEnvelope"
+        "404":
+          $ref: "#/components/responses/ErrorEnvelope"
+  /api/v1/integrations/hexshield/application-records/{changeId}/desired-state:
+    get:
+      operationId: GetApplicationRecordDesiredState
+      summary: Get Manager desired state for the retained application RRset.
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+        - $ref: "#/components/parameters/ApplicationRecordFQDN"
+        - $ref: "#/components/parameters/ApplicationRecordType"
+      responses:
+        "200":
+          description: Desired-state envelope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HexShieldDesiredStateResponse"
+  /api/v1/integrations/hexshield/application-records/{changeId}/observed-state:
+    get:
+      operationId: GetApplicationRecordObservedState
+      summary: Get independently recorded observed state for the retained application RRset.
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+        - $ref: "#/components/parameters/ApplicationRecordFQDN"
+        - $ref: "#/components/parameters/ApplicationRecordType"
+      responses:
+        "200":
+          $ref: "#/components/responses/HexShieldApplicationRecordResponse"
+  /api/v1/integrations/hexshield/application-records/{changeId}/authoritative-verification:
+    get:
+      operationId: GetAuthoritativeVerification
+      summary: Get independent authoritative verification for the retained application RRset.
+      parameters:
+        - $ref: "#/components/parameters/ChangeId"
+        - $ref: "#/components/parameters/ApplicationRecordFQDN"
+        - $ref: "#/components/parameters/ApplicationRecordType"
+      responses:
+        "200":
+          description: Authoritative verification envelope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HexShieldAuthoritativeVerification"
+  /api/v1/integrations/acme-dns01/present:
+    post:
+      operationId: RequestDNS01Present
+      summary: Request Agent-backed ACME DNS-01 TXT presentation.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DNS01PresentRequest"
+      responses:
+        "200": { $ref: "#/components/responses/DNS01RecordResponse" }
+        "202": { $ref: "#/components/responses/DNS01RecordResponse" }
+  /api/v1/integrations/acme-dns01/status/{intentId}:
+    get:
+      operationId: GetDNS01Status
+      summary: Get durable ACME DNS-01 Agent intent status.
+      parameters:
+        - name: intentId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/DNS01IntentID"
+      responses:
+        "200": { $ref: "#/components/responses/DNS01IntentStatusResponse" }
+  /api/v1/integrations/acme-dns01/cleanup:
+    post:
+      operationId: RequestDNS01Cleanup
+      summary: Request exact ACME DNS-01 TXT cleanup.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DNS01CleanupRequest"
+      responses:
+        "200": { $ref: "#/components/responses/DNS01RecordResponse" }
+        "202": { $ref: "#/components/responses/DNS01RecordResponse" }
+  /api/v1/integrations/acme-dns01/cleanup-stale:
+    post:
+      operationId: RequestDNS01CleanupStale
+      summary: Request stale automation-owned ACME DNS-01 TXT cleanup.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DNS01CleanupStaleRequest"
+      responses:
+        "200": { $ref: "#/components/responses/DNS01CleanupStaleResponse" }
+        "202": { $ref: "#/components/responses/DNS01CleanupStaleResponse" }
+  /api/v1/integrations/acme-dns01/check:
+    post:
+      operationId: CheckDNS01Propagation
+      summary: Check ACME DNS-01 TXT propagation through authoritative observation.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DNS01CheckRequest"
+      responses:
+        "200": { $ref: "#/components/responses/DNS01CheckResponse" }
+        "409": { $ref: "#/components/responses/ErrorEnvelope" }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 512 }
+    ChangeId:
+      name: changeId
+      in: path
+      required: true
+      schema: { type: string }
+    ApplicationRecordFQDN:
+      name: fqdn
+      in: query
+      required: false
+      schema: { type: string }
+      description: Optional with recordType. If omitted, retained request binding is used.
+    ApplicationRecordType:
+      name: recordType
+      in: query
+      required: false
+      schema: { type: string, enum: [A, AAAA, CNAME] }
+      description: Optional with fqdn. Supplied filters must match retained request binding.
+  responses:
+    HexShieldApplicationRecordResponse:
+      description: HexShield application-record result envelope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HexShieldApplicationRecordResult"
+    DNS01RecordResponse:
+      description: ACME DNS-01 record result envelope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DNS01RecordResult"
+    DNS01IntentStatusResponse:
+      description: ACME DNS-01 Agent intent status envelope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DNS01IntentStatus"
+    DNS01CleanupStaleResponse:
+      description: ACME DNS-01 stale cleanup result envelope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DNS01CleanupStaleResult"
+    DNS01CheckResponse:
+      description: ACME DNS-01 propagation check result envelope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/DNS01CheckResult"
+    ErrorEnvelope:
+      description: Error envelope with stable code.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    HexShieldCapabilityOperation:
+      type: string
+      enum:
+        - CheckDNS01Propagation
+        - GetApplicationRecordChange
+        - GetApplicationRecordDesiredState
+        - GetApplicationRecordObservedState
+        - GetAuthoritativeVerification
+        - GetCapabilities
+        - GetDNS01Status
+        - RequestApplicationRecord
+        - RequestDNS01Cleanup
+        - RequestDNS01CleanupStale
+        - RequestDNS01Present
+    HexShieldApplicationRecordType:
+      type: string
+      enum:
+        - A
+        - AAAA
+        - CNAME
+    HexShieldForbiddenRecordType:
+      type: string
+      enum:
+        - CAA
+        - DNSKEY
+        - DS
+        - MX
+        - NS
+        - PTR
+        - SOA
+        - SRV
+        - TXT
+    HexShieldDNS01Permission:
+      type: string
+      enum:
+        - dns01:check
+        - dns01:cleanup
+        - dns01:present
+        - dns01:read
+    HexShieldDNS01AcceptedIntentExclusion:
+      type: string
+      enum:
+        - agent_applied
+        - authoritative_dns_live
+        - dns01_propagated
+    HexShieldDNS01SuccessRequirement:
+      type: string
+      enum:
+        - authoritative_txt_observation
+        - fenced_agent_publication
+    HexShieldAuthorizationPermission:
+      type: string
+      enum:
+        - hexshield:application_records:write
+        - hexshield:read
+    HexShieldAuthorizationScopePrefix:
+      type: string
+      enum:
+        - hexshield:application:
+        - hexshield:environment:
+        - hexshield:fqdn:
+        - hexshield:gateway:
+        - hexshield:gateway-value:
+        - hexshield:max-ttl:
+        - hexshield:record-type:
+        - hexshield:site:
+        - hexshield:zone:
+    HexShieldAuthoritativeSuccessRequirement:
+      type: string
+      enum:
+        - PowerDNS_readback
+        - agent_delivery
+        - dnsdist_vip_answer
+        - independent_observer_evidence
+        - no_prohibited_drift
+        - secondary_convergence
+    HexShieldRequestAcceptedExclusion:
+      type: string
+      enum:
+        - agent_applied
+        - authoritative_dns_live
+        - converged
+    HexShieldCapabilities:
+      type: object
+      additionalProperties: false
+      required: [contractVersion, product, operations, applicationRecord, dns01, authorization, truthModel]
+      properties:
+        contractVersion: { type: string, const: hexdns-hexshield-application-record-v1 }
+        product: { type: string, const: HexDNS }
+        operations:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldCapabilityOperation"
+        applicationRecord:
+          $ref: "#/components/schemas/HexShieldCapabilitiesApplicationRecord"
+        dns01:
+          $ref: "#/components/schemas/HexShieldCapabilitiesDNS01"
+        authorization:
+          $ref: "#/components/schemas/HexShieldCapabilitiesAuthorization"
+        truthModel:
+          $ref: "#/components/schemas/HexShieldCapabilitiesTruthModel"
+    HexShieldCapabilitiesApplicationRecord:
+      type: object
+      additionalProperties: false
+      required: [allowedRecordTypes, approvedGatewayVIPRequired, broadZoneAdministration, cnameRequiresApproval, completeRRSetRequired, forbiddenRecordTypes, ttl]
+      properties:
+        allowedRecordTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldApplicationRecordType"
+        approvedGatewayVIPRequired: { type: boolean }
+        broadZoneAdministration: { type: boolean }
+        cnameRequiresApproval: { type: boolean }
+        completeRRSetRequired: { type: boolean }
+        forbiddenRecordTypes:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldForbiddenRecordType"
+        ttl:
+          $ref: "#/components/schemas/HexShieldCapabilitiesTTL"
+    HexShieldCapabilitiesTTL:
+      type: object
+      additionalProperties: false
+      required: [min, max]
+      properties:
+        min: { type: integer }
+        max: { type: integer }
+    HexShieldCapabilitiesDNS01:
+      type: object
+      additionalProperties: false
+      required: [integration, permissions, routes, truthModel, zoneScopePattern]
+      properties:
+        integration: { type: string, const: acme-dns01 }
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldDNS01Permission"
+        routes:
+          $ref: "#/components/schemas/HexShieldCapabilitiesDNS01Routes"
+        truthModel:
+          $ref: "#/components/schemas/HexShieldCapabilitiesDNS01TruthModel"
+        zoneScopePattern: { type: string, const: "dns01:zone:<zone-name>" }
+    HexShieldCapabilitiesDNS01Routes:
+      type: object
+      additionalProperties: false
+      required: [CheckDNS01Propagation, GetDNS01Status, RequestDNS01Cleanup, RequestDNS01CleanupStale, RequestDNS01Present]
+      properties:
+        CheckDNS01Propagation: { type: string }
+        GetDNS01Status: { type: string }
+        RequestDNS01Cleanup: { type: string }
+        RequestDNS01CleanupStale: { type: string }
+        RequestDNS01Present: { type: string }
+    HexShieldCapabilitiesDNS01TruthModel:
+      type: object
+      additionalProperties: false
+      required: [acceptedIntentDoesNotMean, acceptedIntentStatus, authoritativePollingIsBounded, cleanupPreservesSiblingTXT, cleanupRequiresExactTXTMatch, dns01SuccessRequires, rawTXTValueReturnedInStatus]
+      properties:
+        acceptedIntentDoesNotMean:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldDNS01AcceptedIntentExclusion"
+        acceptedIntentStatus: { type: string, const: intent_recorded }
+        authoritativePollingIsBounded: { type: boolean }
+        cleanupPreservesSiblingTXT: { type: boolean }
+        cleanupRequiresExactTXTMatch: { type: boolean }
+        dns01SuccessRequires:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldDNS01SuccessRequirement"
+        rawTXTValueReturnedInStatus: { type: boolean }
+    HexShieldCapabilitiesAuthorization:
+      type: object
+      additionalProperties: false
+      required: [permissions, scopePrefixes]
+      properties:
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldAuthorizationPermission"
+        scopePrefixes:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldAuthorizationScopePrefix"
+    HexShieldCapabilitiesTruthModel:
+      type: object
+      additionalProperties: false
+      required: [authoritativeSuccessRequires, requestAccepted, requestAcceptedDoesNotMean]
+      properties:
+        authoritativeSuccessRequires:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldAuthoritativeSuccessRequirement"
+        requestAccepted: { type: string, const: desired_state_recorded }
+        requestAcceptedDoesNotMean:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldRequestAcceptedExclusion"
+    HexShieldApprovalContext:
+      type: object
+      additionalProperties: false
+      required: [approvalId, approvedBy]
+      properties:
+        approvalId:
+          $ref: "#/components/schemas/HexShieldExactText"
+        approvedBy:
+          $ref: "#/components/schemas/HexShieldExactText"
+        approvedAt: { type: string, format: date-time }
+        reason:
+          $ref: "#/components/schemas/HexShieldExactText"
+    HexShieldExactText:
+      type: string
+      minLength: 1
+      maxLength: 512
+      pattern: "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD](?:[^\\x00-\\x1F\\x7F-\\x9F\\uFFFD]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD])?$"
+    HexShieldRecordValue:
+      type: string
+      minLength: 1
+      maxLength: 253
+      pattern: "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD](?:[^\\x00-\\x1F\\x7F-\\x9F\\uFFFD]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD])?$"
+    HexShieldApplicationRecordRequest:
+      type: object
+      additionalProperties: false
+      required: [serviceIdentity, applicationId, applicationGeneration, applicationOwner, environment, site, zone, fqdn, recordType, values, gatewayClusterId, approvedGatewayVIPs, ttl, correlationId, requestExpiresAt, approvalContext]
+      properties:
+        serviceIdentity:
+          $ref: "#/components/schemas/HexShieldExactText"
+        applicationId:
+          $ref: "#/components/schemas/HexShieldExactText"
+        applicationGeneration:
+          $ref: "#/components/schemas/HexShieldExactText"
+        applicationOwner:
+          $ref: "#/components/schemas/HexShieldExactText"
+        environment:
+          $ref: "#/components/schemas/HexShieldExactText"
+        site:
+          $ref: "#/components/schemas/HexShieldExactText"
+        namespace:
+          $ref: "#/components/schemas/HexShieldExactText"
+        zone: { type: string, minLength: 1 }
+        fqdn: { type: string, minLength: 1 }
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        values:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/HexShieldRecordValue"
+        gatewayClusterId:
+          $ref: "#/components/schemas/HexShieldExactText"
+        approvedGatewayVIPs:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/HexShieldRecordValue"
+        ttl: { type: integer, minimum: 30, maximum: 3600 }
+        correlationId:
+          $ref: "#/components/schemas/HexShieldExactText"
+        requestExpiresAt: { type: string, format: date-time }
+        cnameApproved: { type: boolean }
+        approvalContext:
+          $ref: "#/components/schemas/HexShieldApprovalContext"
+    HexShieldApplicationRecordFailureCode:
+      type: string
+      enum:
+        - HEXSHIELD_APP_RECORD_APPLY_FAILED
+        - HEXSHIELD_APP_RECORD_AGENT_ENQUEUE_FAILED
+        - HEXSHIELD_APP_RECORD_APPROVAL_REQUIRED
+        - HEXSHIELD_APP_RECORD_CHANGE_SETS_DISABLED
+        - HEXSHIELD_APP_RECORD_CHANGE_GET_FAILED
+        - HEXSHIELD_APP_RECORD_CNAME_APPROVAL_REQUIRED
+        - HEXSHIELD_APP_RECORD_DESIRED_RRSET_NOT_FOUND
+        - HEXSHIELD_APP_RECORD_DESIRED_STATE_DRIFT
+        - HEXSHIELD_APP_RECORD_DESIRED_STATE_FAILED
+        - HEXSHIELD_APP_RECORD_DESIRED_STATE_STALE
+        - HEXSHIELD_APP_RECORD_EXPIRY_INVALID
+        - HEXSHIELD_APP_RECORD_FILTER_MISMATCH
+        - HEXSHIELD_APP_RECORD_FQDN_INVALID
+        - HEXSHIELD_APP_RECORD_GATEWAY_VALUE_SCOPE_INVALID
+        - HEXSHIELD_APP_RECORD_HASH_FAILED
+        - HEXSHIELD_APP_RECORD_IDEMPOTENCY_CONFLICT
+        - HEXSHIELD_APP_RECORD_METADATA_INVALID
+        - HEXSHIELD_APP_RECORD_OBSERVED_DRIFT
+        - HEXSHIELD_APP_RECORD_OBSERVED_GENERATION_MISMATCH
+        - HEXSHIELD_APP_RECORD_OBSERVED_INCOMPLETE
+        - HEXSHIELD_APP_RECORD_OBSERVED_RRSET_MISMATCH
+        - HEXSHIELD_APP_RECORD_PROVIDER_MUTATION_UNRESOLVED
+        - HEXSHIELD_APP_RECORD_RRSET_INVALID
+        - HEXSHIELD_APP_RECORD_SCOPE_FORBIDDEN
+        - HEXSHIELD_APP_RECORD_SERVICE_IDENTITY_INVALID
+        - HEXSHIELD_APP_RECORD_SOA_UNAVAILABLE
+        - HEXSHIELD_APP_RECORD_TTL_INVALID
+        - HEXSHIELD_APP_RECORD_TTL_SCOPE_FORBIDDEN
+        - HEXSHIELD_APP_RECORD_TYPE_FORBIDDEN
+        - HEXSHIELD_APP_RECORD_UNAPPROVED_GATEWAY_VALUE
+        - HEXSHIELD_APP_RECORD_VALUE_INVALID
+    HexShieldApplicationApprovalState:
+      type: string
+      enum:
+        - preapproved_by_policy
+    HexShieldApplicationDeliveryStatus:
+      type: string
+      enum:
+        - desired_state_recorded
+    HexShieldApplicationAgentStatus:
+      type: string
+      enum:
+        - pending_agent_delivery
+        - agent_state_not_proven_by_observer
+    HexShieldApplicationAppliedStatus:
+      type: string
+      enum:
+        - not_applied
+        - independently_observed
+    HexShieldAuthoritativeVerificationStatus:
+      type: string
+      enum:
+        - not_observed
+        - observed
+        - mismatch
+    HexShieldConvergenceState:
+      type: string
+      enum:
+        - not_observed
+        - CONVERGED
+        - MATCHED
+        - RRSET_CONVERGED
+        - RRSET_CONVERGED_SERIAL_DIVERGED
+        - RRSET_DIVERGED
+        - RRSET_OBSERVATION_INCOMPLETE
+        - RRSET_OBSERVED_NO_EXPECTATION
+        - RRSET_ABSENT
+        - converged
+        - matched
+    HexShieldDriftState:
+      type: string
+      enum:
+        - unknown
+        - NONE
+        - NO_DRIFT
+        - SOA_SERIAL_DIVERGED
+        - SOA_SERIAL_UNKNOWN
+        - RRSET_DRIFT
+        - in_sync
+        - no_drift
+    HexShieldObservationSource:
+      type: string
+      enum:
+        - independent-authoritative-observer
+    HexShieldDNSDistVIPResult:
+      type: string
+      enum:
+        - MATCH
+        - MATCHED
+        - MATCHED_RRSET_SERIAL_DIVERGED
+        - DNSDIST_VIP_OK
+    HexShieldSecondaryTransferState:
+      type: string
+      enum:
+        - CONVERGED
+        - SECONDARIES_CONVERGED
+    HexShieldApplicationRecordSet:
+      type: object
+      additionalProperties: false
+      required: [name, ttl, type, values]
+      properties:
+        name: { type: string }
+        ttl: { type: integer }
+        type: { type: string, enum: [A, AAAA, CNAME] }
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldRecordValue"
+    HexShieldApplicationObservedState:
+      type: object
+      additionalProperties: false
+      required: [convergenceState, driftState, fqdn, observationSource, recordType, rrsetDigest, values]
+      properties:
+        convergenceState:
+          $ref: "#/components/schemas/HexShieldConvergenceState"
+        driftState:
+          $ref: "#/components/schemas/HexShieldDriftState"
+        fqdn: { type: string }
+        observationSource:
+          $ref: "#/components/schemas/HexShieldObservationSource"
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        rrsetDigest: { type: string }
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldRecordValue"
+    HexShieldApplicationRecordResult:
+      type: object
+      additionalProperties: false
+      required: [requestId, changeId, contractVersion, zoneId, zone, approvalState, desiredGeneration, desiredDigest, deliveryStatus, agentStatus, appliedStatus, authoritativeVerification, convergenceState, driftResult, retryable, auditEvidenceReference, createdAt, updatedAt, links]
+      properties:
+        requestId: { type: string }
+        changeId: { type: string }
+        contractVersion: { type: string, const: hexdns-hexshield-application-record-v1 }
+        serviceIdentity: { type: string }
+        applicationId: { type: string }
+        applicationGeneration: { type: string }
+        applicationOwner: { type: string }
+        environment: { type: string }
+        site: { type: string }
+        namespace: { type: string }
+        zoneId: { type: string }
+        zone: { type: string }
+        fqdn: { type: string }
+        recordName: { type: string }
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        ttl: { type: integer }
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldRecordValue"
+        gatewayClusterId: { type: string }
+        approvalState:
+          $ref: "#/components/schemas/HexShieldApplicationApprovalState"
+        desiredGeneration: { type: integer }
+        desiredDigest: { type: string }
+        deliveryStatus:
+          $ref: "#/components/schemas/HexShieldApplicationDeliveryStatus"
+        agentStatus:
+          $ref: "#/components/schemas/HexShieldApplicationAgentStatus"
+        appliedStatus:
+          $ref: "#/components/schemas/HexShieldApplicationAppliedStatus"
+        observedGeneration: { type: string }
+        observedDigest: { type: string }
+        authoritativeVerification:
+          $ref: "#/components/schemas/HexShieldAuthoritativeVerificationStatus"
+        convergenceState:
+          $ref: "#/components/schemas/HexShieldConvergenceState"
+        driftResult:
+          $ref: "#/components/schemas/HexShieldDriftState"
+        failureCode:
+          $ref: "#/components/schemas/HexShieldApplicationRecordFailureCode"
+        retryable: { type: boolean }
+        auditEvidenceReference: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        links: { type: object, additionalProperties: { type: string } }
+        desiredRecordSet:
+          $ref: "#/components/schemas/HexShieldApplicationRecordSet"
+        observedState:
+          $ref: "#/components/schemas/HexShieldApplicationObservedState"
+    HexShieldDesiredStateResponse:
+      type: object
+      additionalProperties: false
+      required: [changeId, contractVersion, desiredGeneration, desiredDigest, zoneDesiredState, applicationRecord]
+      properties:
+        changeId: { type: string }
+        contractVersion: { type: string, const: hexdns-hexshield-application-record-v1 }
+        desiredGeneration: { type: integer }
+        desiredDigest: { type: string }
+        zoneDesiredState:
+          $ref: "#/components/schemas/HexShieldZoneDesiredState"
+        applicationRecord:
+          $ref: "#/components/schemas/HexShieldApplicationRecordSet"
+    HexShieldZoneDesiredState:
+      type: object
+      additionalProperties: false
+      required: [recordSets, zoneName]
+      properties:
+        recordSets:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldApplicationRecordSet"
+        zoneName: { type: string }
+    HexShieldAuthoritativeVerification:
+      type: object
+      additionalProperties: false
+      required: [changeId, contractVersion, authoritativeVerification, convergenceState, driftResult, retryable, auditEvidenceReference]
+      properties:
+        changeId: { type: string }
+        contractVersion: { type: string, const: hexdns-hexshield-application-record-v1 }
+        authoritativeVerification:
+          $ref: "#/components/schemas/HexShieldAuthoritativeVerificationStatus"
+        convergenceState:
+          $ref: "#/components/schemas/HexShieldConvergenceState"
+        driftResult:
+          $ref: "#/components/schemas/HexShieldDriftState"
+        observedGeneration: { type: string }
+        observedDigest: { type: string }
+        failureCode:
+          $ref: "#/components/schemas/HexShieldApplicationRecordFailureCode"
+        retryable: { type: boolean }
+        auditEvidenceReference: { type: string }
+        independentObserverEvidence:
+          $ref: "#/components/schemas/HexShieldIndependentObserverEvidence"
+    HexShieldIndependentObserverEvidence:
+      type: object
+      additionalProperties: false
+      required: [convergenceState, dnsdistVipResult, driftState, fqdn, observationSource, recordType, rrsetDigest, secondaryTransferState, soaSerial, values]
+      properties:
+        convergenceState:
+          $ref: "#/components/schemas/HexShieldConvergenceState"
+        dnsdistVipResult:
+          $ref: "#/components/schemas/HexShieldDNSDistVIPResult"
+        driftState:
+          $ref: "#/components/schemas/HexShieldDriftState"
+        fqdn: { type: string }
+        observationSource:
+          $ref: "#/components/schemas/HexShieldObservationSource"
+        recordType: { type: string, enum: [A, AAAA, CNAME] }
+        rrsetDigest: { type: string }
+        secondaryTransferState:
+          $ref: "#/components/schemas/HexShieldSecondaryTransferState"
+        soaSerial: { type: integer }
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/HexShieldRecordValue"
+    DNS01PresentRequest:
+      type: object
+      additionalProperties: false
+      required: [zone, challenge_fqdn, value]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/DNS01RequestID"
+        zone: { type: string }
+        fqdn: { type: string }
+        challenge_fqdn: { type: string }
+        value:
+          $ref: "#/components/schemas/DNS01ChallengeValue"
+        ttl: { type: integer, minimum: 30, maximum: 300 }
+    DNS01CleanupRequest:
+      type: object
+      additionalProperties: false
+      required: [zone, challenge_fqdn, value]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/DNS01RequestID"
+        zone: { type: string }
+        fqdn: { type: string }
+        challenge_fqdn: { type: string }
+        value:
+          $ref: "#/components/schemas/DNS01ChallengeValue"
+    DNS01CleanupStaleRequest:
+      type: object
+      additionalProperties: false
+      required: [zone, older_than_seconds]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/DNS01RequestID"
+        zone: { type: string }
+        older_than_seconds: { type: integer, minimum: 300, maximum: 2592000 }
+    DNS01CheckRequest:
+      type: object
+      additionalProperties: false
+      required: [zone, challenge_fqdn, expected_value]
+      properties:
+        request_id:
+          $ref: "#/components/schemas/DNS01RequestID"
+        zone: { type: string }
+        fqdn: { type: string }
+        challenge_fqdn: { type: string }
+        expected_value:
+          $ref: "#/components/schemas/DNS01ChallengeValue"
+        timeout_seconds: { type: integer, minimum: 1, maximum: 300 }
+    DNS01ChallengeValue:
+      type: string
+      minLength: 43
+      maxLength: 43
+      pattern: "^[A-Za-z0-9_-]{43}$"
+    DNS01RequestID:
+      type: string
+      minLength: 8
+      maxLength: 512
+      pattern: '^[^\s,\x00-\x1F\x7F](?:[^,\x00-\x1F\x7F]*[^\s,\x00-\x1F\x7F])?$'
+    DNS01IntentID:
+      type: string
+      minLength: 1
+      maxLength: 128
+      pattern: '^[^\s,\x00-\x1F\x7F](?:[^,\x00-\x1F\x7F]*[^\s,\x00-\x1F\x7F])?$'
+    DNS01FailureCode:
+      type: string
+      enum:
+        - ACME_DNS01_AGENT_REQUIRED
+        - ACME_DNS01_CHALLENGE_INVALID
+        - ACME_DNS01_CHALLENGE_MISMATCH
+        - ACME_DNS01_CLEANUP_INTENT_ENQUEUE_FAILED
+        - ACME_DNS01_CLEANUP_INTENT_FAILED
+        - ACME_DNS01_CLEANUP_PROOF_FAILED
+        - ACME_DNS01_CLEANUP_READBACK_FAILED
+        - ACME_DNS01_EXPIRY_RECORD_FAILED
+        - ACME_DNS01_FQDN_INVALID
+        - ACME_DNS01_INTENT_CONFLICT
+        - ACME_DNS01_INTENT_CREATE_FAILED
+        - ACME_DNS01_INTENT_ENQUEUE_FAILED
+        - ACME_DNS01_INTENT_EXPIRED
+        - ACME_DNS01_INTENT_EXPIRY_RECORD_FAILED
+        - ACME_DNS01_INTENT_GET_FAILED
+        - ACME_DNS01_INTENT_ID_INVALID
+        - ACME_DNS01_INTENT_NOT_CLEANUP_DELIVERED
+        - ACME_DNS01_INTENT_NOT_OBSERVED
+        - ACME_DNS01_INTENT_REPLAY_NOT_PENDING
+        - ACME_DNS01_MALFORMED_AUTOMATION_RECORD
+        - ACME_DNS01_MANAGER_ACTIVATION_FAILED
+        - ACME_DNS01_MANAGER_CLEANUP_FINALIZATION_FAILED
+        - ACME_DNS01_OBSERVATION_RECORD_FAILED
+        - ACME_DNS01_PENDING_UPDATE_FAILED
+        - ACME_DNS01_PRESENT_FAILED
+        - ACME_DNS01_PROPAGATION_NOT_VERIFIED
+        - ACME_DNS01_PROVIDER_READBACK_FAILED
+        - ACME_DNS01_PROVIDER_SYNC_FAILED
+        - ACME_DNS01_RECORD_LOOKUP_FAILED
+        - ACME_DNS01_STALE_INTENT_CLEANUP_FAILED
+        - ACME_DNS01_STALE_SEARCH_FAILED
+        - ACME_DNS01_STALE_THRESHOLD_INVALID
+        - ACME_DNS01_TIMEOUT_INVALID
+        - ACME_DNS01_TTL_INVALID
+        - ACME_DNS01_VALUE_ENCRYPTION_REQUIRED
+        - ACME_DNS01_VALUE_INVALID
+        - ACME_DNS01_VALUE_NOT_AUTOMATION_OWNED
+        - ACME_DNS01_ZONE_FORBIDDEN
+        - ACME_DNS01_ZONE_INVALID
+    DNS01RecordProviderStatus:
+      type: string
+      enum:
+        - intent_recorded
+        - cleanup_intent_recorded
+        - cleanup_observed
+    DNS01IntentProviderStatus:
+      type: string
+      enum:
+        - intent_recorded
+        - agent_applied
+        - authoritative_observed
+        - cleanup_intent_recorded
+        - cleanup_agent_applied
+        - cleanup_observed
+        - failed
+        - expired
+        - ambiguous
+        - unknown
+    DNS01AgentStatus:
+      type: string
+      enum:
+        - pending_agent_delivery
+        - agent_applied
+        - observed
+        - pending_agent_cleanup
+        - cleanup_agent_applied
+        - cleaned
+        - failed
+        - expired
+        - ambiguous
+        - unknown
+    DNS01CleanupStaleProviderStatus:
+      type: string
+      enum:
+        - cleanup_intent_recorded
+        - no_stale_intents
+    DNS01RecordResult:
+      type: object
+      additionalProperties: false
+      required: [providerStatus, retryable, auditEvidenceReference, truthModel]
+      properties:
+        intentId:
+          $ref: "#/components/schemas/DNS01IntentID"
+        providerStatus:
+          $ref: "#/components/schemas/DNS01RecordProviderStatus"
+        failureCode:
+          $ref: "#/components/schemas/DNS01FailureCode"
+        retryable: { type: boolean }
+        auditEvidenceReference:
+          type: string
+          description: Non-secret HexDNS audit/intent/record evidence reference for this DNS-01 mutation result. This reference is not authoritative DNS proof by itself.
+        evidence:
+          $ref: "#/components/schemas/DNS01MutationEvidence"
+        truthModel:
+          $ref: "#/components/schemas/DNS01TruthModel"
+    DNS01IntentStatus:
+      type: object
+      additionalProperties: false
+      required: [intentId, providerStatus, agentStatus, retryable, auditEvidenceReference]
+      properties:
+        intentId:
+          $ref: "#/components/schemas/DNS01IntentID"
+        providerStatus:
+          $ref: "#/components/schemas/DNS01IntentProviderStatus"
+        agentStatus:
+          $ref: "#/components/schemas/DNS01AgentStatus"
+        failureCode:
+          $ref: "#/components/schemas/DNS01FailureCode"
+        retryable: { type: boolean }
+        auditEvidenceReference:
+          type: string
+          description: Non-secret durable intent evidence reference for DNS-01 status polling.
+        evidence:
+          $ref: "#/components/schemas/DNS01StatusEvidence"
+    DNS01CleanupStaleResult:
+      type: object
+      additionalProperties: false
+      required: [providerStatus, cleaned, preserved, retryable, auditEvidenceReference, evidence, truthModel]
+      properties:
+        providerStatus:
+          $ref: "#/components/schemas/DNS01CleanupStaleProviderStatus"
+          description: `cleanup_intent_recorded` means durable Agent cleanup work was recorded; `no_stale_intents` is a terminal no-op with `retryable=false`. Neither status is provider cleanup proof or authoritative DNS absence proof.
+        cleaned: { type: integer }
+        preserved: { type: integer }
+        intents:
+          type: array
+          items:
+            $ref: "#/components/schemas/DNS01IntentID"
+        retryable:
+          type: boolean
+          description: True only for retryable Agent cleanup publication. The terminal `no_stale_intents` no-op result returns false.
+        auditEvidenceReference:
+          type: string
+          description: Non-secret cleanup-stale audit evidence reference. Batch results may reference a retained audit action rather than one intent.
+        evidence:
+          $ref: "#/components/schemas/DNS01MutationEvidence"
+        truthModel:
+          $ref: "#/components/schemas/DNS01TruthModel"
+    DNS01CheckResult:
+      type: object
+      additionalProperties: false
+      required: [propagated, authoritativeObserved, retryable, auditEvidenceReference, evidence]
+      properties:
+        propagated:
+          type: boolean
+          description: True only when the expected TXT value was independently observed on an authoritative server according to this check policy; false is not DNS-01 success.
+        authoritativeObserved:
+          type: boolean
+          description: True only for request-time authoritative observation of the exact expected TXT value. Provider readback or Agent delivery alone must not set this true.
+        retryable:
+          type: boolean
+          description: True when authoritative propagation has not yet been observed and bounded polling may continue; false for observed success or terminal validation failures.
+        auditEvidenceReference:
+          type: string
+          description: Non-secret DNS-01 check audit reference. DNS-01 success still requires authoritative observation according to declared policy.
+        failureCode:
+          $ref: "#/components/schemas/DNS01FailureCode"
+        evidence:
+          $ref: "#/components/schemas/DNS01CheckEvidence"
+    DNS01MutationEvidence:
+      type: object
+      additionalProperties: false
+      required: [source]
+      properties:
+        authoritativeAbsenceProof: { type: string, enum: [observed] }
+        authoritativeObservation: { type: string, enum: [pending] }
+        exactTXTMatchRequired: { type: boolean }
+        mutationPath: { type: string, enum: [fenced-agent-publication] }
+        providerAbsenceProof: { type: string, enum: [pending, observed] }
+        siblingTXTPreservation: { type: boolean }
+        source: { type: string, enum: [manager-durable-intent, manager-durable-cleanup-intent, manager-dns-provider-readback-and-authoritative-query, manager-store] }
+        truth: { type: string, enum: [agent-publication-pending] }
+    DNS01StatusEvidence:
+      type: object
+      additionalProperties: false
+      required: [rawTXTValueReturned, source]
+      properties:
+        rawTXTValueReturned: { type: boolean, enum: [false] }
+        source: { type: string, enum: [manager-durable-intent, manager-durable-cleanup-intent] }
+    DNS01CheckEvidence:
+      type: object
+      additionalProperties: false
+      required: [source]
+      properties:
+        authoritativeServer: { type: string, minLength: 1 }
+        independentAuthoritativeQuery: { type: string, enum: [observed, not_observed] }
+        providerReadback: { type: string, enum: [observed] }
+        source: { type: string, enum: [request-time-authoritative-observation] }
+    DNS01TruthModel:
+      type: object
+      additionalProperties: false
+      required: [doesNotMean, means]
+      properties:
+        doesNotMean:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
+        freshManualAndSiblingTXTValuesPreserved: { type: boolean }
+        means: { type: string, minLength: 1 }
+    ErrorEnvelope:
+      type: object
+      required: [errors]
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code: { type: string }
+              message: { type: string }
+              field: { type: string }

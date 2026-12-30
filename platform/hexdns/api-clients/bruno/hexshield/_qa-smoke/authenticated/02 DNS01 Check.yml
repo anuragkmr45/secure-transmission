@@ -1,0 +1,38 @@
+info:
+  name: 02 DNS01 Check
+  type: http
+  seq: 2
+  tags:
+    - hexshield-smoke
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/integrations/acme-dns01/check"
+  headers:
+    - name: Idempotency-Key
+      value: bruno-dns01-check-{{challengeValue}}
+  body:
+    type: json
+    data: |-
+      {
+        "fqdn": "{{challengeFqdn}}",
+        "value": "{{challengeValue}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("DNS-01 check returns a contract envelope or safe placeholder error", function () {
+          expect([200, 400, 409]).to.include(res.status);
+          if (res.status >= 400) {
+            expect(res.body).to.have.property("errors").that.is.an("array").and.is.not.empty;
+          } else {
+            expect(res.body).to.have.property("data").that.is.an("object");
+            expect(res.body.data).to.have.property("truthModel");
+            expect(res.body.data).to.have.property("authoritativeObserved");
+            expect(res.body).to.have.property("meta").that.is.an("object");
+            expect(res.body).to.have.property("errors").that.is.an("array");
+          }
+        });

@@ -1,0 +1,34 @@
+# Optional overlay that enables DB-backed local admin login for the API.
+# The password file is mounted as a Docker secret and is used only to bootstrap
+# the initial local admin row; HexShield stores a scrypt hash in PostgreSQL.
+
+services:
+  hexshield-api:
+    environment:
+      HEXSHIELD_AUTH_MODE: local
+      HEXSHIELD_AUTH_REQUIRED: "true"
+      HEXSHIELD_AUTH_LAB_OPT_OUT: "false"
+      HEXSHIELD_LOCAL_ADMIN_EMAIL: ${HEXSHIELD_LOCAL_ADMIN_EMAIL:?set HEXSHIELD_LOCAL_ADMIN_EMAIL}
+      HEXSHIELD_LOCAL_ADMIN_DISPLAY_NAME: ${HEXSHIELD_LOCAL_ADMIN_DISPLAY_NAME:-HexShield Admin}
+      HEXSHIELD_LOCAL_ADMIN_ROLES: ${HEXSHIELD_LOCAL_ADMIN_ROLES:-operator}
+      HEXSHIELD_LOCAL_ADMIN_PASSWORD_FILE: /run/secrets/local_admin_password
+    secrets:
+      - probe_auth
+      - local_admin_password
+
+  hexshield-api-secondary:
+    environment:
+      HEXSHIELD_AUTH_MODE: local
+      HEXSHIELD_AUTH_REQUIRED: "true"
+      HEXSHIELD_AUTH_LAB_OPT_OUT: "false"
+      HEXSHIELD_LOCAL_ADMIN_EMAIL: ${HEXSHIELD_LOCAL_ADMIN_EMAIL:?set HEXSHIELD_LOCAL_ADMIN_EMAIL}
+      HEXSHIELD_LOCAL_ADMIN_DISPLAY_NAME: ${HEXSHIELD_LOCAL_ADMIN_DISPLAY_NAME:-HexShield Admin}
+      HEXSHIELD_LOCAL_ADMIN_ROLES: ${HEXSHIELD_LOCAL_ADMIN_ROLES:-operator}
+      HEXSHIELD_LOCAL_ADMIN_PASSWORD_FILE: /run/secrets/local_admin_password
+    secrets:
+      - probe_auth
+      - local_admin_password
+
+secrets:
+  local_admin_password:
+    file: ${HEXSHIELD_LOCAL_ADMIN_PASSWORD_FILE_ON_HOST:-../../.hexshield-dev/local-admin-password.txt}

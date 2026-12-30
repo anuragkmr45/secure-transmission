@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-033",
+  "slice_id": "HXV1-M2",
+  "feature": "Audit event fail-closed persistence and append-only guards",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-06T01:37:24+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "737451ace0597fb04e07ac43671d2030802b31a2",
+  "implemented": [
+    "Made BFF session creation and revocation fail closed when bff_session_events cannot be persisted.",
+    "Returned a sanitized API 503 session_audit_persistence_failed response without setting session cookies when fixture login cannot persist session audit evidence.",
+    "Wrapped real BFF session create/revoke persistence in an optional database transaction when the pool exposes connect().",
+    "Added migration 015 with append-only UPDATE/DELETE and TRUNCATE guards for audit_events and bff_session_events.",
+    "Registered migration 015 in the control-plane migration list.",
+    "Extended the production PostgreSQL role contract to revoke bff_session_events UPDATE, DELETE, and TRUNCATE from runtime roles and grant session-event audit read access to the audit role.",
+    "Added focused negative regressions for session audit persistence failure and static append-only migration/role coverage."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/identity/bff-session.js && node --check internal/control-plane/db.js && node --check services/api/server.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/db-policy.test.js test/cp4-auth.test.js",
+      "result": "passed",
+      "pass": 23,
+      "fail": 0
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Session creation and revocation do not silently swallow bff_session_events insert failures.",
+    "Fixture login audit-store failure returns a sanitized error body and no Set-Cookie header.",
+    "audit_events and bff_session_events have migration-level append-only guards for UPDATE, DELETE, and TRUNCATE.",
+    "Production role contract denies runtime roles UPDATE, DELETE, and TRUNCATE on both audit tables.",
+    "No private key, token, Authorization header, raw DNS-01 value, live HexDNS, QA_FULL, UAT, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Independent retest of original HS-SEC-0006 loss and mutation paths",
+    "Human QA/UAT",
+    "Production DBA rollout evidence for role contracts and triggers",
+    "Tamper-evident audit checkpoints and checkpoint mutation detection",
+    "Bounded retention/export/alert behavior",
+    "Comprehensive login failure event coverage beyond session persistence failure"
+  ],
+  "evidence_files": [
+    "internal/identity/bff-session.js",
+    "services/api/server.js",
+    "internal/control-plane/db.js",
+    "migrations/015_audit_event_append_only.sql",
+    "deploy/postgres/production-roles.sql",
+    "test/cp4-auth.test.js",
+    "test/db-policy.test.js",
+    "evidence/features/HXV1-M2-033.json",
+    "evidence/security/findings/HS-SEC-0006.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

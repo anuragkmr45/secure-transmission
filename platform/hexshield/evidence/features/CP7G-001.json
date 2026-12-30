@@ -1,0 +1,85 @@
+{
+  "row_id": "CP7G-001",
+  "slice_id": "CP7G",
+  "feature": "Pinned HexDNS Agent DNS-01 contract drift handling",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T13:35:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "9870b6308258f9d7d1ab06a9f1f4e689404cf1be",
+  "requirement_ids": [
+    "Goal objective section 1 mandatory repository boundaries",
+    "Goal objective section 2 pin a stable HexDNS snapshot",
+    "Prompt section 4 HexDNS isolation architecture",
+    "Prompt section 6 live HexDNS test commands to prepare now",
+    "Prompt section 12 anti-hallucination tracker rules",
+    "CP7G-HEXDNS-CONTRACT-DRIFT"
+  ],
+  "implemented": [
+    "Pinned the read-only HexDNS repository at cbff86c13fddcbdec984b8e45172c1048288d17e for this contract-governance cycle.",
+    "Updated HexShield contract fixtures to include Agent DNS-01 capabilities status agent_delivery_required, present 202 intent_recorded, and ACME_DNS01_AGENT_REQUIRED denial states.",
+    "Mapped ACME_DNS01_AGENT_REQUIRED to a distinct HexShield adapter error with blocked external Agent-publication gate metadata.",
+    "Preserved present 202 intent_recorded responses as Agent-publication-pending and explicitly not live HexDNS evidence.",
+    "Reconciled the HexDNS snapshot document, contract summary, contract diff, current state, status, work queue, and tracker evidence."
+  ],
+  "tests_run": [
+    "node --test test/contract/hexdns-contract.test.js test/hexdns.test.js test/hexdns-live-gate.test.js",
+    "npm run tracker:validate",
+    "npm run cp7:evidence-readiness-smoke",
+    "npm test",
+    "npm run build",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "retired DNS product-name scan"
+  ],
+  "test_results": [
+    "PASS: node --test test/contract/hexdns-contract.test.js test/hexdns.test.js test/hexdns-live-gate.test.js returned 32 passing tests.",
+    "PASS: tracker sync and validation passed with 169 rows.",
+    "PASS: cp7 evidence-readiness smoke passed with 81 manifests and zero production-gate-eligible manifests.",
+    "PASS: npm test returned 299 passing tests.",
+    "PASS: build, format, secret scan, diff check, retired DNS product-name scan, and project-scoped Docker residue check passed.",
+    "WARN: HexDNS moved after the CP7G pin; the final observed external HEAD for this evidence update was 0680e74a2b1a8e8dfa1d2549c387f07e18b79a12 with a clean external worktree. HexShield did not mutate HexDNS and this evidence remains pinned to cbff86c13fddcbdec984b8e45172c1048288d17e."
+  ],
+  "user_perspective_results": [
+    "Maintainer can inspect the HexDNS contract snapshot and see the current pinned commit, current fixture metadata, and external Agent-publication blocker.",
+    "Adapter users receive a specific hexdns_dns01_agent_delivery_required error instead of a generic conflict when HexDNS reports ACME_DNS01_AGENT_REQUIRED.",
+    "Adapter users can distinguish present intent_recorded from actual live DNS publication evidence."
+  ],
+  "security_test_results": [
+    "HexDNS was read with allowed Git commands only and was not mutated, tested, built, formatted, or cleaned.",
+    "No raw DNS-01 TXT value, token, Authorization header, private key, direct PowerDNS path, direct HexDNS database path, zone-file path, broad DNS scope, live HexDNS claim, QA_FULL claim, UAT claim, production custody claim, or production-ready claim is added.",
+    "Application-record automation remains BLOCKED_EXTERNAL and generic HexDNS record CRUD remains refused as a substitute."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is a local pinned-contract and fixture update, not live HexDNS evidence.",
+    "The pinned HexDNS commit still does not provide a dedicated HexShield application-record contract.",
+    "The pinned HexDNS commit can record present intents only when prerequisites exist; fenced Agent TXT publication and acceptance evidence remains external/incomplete.",
+    "HexDNS HEAD moved after the CP7G pin, so future contract work must re-pin before using newer HexDNS state.",
+    "Independent QA/UAT and production custody remain pending."
+  ],
+  "required_to_unblock": [
+    "Run live HexDNS tests after endpoint, scoped credentials, trust material, Agent DNS-01 publication lane, and dedicated application-record contract are available.",
+    "Complete production key-custody validation with site-approved provider access.",
+    "Obtain independent QA and UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "agent_intent_called_live_dns_proof": false,
+    "application_record_crud_substitute_allowed": false
+  }
+}

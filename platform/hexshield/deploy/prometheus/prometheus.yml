@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 2s
+  evaluation_interval: 2s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - hexshield-alertmanager:9093
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: hexshield-api
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets:
+          - hexshield-api:8080
+        labels:
+          service: hexshield-api
+          evidence_kind: local_docker_runtime

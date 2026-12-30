@@ -1,0 +1,61 @@
+FROM oven/bun@sha256:e90cdbaf9ccdb3d4bd693aa335c3310a6004286a880f62f79b18f9b1312a8ec3 AS bun-source
+
+FROM mcr.microsoft.com/playwright@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
+
+ARG VERSION
+ARG BUN_LOCK_SHA256
+ARG SOURCE_FINGERPRINT
+ARG CONTEXT_SHA256
+ARG TARGET_PLATFORM
+
+COPY --from=bun-source /usr/local/bin/bun /usr/local/bin/bun
+
+RUN groupadd --gid 10001 hexdns \
+    && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/hexdns --shell /usr/sbin/nologin hexdns \
+    && install -d -o hexdns -g hexdns -m 0700 /artifacts /home/hexdns/.cache \
+    && install -d -o hexdns -g hexdns -m 0755 /workspace/hexdns-console
+
+WORKDIR /workspace/hexdns-console
+
+COPY VERSION /workspace/VERSION
+COPY hexdns-console/package.json hexdns-console/bun.lock hexdns-console/bunfig.toml ./
+
+RUN test -n "$VERSION" \
+    && test -n "$BUN_LOCK_SHA256" \
+    && test -n "$SOURCE_FINGERPRINT" \
+    && test -n "$CONTEXT_SHA256" \
+    && test "$TARGET_PLATFORM" = "linux/arm64" \
+    && printf '%s  %s\n' "$BUN_LOCK_SHA256" bun.lock | sha256sum -c - \
+    && test "$(bun --version)" = "1.3.5" \
+    && bun install --frozen-lockfile --ignore-scripts \
+    && test "$(./node_modules/.bin/playwright --version)" = "Version 1.60.0"
+
+COPY --chown=hexdns:hexdns hexdns-console/ ./
+COPY --chown=hexdns:hexdns deploy/onprem/images/console-server.mjs /workspace/deploy/onprem/images/console-server.mjs
+COPY --chown=hexdns:hexdns deploy/onprem/images/console.Dockerfile /workspace/deploy/onprem/images/console.Dockerfile
+COPY --chown=hexdns:hexdns deploy/onprem/docker-compose.vm1-management.yml /workspace/deploy/onprem/docker-compose.vm1-management.yml
+COPY --chown=hexdns:hexdns scripts/quality/frontend-quality-entrypoint.sh /usr/local/bin/frontend-quality
+
+RUN chmod 0555 /usr/local/bin/frontend-quality \
+    && test -x /usr/bin/tar \
+    && install -d -o hexdns -g hexdns -m 0700 .tanstack .output .vinxi .nitro node_modules/.vite-temp \
+    && printf '%s\n' "$VERSION" > /tmp/expected-version \
+    && cmp -s /tmp/expected-version /workspace/VERSION
+
+LABEL org.opencontainers.image.title="HexDNS frontend quality runner" \
+      org.opencontainers.image.version=$VERSION \
+      com.hexdns.frontend-quality.bun="1.3.5" \
+      com.hexdns.frontend-quality.playwright="1.60.0" \
+      com.hexdns.frontend-quality.bun-lock-sha256=$BUN_LOCK_SHA256 \
+      com.hexdns.frontend-quality.source-fingerprint=$SOURCE_FINGERPRINT \
+      com.hexdns.frontend-quality.context-sha256=$CONTEXT_SHA256 \
+      com.hexdns.frontend-quality.platform=$TARGET_PLATFORM
+
+ENV CI=true \
+    HOME=/home/hexdns \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    E2E_PACKAGE_RUNNER=bun \
+    HEXDNS_FRONTEND_QUALITY_CONTAINER=true
+
+USER 10001:10001
+ENTRYPOINT ["/usr/local/bin/frontend-quality"]

@@ -1,0 +1,18 @@
+{
+  "application_id": "CHANGE_ME_APPLICATION_UUID",
+  "name": "Selected test user on approved test endpoint",
+  "description": "Explicit user and device selection for the customer simulation",
+  "effect": "allow",
+  "priority": 100,
+  "enabled": true,
+  "principal_mode": "SELECTED_IDENTITIES",
+  "allowed_identity_ids": ["CHANGE_ME_REGISTERED_IDENTITY_UUID"],
+  "allowed_user_groups": [],
+  "allowed_device_ids": ["CHANGE_ME_REGISTERED_DEVICE_UUID"],
+  "allowed_device_groups": [],
+  "allowed_source_zones": ["client-lab"],
+  "required_posture": "compliant",
+  "require_mfa": true,
+  "session_ttl_seconds": 900,
+  "conditions": {}
+}

@@ -1,0 +1,13 @@
+{
+  "authoritativeObserved": true,
+  "evidence": {
+    "authoritativeServer": "lab-authoritative-vip",
+    "independentAuthoritativeQuery": "observed",
+    "providerReadback": "observed",
+    "source": "request-time-authoritative-observation"
+  },
+  "failureCode": "ACME_DNS01_INTENT_NOT_OBSERVED",
+  "propagated": false,
+  "retryable": false,
+  "auditEvidenceReference": "acme_dns01_audit:acme_dns01.check:zone-hexshield-lab:_acme-challenge.app"
+}

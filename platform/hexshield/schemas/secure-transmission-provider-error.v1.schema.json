@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexshield.local/schemas/secure-transmission-provider-error.v1.schema.json",
+  "title": "Secure Transmission Provider Error v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "message", "requestId", "retryable"],
+  "properties": {
+    "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,127}$" },
+    "message": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "retryable": { "type": "boolean" }
+  }
+}

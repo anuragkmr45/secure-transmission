@@ -1,0 +1,100 @@
+{
+  "finding_id": "HS-SEC-0025",
+  "title": "Independent scanner coverage is incomplete across source, images, release trust, and dynamic runtime",
+  "classification": "TEST_COVERAGE_GAP",
+  "severity": "INFORMATIONAL",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "Pinned independent source, history, dependency, SBOM, and image scans now provide partial coverage, but parser gaps, advisory applicability review, release-trust verification, and bounded dynamic coverage remain incomplete.",
+  "affected_assets": [
+    "source tree",
+    "container images",
+    "dependencies",
+    "release evidence"
+  ],
+  "affected_components": [
+    "local security toolchain"
+  ],
+  "trust_boundary": "Repository/images -> independent analysis tools",
+  "cwe": [],
+  "capec": [],
+  "owasp_asvs": [],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering",
+    "Information Disclosure"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "A security conclusion depends on coverage not supplied by repository-native tests alone",
+    "Material scanner matches require manual reachability and official-advisory validation before confirmation"
+  ],
+  "reproduction_environment": "Digest-pinned, bounded scanner containers against the 2026-08-03 repository and ten exact local runtime image archives: eight Compose images plus the Keycloak and OPA smoke images; raw candidate values were excluded from retained evidence.",
+  "reproduction_commands": [
+    "npm run secret-scan",
+    "npm audit --omit=dev --json",
+    "Exact digest-pinned scanner commands in docs/security/SECURITY_TEST_MATRIX.md"
+  ],
+  "observed_result": "Semgrep, Gitleaks, TruffleHog, Trivy, Grype, OSV-Scanner, and Syft executed with recorded pins and sanitized output. Source dependency scans reported no advisory matches; history scanners reported only redacted test/fixture candidates; ten runtime images produced fix-available matches that remain under manual triage. Semgrep had one syntax warning. Cosign trust verification and ZAP, testssl.sh, and h2spec runtime scans have not executed.",
+  "expected_secure_result": "Pinned tools execute with recorded rule/database freshness, all material matches receive manual disposition, dynamic and release-trust tests execute where locally possible, and every residual external gate remains explicit.",
+  "exploitability": "Not a vulnerability by itself.",
+  "blast_radius": "Confidence in source, image, release, and externally reachable runtime coverage.",
+  "detection_result": "The scanner summary records exact pins, database freshness, result counts, redaction rules, cross-tool disagreement, and unexecuted coverage without promoting zero-result scans to vulnerability-free proof.",
+  "recovery_complexity": "Complete official-advisory triage, run the bounded local dynamic suite, verify locally produced release artifacts with a test trust root, rerun scanners after remediation, and preserve only sanitized evidence.",
+  "root_cause": "Independent security tooling was not integrated into the repository gate, so SEC-M1 had to provision pinned ephemeral tools and still lacks complete dynamic and production release-trust evidence.",
+  "affected_paths": [
+    "scripts/qa/supply-chain.mjs",
+    "scripts/secret-scan.js",
+    "docs/security/SECURITY_TEST_MATRIX.md"
+  ],
+  "proposed_fix": "Complete the pinned local scan matrix, manually triage every material result, add reproducible repository/CI gates with sanitized retention, and document production trust and dynamic gates that cannot be satisfied locally.",
+  "tests_required": [
+    "Scanner invocation/version/database timestamp validation",
+    "Container image scan and official-advisory applicability review",
+    "Bounded DAST, TLS, and HTTP/2 baseline",
+    "Release signature, provenance, and SBOM consistency verification"
+  ],
+  "status": "REPRODUCING",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "Static and image scanners provide time-bounded partial evidence only. One Semgrep parse warning, material image-advisory triage, dynamic runtime testing, release-trust qualification, and future database freshness remain open; no zero-result scanner is treated as proof of absence.",
+  "external_blockers": [
+    "Production release-signing trust roots and custody approval",
+    "Independent production CI or assessor evidence"
+  ],
+  "verified_at": "",
+  "verified_by_role": "",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "BLOCKED_EXTERNAL",
+      "changed_at": "2026-08-03T14:58:56Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "Repository-local review exhausted the available evidence; the listed external input or approved tooling is required."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T16:37:00Z",
+      "changed_by_role": "SEC-M1 supply-chain specialist",
+      "rationale": "Digest-pinned ephemeral tools became available and executed against source, history, dependencies, SBOM input, and exact runtime image archives; manual applicability review and bounded dynamic coverage remain active."
+    }
+  ]
+}

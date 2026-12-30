@@ -1,0 +1,35 @@
+{
+  "source": "hexshield",
+  "schemaVersion": 1,
+  "sourceGeneration": 42,
+  "observedAt": "2026-07-27T00:00:00.000Z",
+  "validUntil": null,
+  "payloadDigestSha256": "68bdb273e2aea0dca7b002ddce6f21d5c9fc34b25e7a401d6addc6b3e259b597",
+  "signature": {
+    "algorithm": "external",
+    "keyId": "hexshield-signing-v1",
+    "digestSha256": "68bdb273e2aea0dca7b002ddce6f21d5c9fc34b25e7a401d6addc6b3e259b597"
+  },
+  "data": {
+    "applications": [
+      {
+        "id": "finance-portal",
+        "generation": 42,
+        "fqdn": "finance.campus.internal",
+        "vip": "10.60.10.20",
+        "listenerProtocol": "tcp",
+        "listenerPort": 443,
+        "state": "active",
+        "proxyIdentity": "spiffe://campus.internal/hexshield/proxy/finance-portal",
+        "certificateFingerprint": "SHA256:REDACTED",
+        "backends": [
+          {
+            "host": "10.70.20.11",
+            "port": 8443,
+            "protocol": "https"
+          }
+        ]
+      }
+    ]
+  }
+}

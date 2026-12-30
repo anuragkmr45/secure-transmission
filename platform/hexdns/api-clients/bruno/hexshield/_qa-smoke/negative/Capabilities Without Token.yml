@@ -1,0 +1,19 @@
+info:
+  name: Capabilities Without Token
+  type: http
+  seq: 1
+  tags:
+    - hexshield-negative-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/integrations/hexshield/capabilities"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("HexShield capabilities require authentication", function () {
+          expect([401, 403]).to.include(res.status);
+          expect(res.body).to.have.property("errors").that.is.an("array").and.is.not.empty;
+        });

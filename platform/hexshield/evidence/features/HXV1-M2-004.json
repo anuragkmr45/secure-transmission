@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-004",
+  "slice_id": "HXV1-M2",
+  "feature": "Production PostgreSQL policy and role separation remediation",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-08-05T14:58:30+05:30",
+  "owner": "HexShield engineering",
+  "date": "2026-08-05",
+  "implemented": [
+    "Added centralized PostgreSQL connection policy validation and Pool configuration.",
+    "Production and stage profiles now require sslmode=verify-full, a trusted root certificate, declared database purpose, and purpose-specific database role.",
+    "API, worker, xDS, and SDS runtime database clients now use the shared production policy path.",
+    "The reference Compose plaintext PostgreSQL URL is explicitly marked as lab-only through HEXSHIELD_DEPLOYMENT_PROFILE=lab and HEXSHIELD_DB_ALLOW_PLAINTEXT_LAB=true.",
+    "Added a DBA-applied production role contract template with safe search_path, migrator/runtime role split, runtime DDL denial, and audit_events mutation revocation.",
+    "Closed local dev finding HS-SEC-0015 with focused negative regression evidence."
+  ],
+  "tests": [
+    {
+      "command": "node --test test/db-policy.test.js",
+      "result": "passed",
+      "pass": 6,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/control-plane.test.js test/cp3-gateway.test.js test/worker-control-plane.test.js test/restore-reconciliation.test.js",
+      "result": "passed",
+      "pass": 51,
+      "fail": 0,
+      "skipped": 2
+    },
+    {
+      "command": "npm test",
+      "result": "passed",
+      "pass": 411,
+      "fail": 0,
+      "skipped": 2
+    },
+    {
+      "command": "npm run lint && npm run fmt && npm run secret-scan && npm run docs:architecture && npm run qa:docker:hardening && git diff --check",
+      "result": "passed"
+    },
+    {
+      "command": "node scripts/evidence/validate-security-findings.mjs",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Production missing sslmode=verify-full is rejected before database connection.",
+    "Production shared-role DSNs are rejected before database connection.",
+    "xDS and SDS state stores cannot bypass the central database policy path.",
+    "Lab plaintext requires an explicit lab opt-out and is forbidden for production profiles.",
+    "Role contract grants runtime roles no schema CREATE privilege and revokes audit_events UPDATE, DELETE, and TRUNCATE.",
+    "No database passwords, private keys, raw DNS-01 values, Authorization headers, QA_FULL, live HexDNS, or production-ready claims are added."
+  ],
+  "external_gates": [
+    "production_database_role_application",
+    "production_database_tls_runtime",
+    "production_database_ha",
+    "production_pitr",
+    "production_key_custody_approval",
+    "independent_qa",
+    "uat"
+  ],
+  "evidence_files": [
+    "internal/control-plane/db.js",
+    "services/api/server.js",
+    "services/worker/worker.js",
+    "services/xds/state-store.js",
+    "services/sds/state-store.js",
+    "deploy/compose/docker-compose.yml",
+    "deploy/postgres/production-roles.sql",
+    "test/db-policy.test.js",
+    "evidence/security/findings/HS-SEC-0015.json",
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "production_database_rollout_claimed": false
+  }
+}

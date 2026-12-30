@@ -1,0 +1,157 @@
+{
+  "row_id": "CP3-011",
+  "slice_id": "CP3",
+  "feature": "Non-root Envoy runtime key custody",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "CP3-NONROOT-ENVOY",
+    "CP3-RUNTIME-KEY-CUSTODY",
+    "CP3-DOCKER-HARDENING",
+    "CP3-TRUST-BUNDLE-SEPARATION"
+  ],
+  "adr_ids": [
+    "ADR-CP-007",
+    "ADR-CP-009",
+    "ADR-CP-018"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP2-001",
+    "CP3-002",
+    "CP3-005",
+    "CP3-006",
+    "CP3-009"
+  ],
+  "implementation_paths": [
+    "internal/control-plane/pki-issuer.js",
+    "deploy/compose/docker-compose.yml",
+    "deploy/envoy/gateway-a.yaml",
+    "services/xds/server.js",
+    "scripts/cp3/prepare-backend-mtls.mjs",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "package.json",
+    "test/cp2-pki.test.js",
+    "test/cp3-gateway.test.js"
+  ],
+  "migration_paths": [],
+  "api_paths": [
+    "Docker Compose service envoy-gateway-a",
+    "Docker Compose service hexshield-worker",
+    "Envoy SDS and xDS runtime file references"
+  ],
+  "test_paths": [
+    "test/cp2-pki.test.js",
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "scripts/cp3/compose-smoke.mjs",
+    "scripts/cp3/admin-smoke.mjs",
+    "scripts/cp3/xds-smoke.mjs",
+    "scripts/cp3/sds-smoke.mjs",
+    "scripts/cp3/sds-rotation-smoke.mjs",
+    "scripts/cp3/outage-smoke.mjs",
+    "scripts/cp3/probe-smoke.mjs"
+  ],
+  "developer_test_commands": [
+    "node --test test/cp2-pki.test.js",
+    "node --test test/cp3-gateway.test.js",
+    "npm run lint",
+    "npm run secret-scan",
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "npm run cp3:nonroot-key-custody-smoke",
+    "npm run cp3:admin-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /private/tmp/hexshield-cp3-root-ca.crt",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "npm run cp3:xds-smoke",
+    "npm run cp3:sds-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:sds-rotation-smoke",
+    "npm run cp3:probe-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/private/tmp/hexshield-cp3-root-ca.crt npm run cp3:outage-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki --profile gateway down --remove-orphans -v",
+    "rm -f /private/tmp/hexshield-cp3-root-ca.crt"
+  ],
+  "developer_test_results": [
+    "Focused CP2 tests passed with 8 tests including runtime artifact owner validation",
+    "Focused CP3 tests passed with 14 tests including non-root Compose and owner-only key assertions",
+    "Lint passed",
+    "Secret scan passed",
+    "Docker CP2 compose smoke passed with a fresh gateway certificate issued through the HexDNS fixture and fixture records cleaned up",
+    "Runtime certificate preparation issued backend-server, gateway-client, sds-server, and gateway-server-v2 artifacts with safe output",
+    "Docker gateway stack started healthy with envoy-gateway-a running as UID/GID 101",
+    "CP3 non-root key-custody smoke passed with Envoy UID/GID 101, required private keys mode 600 owned by 101:101, and runtime trust bundle mode 644",
+    "CP3 gateway, admin, xDS, SDS, SDS rotation, probe, and outage smokes passed after non-root hardening",
+    "Tracker validation passed with 104 rows",
+    "Full npm test passed with 194 pass, 1 expected sandbox skip, 0 fail",
+    "Build, GA readiness, git diff whitespace check, and legacy DNS product name scan passed"
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING; Docker developer black-box smokes passed but no independent QA signoff is claimed"
+  ],
+  "negative_test_results": [
+    "Issuer rejects incomplete runtime artifact owner settings",
+    "Issuer rejects root runtime artifact owner settings",
+    "Static tests reject ENVOY_UID=0 in the gateway profile",
+    "Wrong host, raw-IP host, suffix host, wrong SNI, missing SNI, and direct backend access remained rejected in runtime smoke"
+  ],
+  "security_test_results": [
+    "Envoy process runs as UID/GID 101 in the Docker reference profile.",
+    "Envoy-required live private keys remain mode 0600 and owned by 101:101.",
+    "Public CA trust is copied to /var/lib/hexshield/pki/trust/root_ca.crt with mode 0644 so Envoy does not traverse the protected step-ca volume.",
+    "Request/account private keys remain worker-owned owner-only artifacts.",
+    "No raw DNS-01 TXT values, tokens, Authorization headers, passwords, private keys, direct PowerDNS, HexDNS PostgreSQL, or zone-file access were added."
+  ],
+  "failure_test_results": [
+    "An initial non-root gateway start failed because Envoy could not traverse the protected step-ca volume for the public root CA; the fix moved Envoy-facing trust to a public runtime trust-bundle copy and the clean-stack rerun passed.",
+    "SDS invalid-secret NACK retention still passed after non-root hardening.",
+    "xDS/SDS outage continuity still passed after non-root hardening.",
+    "Project-scoped CP3 stack was removed after verification and the temporary root CA copy was deleted."
+  ],
+  "regression_result": "Focused CP2/CP3 tests, lint, secret scan, Docker CP2 issuance smoke, CP3 runtime cert preparation, non-root key-custody smoke, admin smoke, gateway smoke, xDS smoke, SDS smoke, SDS rotation smoke, probe smoke, outage smoke, tracker validation, full npm test, format check, build, GA readiness, git diff whitespace check, and legacy DNS product name scan passed",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "README.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This verifies Docker reference-profile non-root Envoy file-artifact custody, not final HSM, TPM, PKCS#11, CSI/SPIRE, or site secret-store custody.",
+    "SDS still uses Envoy filename data sources backed by Docker named-volume artifacts.",
+    "Live HexDNS proof and independent QA/UAT remain pending."
+  ],
+  "blockers": [
+    "Final production HSM/secret-store custody approval remains open where required by site policy",
+    "Live HexDNS DNS-01 endpoint and credentials remain external blockers for live DNS proof",
+    "Independent QA/UAT remains pending"
+  ],
+  "skipped_tests": [
+    "HSM/TPM/PKCS#11/CSI/SPIRE production custody integration",
+    "Independent QA/UAT"
+  ],
+  "commit_shas": [
+    "c9c692863362d9a86e455bf3884cb3018f7c7fd4"
+  ],
+  "verified_at": "2026-07-23T22:02:26+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

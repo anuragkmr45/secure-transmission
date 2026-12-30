@@ -1,0 +1,98 @@
+{
+  "artifact_type": "hexdns_contract_summary",
+  "classification": "CONTRACT_PINNED_FOR_FIXTURE_VERIFICATION",
+  "captured_at": "2026-07-24T13:35:00.000+05:30",
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "hexdns_source": {
+    "repository": "/Users/anuragkumar/Desktop/hexdns",
+    "read_only": true,
+    "branch_at_capture": "work/coding-dev",
+    "commit": "cbff86c13fddcbdec984b8e45172c1048288d17e",
+    "version": "0.22.0-rc3",
+    "final_state_after_hexshield_snapshot": {
+      "head": "0680e74a2b1a8e8dfa1d2549c387f07e18b79a12",
+      "working_tree_clean": true,
+      "dirty_paths": [],
+      "used_for_this_snapshot": false,
+      "next_contract_work_requires_repin": true
+    },
+    "allowed_commands_used": [
+      "git rev-parse",
+      "git status --porcelain",
+      "git log",
+      "git show",
+      "git grep"
+    ]
+  },
+  "dns01_contract": {
+    "base_path": "/api/v1/integrations/acme-dns01",
+    "routes": [
+      { "method": "GET", "path": "/capabilities", "idempotency_required": false },
+      { "method": "POST", "path": "/present", "idempotency_required": true },
+      { "method": "POST", "path": "/check", "idempotency_required": true },
+      { "method": "POST", "path": "/cleanup", "idempotency_required": true },
+      { "method": "POST", "path": "/cleanup-stale", "idempotency_required": true }
+    ],
+    "allowed_record_type": "TXT",
+    "allowed_name_prefix": "_acme-challenge",
+    "ttl_seconds": { "min": 30, "max": 300, "default": 60 },
+    "value_length": 43,
+    "required_permissions": [
+      "dns01:read",
+      "dns01:present",
+      "dns01:cleanup",
+      "dns01:check",
+      "dns01:zone:<zone-name>"
+    ],
+    "refused_permissions": [
+      "records:write",
+      "dns:apply",
+      "zones:write",
+      "topology:*",
+      "security:*",
+      "wildcard permissions"
+    ],
+    "propagated_false_is_failure": true,
+    "cleanup_exact_automation_owned_value_only": true,
+    "manual_txt_siblings_preserved": true,
+    "authoritative_query_requirement_supported": true,
+    "agent_delivery_required_supported": true,
+    "present_intent_recorded_supported": true,
+    "present_intent_recorded_is_live_dns_proof": false,
+    "agent_publication_lane_implemented_by_pinned_hexdns": false
+  },
+  "application_record_contract": {
+    "dedicated_contract_found": false,
+    "status": "BLOCKED_EXTERNAL",
+    "feature_flag": "HEXDNS_APPLICATION_RECORDS_ENABLED=false",
+    "generic_record_crud_substitute_allowed": false,
+    "missing_methods": [
+      "RequestApplicationRecord",
+      "GetApplicationRecordChange",
+      "GetApplicationRecordDesiredState",
+      "GetApplicationRecordObservedState",
+      "GetAuthoritativeVerification"
+    ]
+  },
+  "hexshield_artifacts": {
+    "snapshot_doc": "docs/integrations/hexdns/HEXDNS_CONTRACT_SNAPSHOT.md",
+    "fixture_metadata": "test/fixtures/hexdns/cbff86c13fddcbdec984b8e45172c1048288d17e/dns01-contract-fixtures.json",
+    "contract_tests": [
+      "test/contract/hexdns-contract.test.js",
+      "test/hexdns.test.js",
+      "test/hexdns-live-gate.test.js"
+    ]
+  },
+  "safety": {
+    "raw_dns01_value_returned": false,
+    "scoped_token_returned": false,
+    "authorization_header_returned": false,
+    "private_key_returned": false,
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "production_readiness_claimed": false
+  }
+}

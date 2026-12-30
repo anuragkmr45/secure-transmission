@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "id": "backup_1001",
+      "backupNumber": "BKP-20260610-0001",
+      "kind": "full",
+      "status": "verified",
+      "sizeBytes": 1048576,
+      "checksumSha256": "6f1ed002ab5595859014ebf0951522d9a2b2e977f9852c671bd2f1b18a09c101",
+      "encryptionStatus": "encrypted",
+      "createdAt": "2026-06-10T00:00:00Z"
+    }
+  ],
+  "meta": {
+    "requestId": "fixture-backups-list",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

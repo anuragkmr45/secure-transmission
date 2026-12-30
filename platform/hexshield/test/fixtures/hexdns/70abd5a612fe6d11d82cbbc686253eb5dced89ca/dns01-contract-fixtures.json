@@ -1,0 +1,196 @@
+{
+  "classification": "TEST_FIXTURE_ONLY",
+  "contains_live_hexdns_evidence": false,
+  "contains_fixture_evidence": true,
+  "pinned_hexdns": {
+    "repository": "/Users/anuragkumar/Desktop/hexdns",
+    "branch": "work/coding-dev",
+    "commit": "70abd5a612fe6d11d82cbbc686253eb5dced89ca",
+    "version": "0.22.0-rc3"
+  },
+  "source_files": [
+    "services/manager-api/internal/api/server.go",
+    "services/manager-api/internal/api/acme_dns01.go",
+    "services/manager-api/openapi/openapi.yaml",
+    "docs/integrations/SECURECOMMKIT_ACME_DNS01.md"
+  ],
+  "base_path": "/api/v1/integrations/acme-dns01",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/capabilities",
+      "idempotency_required": false
+    },
+    {
+      "method": "POST",
+      "path": "/present",
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/check",
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/cleanup",
+      "idempotency_required": true
+    },
+    {
+      "method": "POST",
+      "path": "/cleanup-stale",
+      "idempotency_required": true
+    }
+  ],
+  "redaction": {
+    "dns01_value": "[REDACTED:dns01_txt_value]",
+    "token": "[REDACTED:scoped_token]",
+    "authorization_header": "[REDACTED:authorization_header]"
+  },
+  "scenario_names": [
+    "capabilities_success",
+    "contract_version_mismatch",
+    "auth_failure",
+    "missing_scope",
+    "unauthorized_zone",
+    "invalid_challenge_name",
+    "invalid_ttl",
+    "present_success",
+    "present_idempotent_replay",
+    "propagation_pending",
+    "authoritative_success",
+    "authoritative_mismatch",
+    "cleanup_success",
+    "cleanup_exact_value_sibling_preservation",
+    "cleanup_failure",
+    "cleanup_stale_success",
+    "timeout",
+    "malformed_response",
+    "unexpected_field",
+    "missing_mandatory_field",
+    "retryable_server_failure",
+    "terminal_validation_failure"
+  ],
+  "scenarios": [
+    {
+      "name": "capabilities_success",
+      "expected_status": "ready_with_adapter",
+      "expected_permissions": ["dns01:read", "dns01:present", "dns01:cleanup", "dns01:check"],
+      "expected_record_type": "TXT"
+    },
+    {
+      "name": "contract_version_mismatch",
+      "expected_result": "BLOCKED_EXTERNAL",
+      "reason": "Pinned contract version must match the HexShield fixture version before live execution."
+    },
+    {
+      "name": "auth_failure",
+      "http_status": 401,
+      "retryable": false
+    },
+    {
+      "name": "missing_scope",
+      "http_status": 403,
+      "retryable": false
+    },
+    {
+      "name": "unauthorized_zone",
+      "http_status": 403,
+      "retryable": false
+    },
+    {
+      "name": "invalid_challenge_name",
+      "http_status": 400,
+      "field": "challenge_fqdn"
+    },
+    {
+      "name": "invalid_ttl",
+      "http_status": 400,
+      "allowed_range_seconds": [30, 300]
+    },
+    {
+      "name": "present_success",
+      "http_status": 201,
+      "value_present": true,
+      "automation_owned": true
+    },
+    {
+      "name": "present_idempotent_replay",
+      "http_status": 200,
+      "value_present": true,
+      "automation_owned": true
+    },
+    {
+      "name": "propagation_pending",
+      "http_status": 200,
+      "propagated": false,
+      "hexshield_treats_as_pass": false
+    },
+    {
+      "name": "authoritative_success",
+      "http_status": 200,
+      "propagated": true,
+      "authoritative_dns_query_observed": true
+    },
+    {
+      "name": "authoritative_mismatch",
+      "http_status": 200,
+      "propagated": false,
+      "authoritative_dns_query_observed": false
+    },
+    {
+      "name": "cleanup_success",
+      "http_status": 200,
+      "value_present": false
+    },
+    {
+      "name": "cleanup_exact_value_sibling_preservation",
+      "http_status": 200,
+      "manual_txt_siblings_preserved": true
+    },
+    {
+      "name": "cleanup_failure",
+      "http_status": 500,
+      "retryable": true
+    },
+    {
+      "name": "cleanup_stale_success",
+      "http_status": 200,
+      "only_automation_owned_acme_challenge_txt": true
+    },
+    {
+      "name": "timeout",
+      "http_status": 200,
+      "propagated": false,
+      "retryable": true
+    },
+    {
+      "name": "malformed_response",
+      "expected_result": "FAILED"
+    },
+    {
+      "name": "unexpected_field",
+      "expected_result": "FAILED"
+    },
+    {
+      "name": "missing_mandatory_field",
+      "expected_result": "FAILED"
+    },
+    {
+      "name": "retryable_server_failure",
+      "http_status": 503,
+      "retryable": true
+    },
+    {
+      "name": "terminal_validation_failure",
+      "http_status": 400,
+      "retryable": false
+    }
+  ],
+  "application_record_contract": {
+    "status": "BLOCKED_EXTERNAL",
+    "dedicated_contract_found": false,
+    "generic_record_crud_substitute_allowed": false,
+    "feature_flag": "HEXDNS_APPLICATION_RECORDS_ENABLED=false"
+  }
+}

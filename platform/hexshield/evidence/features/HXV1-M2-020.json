@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-020",
+  "slice_id": "HXV1-M2",
+  "feature": "step-ca bounded TLS KeyUpdate regression gate",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_RUNTIME_TESTED",
+  "verified_at": "2026-08-05T21:27:20+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "caa5d2bfd6493325c6d7c41727e97f230e29bcd4",
+  "implemented": [
+    "Added `npm run qa:step-ca-keyupdate` as a bounded local Docker regression gate for `HS-SEC-0026`.",
+    "The gate runs the pinned local Go 1.26.2 builder image's upstream `crypto/tls` `TestMultipleKeyUpdate` regression with `--network none`, dropped capabilities, no-new-privileges, PID, memory, CPU, and command timeout bounds.",
+    "The gate refuses to continue unless the required pinned local Go builder and final `hexshield/step-ca:0.30.2-go1.26.2-s17c` images are already present, avoiding implicit image pulls.",
+    "The gate copies the final `step-ca` and `step` binaries into a temporary workspace, verifies their Go/module metadata through a networkless read-only inspector run, and removes the temporary workspace and inspection container.",
+    "Updated the step-ca advisory and renewal gates so their remaining closure metadata no longer lists bounded KeyUpdate after this evidence."
+  ],
+  "tests": [
+    {
+      "command": "npm run qa:step-ca-keyupdate",
+      "result": "passed",
+      "evidence": "Returned STEP_CA_KEYUPDATE_REGRESSION_PASSED; local Go builder image and final step-ca image were available; upstream `crypto/tls` `TestMultipleKeyUpdate` passed; final `step-ca` and `step` binaries reported Go 1.26.2 with expected smallstep module identities; temporary workspace and inspection container were removed."
+    },
+    {
+      "command": "node --test test/step-ca-keyupdate-regression.test.js",
+      "result": "passed",
+      "pass": 6,
+      "fail": 0,
+      "evidence": "Focused tests cover network isolation, resource-bound command planning, successful analysis, upstream-test failure rejection, unpatched binary metadata rejection, cleanup failure rejection, and Go metadata parsing."
+    },
+    {
+      "command": "node --check scripts/qa/step-ca-keyupdate-regression.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt && npm run lint && npm run secret-scan && npm test -- --test-reporter=dot && git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "The KeyUpdate regression uses the pinned local Go builder image and `--network none`; it does not connect to live HexDNS, production DNS, or an external CA.",
+    "The Go test runs in an ephemeral writable container layer because the compiled test binary must execute; the container remains capability-dropped, no-new-privileges, CPU/memory/PID bounded, and network isolated.",
+    "The final binary metadata inspection runs networkless, read-only, capability-dropped, no-new-privileges, and with a noexec tmpfs.",
+    "The gate output redacts temporary workspace paths and contains no private keys, raw DNS-01 values, tokens, Authorization headers, or ACME challenge material.",
+    "The gate records local developer evidence only and does not claim independent retest, QA_FULL, UAT, live HexDNS, production approval, or production readiness."
+  ],
+  "defects_found_and_fixed": [
+    "Initial execution failed because `go test` could not execute the compiled test binary from a noexec tmpfs. The gate now allows the Go test to use an ephemeral writable container layer while preserving network and resource isolation.",
+    "Initial pass output exposed a disposable macOS temporary path in the command summary. The sanitizer now replaces KeyUpdate temporary workspaces with `$HEXSHIELD_STEP_CA_KEYUPDATE_WORKDIR`."
+  ],
+  "closure_remaining": [
+    "independent retest",
+    "QA/UAT and production approval"
+  ],
+  "evidence_files": [
+    "scripts/qa/step-ca-keyupdate-regression.mjs",
+    "test/step-ca-keyupdate-regression.test.js",
+    "package.json",
+    "scripts/qa/step-ca-advisory-gate.mjs",
+    "scripts/qa/step-ca-renewal-regression.mjs",
+    "evidence/security/findings/HS-SEC-0026.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

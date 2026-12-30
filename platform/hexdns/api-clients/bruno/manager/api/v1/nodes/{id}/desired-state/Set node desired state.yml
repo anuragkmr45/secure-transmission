@@ -1,0 +1,342 @@
+info:
+  name: Set node desired state
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/nodes/:id/desired-state"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+      description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+  params:
+    - name: id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "configVersion": "",
+        "schemaVersion": "hexdns-node-desired-state-v1",
+        "contractVersion": "hexdns-agent-desired-state-v1",
+        "environment": "lab",
+        "generation": 0,
+        "roles": [
+          "manager"
+        ],
+        "site": "",
+        "internalZones": [],
+        "trustedCidrs": [],
+        "authServers": [],
+        "resolverPool": [],
+        "trustAnchors": [
+          {
+            "id": "",
+            "zoneId": "",
+            "zoneName": "",
+            "name": "",
+            "type": "DS",
+            "dnskey": "",
+            "ds": "",
+            "status": "",
+            "createdAt": "",
+            "updatedAt": ""
+          }
+        ],
+        "secureDnsListeners": [],
+        "activationProbes": [
+          {
+            "name": "",
+            "server": "",
+            "port": 0,
+            "protocol": "udp",
+            "queryName": "",
+            "queryType": "A",
+            "expectedRcode": "NOERROR",
+            "expectedAnswers": [],
+            "timeoutMs": 0,
+            "required": false
+          }
+        ],
+        "zoneIds": [],
+        "zoneDeliveryFences": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "desiredZoneHash": "",
+            "zoneEpoch": 0,
+            "recoveryEpoch": 0,
+            "fencingToken": 0,
+            "notBefore": "",
+            "expiresAt": ""
+          }
+        ],
+        "zoneEpochs": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "zoneEpoch": 0
+          }
+        ],
+        "recoveryEpochs": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "recoveryEpoch": 0
+          }
+        ],
+        "fencingTokens": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "fencingToken": 0
+          }
+        ],
+        "zoneDigests": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "desiredZoneHash": ""
+          }
+        ],
+        "recordSetDigests": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "name": "",
+            "type": "A",
+            "recordSetHash": "",
+            "desiredZoneHash": ""
+          }
+        ],
+        "zoneRecordSets": [
+          {
+            "zoneId": "",
+            "zoneName": "",
+            "zoneGeneration": 0,
+            "desiredZoneHash": "",
+            "recordSets": [
+              {
+                "name": "",
+                "type": "",
+                "ttl": 0,
+                "values": [],
+                "recordSetHash": ""
+              }
+            ]
+          }
+        ],
+        "servicePorts": {},
+        "strictAirgap": false,
+        "renderedConfig": {},
+        "checksum": "",
+        "issuedAt": "",
+        "notBefore": "",
+        "expiresAt": "",
+        "nonce": "",
+        "signingKeyId": "",
+        "payloadHash": "",
+        "signature": {
+          "algorithm": "Ed25519",
+          "keyId": "",
+          "signature": "",
+          "payloadHash": "",
+          "signedAt": "",
+          "publicKey": ""
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/nodes/:id/desired-state"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      params:
+        - name: id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "configVersion": "",
+            "schemaVersion": "hexdns-node-desired-state-v1",
+            "contractVersion": "hexdns-agent-desired-state-v1",
+            "environment": "lab",
+            "generation": 0,
+            "roles": [
+              "manager"
+            ],
+            "site": "",
+            "internalZones": [],
+            "trustedCidrs": [],
+            "authServers": [],
+            "resolverPool": [],
+            "trustAnchors": [
+              {
+                "id": "",
+                "zoneId": "",
+                "zoneName": "",
+                "name": "",
+                "type": "DS",
+                "dnskey": "",
+                "ds": "",
+                "status": "",
+                "createdAt": "",
+                "updatedAt": ""
+              }
+            ],
+            "secureDnsListeners": [],
+            "activationProbes": [
+              {
+                "name": "",
+                "server": "",
+                "port": 0,
+                "protocol": "udp",
+                "queryName": "",
+                "queryType": "A",
+                "expectedRcode": "NOERROR",
+                "expectedAnswers": [],
+                "timeoutMs": 0,
+                "required": false
+              }
+            ],
+            "zoneIds": [],
+            "zoneDeliveryFences": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "desiredZoneHash": "",
+                "zoneEpoch": 0,
+                "recoveryEpoch": 0,
+                "fencingToken": 0,
+                "notBefore": "",
+                "expiresAt": ""
+              }
+            ],
+            "zoneEpochs": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "zoneEpoch": 0
+              }
+            ],
+            "recoveryEpochs": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "recoveryEpoch": 0
+              }
+            ],
+            "fencingTokens": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "fencingToken": 0
+              }
+            ],
+            "zoneDigests": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "desiredZoneHash": ""
+              }
+            ],
+            "recordSetDigests": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "name": "",
+                "type": "A",
+                "recordSetHash": "",
+                "desiredZoneHash": ""
+              }
+            ],
+            "zoneRecordSets": [
+              {
+                "zoneId": "",
+                "zoneName": "",
+                "zoneGeneration": 0,
+                "desiredZoneHash": "",
+                "recordSets": [
+                  {
+                    "name": "",
+                    "type": "",
+                    "ttl": 0,
+                    "values": [],
+                    "recordSetHash": ""
+                  }
+                ]
+              }
+            ],
+            "servicePorts": {},
+            "strictAirgap": false,
+            "renderedConfig": {},
+            "checksum": "",
+            "issuedAt": "",
+            "notBefore": "",
+            "expiresAt": "",
+            "nonce": "",
+            "signingKeyId": "",
+            "payloadHash": "",
+            "signature": {
+              "algorithm": "Ed25519",
+              "keyId": "",
+              "signature": "",
+              "payloadHash": "",
+              "signedAt": "",
+              "publicKey": ""
+            }
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Requires `nodes:desired_state`. This does not push config; agents poll for desired state.

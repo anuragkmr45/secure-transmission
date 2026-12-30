@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "commissioningStatus": "template-only",
+  "message": "Replace this file with a signed, per-device commissioned client-service.json before starting the service."
+}

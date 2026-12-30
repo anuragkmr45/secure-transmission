@@ -1,0 +1,20 @@
+hexdns:
+  manager_api_url: https://hexdns-manager.ops.prod.infra.local
+  auth:
+    type: service_account_token
+    token_file: /etc/hexshield/secrets/hexdns-token
+  zones:
+    - prod.infra.local.
+    - signage.prod.infra.local.
+  tls:
+    production_require_https: true
+    mtls:
+      enabled: false
+      client_cert_file: /etc/hexshield/certs/client.crt
+      client_key_file: /etc/hexshield/certs/client.key
+      ca_bundle_file: /etc/hexshield/trust/hexdns-ca.pem
+  acme_dns01:
+    ttl_seconds: 60
+    propagation_timeout_seconds: 120
+    cleanup_after_issue: true
+    cleanup_stale_older_than_seconds: 3600

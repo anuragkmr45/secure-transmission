@@ -1,0 +1,39 @@
+{
+  "data": {
+    "version": "topology-20260610-0001",
+    "sites": [
+      {
+        "id": "site_lab_a",
+        "name": "lab-a",
+        "status": "healthy"
+      }
+    ],
+    "authoritativeClusters": [
+      {
+        "id": "auth_cluster_internal",
+        "hiddenPrimaryNodeId": "node_auth_primary_1",
+        "secondaryNodeIds": [
+          "node_auth_secondary_1"
+        ],
+        "status": "healthy"
+      }
+    ],
+    "resolverPools": [
+      {
+        "id": "resolver_pool_lab_a",
+        "status": "healthy"
+      }
+    ],
+    "edgePools": [
+      {
+        "id": "edge_pool_lab_a",
+        "status": "healthy"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "fixture-topology-summary",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

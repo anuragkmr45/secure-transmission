@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "kind": "hexshield-production-readiness-review",
+  "slice": "S17C",
+  "gate_id": "GA-002",
+  "status": "QA_PENDING",
+  "qa_full_claimed": false,
+  "prr_owner_signoff": false,
+  "go_no_go_decision": "PENDING_OWNER_REVIEW",
+  "dev_recommendation": "NO_GO_UNTIL_GA_BLOCKERS_CLOSE",
+  "evidence_files": [
+    "docs/ga/PRODUCTION_READINESS_REVIEW.md",
+    "docs/ga/GO_NO_GO_RECORD.md",
+    "docs/ga/RESIDUAL_RISK_REGISTER.md",
+    "docs/runbooks/OFFLINE_AIRGAP_PACKAGING.md",
+    "evidence/ga-readiness/ga-readiness.template.json"
+  ],
+  "open_no_go_items": [
+    "NG-001",
+    "NG-002",
+    "NG-003",
+    "NG-004",
+    "NG-005",
+    "NG-006",
+    "NG-007",
+    "NG-008"
+  ],
+  "required_owner_signoffs": [
+    "product owner",
+    "SRE owner",
+    "security owner",
+    "release owner",
+    "support owner"
+  ],
+  "not_performed_in_s17c": [
+    "final PRR owner signoff",
+    "live HexDNS plus step-ca DNS-01 E2E proof",
+    "release signing implementation",
+    "isolated install drill",
+    "live rollback drill",
+    "renewal and alerting drill",
+    "documentation QA walkthrough",
+    "UI/client evidence-display review"
+  ],
+  "security_invariants_confirmed": [
+    "production traffic must use HTTPS/TLS or mTLS",
+    "HexDNS integration remains Manager API-only",
+    "no direct PowerDNS access allowed",
+    "no direct HexDNS PostgreSQL access allowed",
+    "no zone-file writes allowed",
+    "dns01 scopes and zone allow-lists required for DNS-01 automation",
+    "raw ACME DNS-01 TXT values, tokens, passwords, and private keys must be redacted"
+  ],
+  "remaining_work": [
+    "product and SRE owner PRR signoff",
+    "security owner accepted-risk review",
+    "release signing and provenance evidence",
+    "isolated install and rollback drill",
+    "live HexDNS plus step-ca DNS-01 E2E proof",
+    "docs QA",
+    "client/UI evidence-display review"
+  ]
+}

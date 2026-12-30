@@ -1,0 +1,9 @@
+services:
+  manager-migrate:
+    dns:
+      - 172.22.128.114
+      - 8.8.8.8
+  manager-api:
+    dns:
+      - 172.22.128.114
+      - 8.8.8.8

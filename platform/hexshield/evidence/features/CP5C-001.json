@@ -1,0 +1,83 @@
+{
+  "row_id": "CP5C-001",
+  "slice_id": "CP5C",
+  "feature": "Renewal issuance request handler",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T05:28:11.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "096e866",
+  "requirement_ids": [
+    "Prompt section 10 CP5 renewal scheduler",
+    "Prompt section 10 CP5 new private-key generation",
+    "Prompt section 10 CP5 certificate overlap",
+    "CP5C-RENEWAL-ISSUANCE-HANDLER"
+  ],
+  "implemented": [
+    "Added renewal event payload validation that fails closed unless force_new_private_key and overlap_required are true.",
+    "Added processRenewalIssuanceEvent to create idempotent replacement certificate requests from certificate.renewal.requested events.",
+    "Invoked the configured issuer for renewal certificate requests while reusing the existing certificate persistence path.",
+    "Marked renewal jobs COMPLETED after issuance and FAILED_RETRYABLE for retryable issuer failures.",
+    "Recorded safe certificate.renewal_issuing, certificate.renewal_issued, and certificate.renewal_failed audit metadata.",
+    "Wired the worker to handle certificate.renewal.requested events and to fail closed if renewal scheduling is enabled without an issuance handler."
+  ],
+  "tests_run": [
+    "npm run cp5:renewal-scheduler-smoke",
+    "node --test test/cp5-certificate-lifecycle.test.js test/control-plane.test.js test/cp2-pki.test.js",
+    "npm test",
+    "npm run build",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan"
+  ],
+  "test_results": [
+    "PASS: npm run cp5:renewal-scheduler-smoke returned 9 passing tests.",
+    "PASS: focused CP5/control-plane/CP2 regression returned 28 passing tests.",
+    "PASS: npm test returned 263 passing tests.",
+    "PASS: npm run build, npm run lint, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success."
+  ],
+  "user_perspective_results": [
+    "Operator can run the CP5 smoke to verify that renewal events create idempotent replacement certificate requests.",
+    "Worker scheduling fails closed when renewal issuance is not configured.",
+    "Retryable issuer failures leave the renewal job retryable with safe audit evidence."
+  ],
+  "security_test_results": [
+    "Renewal handler requires force_new_private_key and overlap_required.",
+    "Renewal handler output includes no private-key material and no previous key reference.",
+    "Audit details include raw_private_key_returned false, previous_key_reference_returned false, and raw_dns01_value_returned false.",
+    "This evidence does not call live HexDNS directly, does not use generic application-record CRUD, does not write direct DNS records, and does not claim production key custody."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_local_certificate_lifecycle_evidence": true,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is renewal request handler evidence only; it does not prove SDS hot rotation from renewed material.",
+    "Served-serial verification after renewal, NACK recovery, revocation, trust-bundle transitions, and activation saga recovery remain later CP5 work.",
+    "Live HexDNS evidence, production key custody, and independent QA/UAT remain pending external or human gates."
+  ],
+  "required_to_unblock": [
+    "Implement SDS hot rotation from renewed certificate material.",
+    "Prove served certificate serial changes after renewal and last-known-good retention on NACK.",
+    "Implement revocation, trust-bundle transition, and activation recovery evidence.",
+    "Run live HexDNS and production custody evidence when external dependencies are ready.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "previous_key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

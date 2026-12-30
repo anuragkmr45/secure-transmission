@@ -1,0 +1,16 @@
+{
+  "evidence": {
+    "exactTXTMatchRequired": true,
+    "providerAbsenceProof": "pending",
+    "siblingTXTPreservation": true,
+    "source": "manager-durable-cleanup-intent"
+  },
+  "intentId": "dns01-intent-cleanup-20260725-0001",
+  "providerStatus": "cleanup_intent_recorded",
+  "retryable": true,
+  "auditEvidenceReference": "acme_dns01_intent:dns01-intent-cleanup-20260725-0001",
+  "truthModel": {
+    "doesNotMean": ["provider_cleanup_observed", "authoritative_absence_observed"],
+    "means": "Agent cleanup publication pending"
+  }
+}

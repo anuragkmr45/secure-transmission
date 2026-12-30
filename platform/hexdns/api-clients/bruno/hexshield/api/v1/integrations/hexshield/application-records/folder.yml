@@ -1,0 +1,7 @@
+info:
+  name: application-records
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

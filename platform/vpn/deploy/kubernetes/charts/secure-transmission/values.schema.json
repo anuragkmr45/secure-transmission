@@ -1,0 +1,984 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "deploymentStage",
+    "acceptanceEvidenceId",
+    "acceptanceEvidenceManifestSha256",
+    "acceptance",
+    "namespaces",
+    "sitePrerequisites",
+    "images",
+    "existingSecrets",
+    "existingConfigMaps",
+    "public",
+    "database",
+    "api",
+    "integrationWorker",
+    "web",
+    "supportAssistant",
+    "tunnelBroker",
+    "firewallPolicy",
+    "scheduling",
+    "networkPolicy",
+    "controlIngress",
+    "accessIngress",
+    "edgeProxyProtocol",
+    "capacity",
+    "dataPlane"
+  ],
+  "properties": {
+    "deploymentStage": {
+      "enum": ["acceptance", "production"]
+    },
+    "acceptanceEvidenceId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "acceptanceEvidenceManifestSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "acceptance": {
+      "$ref": "#/$defs/acceptance"
+    },
+    "namespaces": {
+      "$ref": "#/$defs/namespaces"
+    },
+    "sitePrerequisites": {
+      "$ref": "#/$defs/prerequisites"
+    },
+    "images": {
+      "$ref": "#/$defs/images"
+    },
+    "existingSecrets": {
+      "$ref": "#/$defs/existingSecrets"
+    },
+    "existingConfigMaps": {
+      "$ref": "#/$defs/existingConfigMaps"
+    },
+    "public": {
+      "$ref": "#/$defs/public"
+    },
+    "database": {
+      "$ref": "#/$defs/database"
+    },
+    "api": {
+      "$ref": "#/$defs/api"
+    },
+    "integrationWorker": {
+      "$ref": "#/$defs/integrationWorker"
+    },
+    "web": {
+      "$ref": "#/$defs/web"
+    },
+    "supportAssistant": {
+      "$ref": "#/$defs/supportAssistant"
+    },
+    "tunnelBroker": {
+      "$ref": "#/$defs/tunnelBroker"
+    },
+    "firewallPolicy": {
+      "$ref": "#/$defs/firewallPolicy"
+    },
+    "scheduling": {
+      "$ref": "#/$defs/scheduling"
+    },
+    "networkPolicy": {
+      "$ref": "#/$defs/networkPolicy"
+    },
+    "controlIngress": {
+      "$ref": "#/$defs/controlIngress"
+    },
+    "accessIngress": {
+      "$ref": "#/$defs/accessIngress"
+    },
+    "edgeProxyProtocol": {
+      "$ref": "#/$defs/edgeProxyProtocol"
+    },
+    "capacity": {
+      "$ref": "#/$defs/capacity"
+    },
+    "dataPlane": {
+      "$ref": "#/$defs/dataPlane"
+    }
+  },
+  "$defs": {
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["twoHostFunctionalDemo", "demoBootstrap"],
+      "properties": {
+        "twoHostFunctionalDemo": {"type": "boolean"},
+        "demoBootstrap": {"$ref": "#/$defs/demoBootstrap"}
+      }
+    },
+    "demoBootstrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "lanCidr", "oidcRedirectUris", "clientRelease", "deviceCertificateAuthority"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "lanCidr": {
+          "type": "string",
+          "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:[89]|1[0-9]|2[0-9]|30)$"
+        },
+        "oidcRedirectUris": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 512,
+            "pattern": "^(?:https://[^,?#]+|http://127\\.0\\.0\\.1(?::[0-9]{1,5})?/[^,?#]*)$"
+          }
+        },
+        "clientRelease": {"$ref": "#/$defs/demoClientRelease"},
+        "deviceCertificateAuthority": {"$ref": "#/$defs/demoDeviceCertificateAuthority"}
+      }
+    },
+    "demoClientRelease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["existingClaim"],
+      "properties": {
+        "existingClaim": {"$ref": "#/$defs/dnsLabel"}
+      }
+    },
+    "demoDeviceCertificateAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "keyId",
+        "leafValidityDays",
+        "crlValidityHours",
+        "bootstrapMaximumLifetimeSeconds",
+        "attestationVerifier",
+        "allowUnattestedDemoIssuance"
+      ],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "keyId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,100}$"},
+        "leafValidityDays": {"type": "integer", "minimum": 1, "maximum": 397},
+        "crlValidityHours": {"type": "integer", "minimum": 1, "maximum": 168},
+        "bootstrapMaximumLifetimeSeconds": {"type": "integer", "minimum": 60, "maximum": 86400},
+        "attestationVerifier": {"const": "disabled"},
+        "allowUnattestedDemoIssuance": {"type": "boolean"}
+      }
+    },
+    "dnsLabel": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63
+    },
+    "secretKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "maxLength": 253
+    },
+    "image": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._-]+)+@sha256:[a-f0-9]{64}$"
+    },
+    "cidr": {
+      "type": "string",
+      "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:[0-9]|[12][0-9]|3[0-2])$"
+    },
+    "quantity": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:m|Ki|Mi|Gi|Ti)?$"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cpu", "memory"],
+          "properties": {
+            "cpu": {"$ref": "#/$defs/quantity"},
+            "memory": {"$ref": "#/$defs/quantity"}
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cpu", "memory"],
+          "properties": {
+            "cpu": {"$ref": "#/$defs/quantity"},
+            "memory": {"$ref": "#/$defs/quantity"}
+          }
+        }
+      }
+    },
+    "namespaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["control", "dataPlane"],
+      "properties": {
+        "control": {"$ref": "#/$defs/dnsLabel"},
+        "dataPlane": {"$ref": "#/$defs/dnsLabel"}
+      }
+    },
+    "prerequisites": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "externalApiLoadBalancerReady",
+        "cniNetworkPolicyEnforcementValidated",
+        "postgresHAReady",
+        "caHAReady",
+        "idpMfaHAReady",
+        "dnsNtpHAReady",
+        "offlineRegistryReady",
+        "noBypassRoutingValidated"
+      ],
+      "properties": {
+        "externalApiLoadBalancerReady": {"type": "boolean"},
+        "cniNetworkPolicyEnforcementValidated": {"type": "boolean"},
+        "postgresHAReady": {"type": "boolean"},
+        "caHAReady": {"type": "boolean"},
+        "idpMfaHAReady": {"type": "boolean"},
+        "dnsNtpHAReady": {"type": "boolean"},
+        "offlineRegistryReady": {"type": "boolean"},
+        "noBypassRoutingValidated": {"type": "boolean"}
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pullPolicy", "api", "web", "firewall", "gateway", "supportAssistant"],
+      "properties": {
+        "pullPolicy": {"const": "Never"},
+        "api": {"$ref": "#/$defs/image"},
+        "web": {"$ref": "#/$defs/image"},
+        "firewall": {"$ref": "#/$defs/image"},
+        "gateway": {"$ref": "#/$defs/image"},
+        "supportAssistant": {"$ref": "#/$defs/image"}
+      }
+    },
+    "existingSecrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api", "integration", "webTls"],
+      "properties": {
+        "api": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "keys"],
+          "properties": {
+            "name": {"$ref": "#/$defs/dnsLabel"},
+            "keys": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "databasePassword",
+                "databaseCa",
+                "sessionSecret",
+                "fieldEncryptionKey",
+                "policySigningPrivateKey",
+                "policySigningPublicKey",
+                "tunnelAssertionPrivateKey",
+                "tunnelAssertionPublicKey",
+                "firewallPolicySigningPrivateKey",
+                "firewallPolicySigningPublicKey",
+                "demoDeviceCaCertificate",
+                "demoDeviceCaPrivateKey",
+                "demoDeviceBootstrapHmacSecret"
+              ],
+              "properties": {
+                "databasePassword": {"$ref": "#/$defs/secretKey"},
+                "databaseCa": {"$ref": "#/$defs/secretKey"},
+                "sessionSecret": {"$ref": "#/$defs/secretKey"},
+                "fieldEncryptionKey": {"$ref": "#/$defs/secretKey"},
+                "policySigningPrivateKey": {"$ref": "#/$defs/secretKey"},
+                "policySigningPublicKey": {"$ref": "#/$defs/secretKey"},
+                "tunnelAssertionPrivateKey": {"$ref": "#/$defs/secretKey"},
+                "tunnelAssertionPublicKey": {"$ref": "#/$defs/secretKey"},
+                "firewallPolicySigningPrivateKey": {"$ref": "#/$defs/secretKey"},
+                "firewallPolicySigningPublicKey": {"$ref": "#/$defs/secretKey"},
+                "demoDeviceCaCertificate": {"$ref": "#/$defs/secretKey"},
+                "demoDeviceCaPrivateKey": {"$ref": "#/$defs/secretKey"},
+                "demoDeviceBootstrapHmacSecret": {"$ref": "#/$defs/secretKey"}
+              }
+            }
+          }
+        },
+        "integration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "keys"],
+          "properties": {
+            "name": {"$ref": "#/$defs/dnsLabel"},
+            "keys": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["hexdnsApiToken", "hexdnsCa", "hexdnsClientCertificate", "hexdnsClientPrivateKey", "hexshieldApiToken", "hexshieldCa", "hexshieldClientCertificate", "hexshieldClientPrivateKey"],
+              "properties": {
+                "hexdnsApiToken": {"$ref": "#/$defs/secretKey"},
+                "hexdnsCa": {"$ref": "#/$defs/secretKey"},
+                "hexdnsClientCertificate": {"$ref": "#/$defs/secretKey"},
+                "hexdnsClientPrivateKey": {"$ref": "#/$defs/secretKey"},
+                "hexshieldApiToken": {"$ref": "#/$defs/secretKey"},
+                "hexshieldCa": {"$ref": "#/$defs/secretKey"},
+                "hexshieldClientCertificate": {"$ref": "#/$defs/secretKey"},
+                "hexshieldClientPrivateKey": {"$ref": "#/$defs/secretKey"}
+              }
+            }
+          }
+        },
+        "webTls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "keys"],
+          "properties": {
+            "name": {"$ref": "#/$defs/dnsLabel"},
+            "keys": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["certificate", "privateKey", "clientCa", "clientCrl"],
+              "properties": {
+                "certificate": {"$ref": "#/$defs/secretKey"},
+                "privateKey": {"$ref": "#/$defs/secretKey"},
+                "clientCa": {"$ref": "#/$defs/secretKey"},
+                "clientCrl": {"$ref": "#/$defs/secretKey"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "existingConfigMaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supportAssistantKnowledge"],
+      "properties": {
+        "supportAssistantKnowledge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "keys"],
+          "properties": {
+            "name": {"$ref": "#/$defs/dnsLabel"},
+            "keys": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["bundle", "keyring"],
+              "properties": {
+                "bundle": {"$ref": "#/$defs/secretKey"},
+                "keyring": {"$ref": "#/$defs/secretKey"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "public": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fqdn", "baseUrl", "httpsPort", "metricsAllowCidr", "adminPortalAllowedCidrs"],
+      "properties": {
+        "fqdn": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,63}$"
+        },
+        "baseUrl": {
+          "type": "string",
+          "pattern": "^https://[^/]+/$"
+        },
+        "httpsPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "metricsAllowCidr": {"$ref": "#/$defs/cidr"},
+        "adminPortalAllowedCidrs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/cidr"}
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "sslServerName", "port", "name", "user", "sslMode", "poolMaxPerApiPod", "egressCidr"],
+      "properties": {
+        "host": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{1,253}$"},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,63}$"},
+        "user": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,63}$"},
+        "sslServerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^(?:(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*|[0-9A-Fa-f:]+)$"
+        },
+        "sslMode": {"const": "verify-full"},
+        "poolMaxPerApiPod": {"type": "integer", "minimum": 1, "maximum": 50},
+        "egressCidr": {"$ref": "#/$defs/cidr"}
+      }
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "replicas",
+        "runtimeEnvironment",
+        "logLevel",
+        "trustProxy",
+        "policySigningKeyId",
+        "sessionTtlSeconds",
+        "externalApplicationRuntime",
+        "releaseArtifactSigning",
+        "resources"
+      ],
+      "properties": {
+        "replicas": {"type": "integer", "minimum": 3, "maximum": 20},
+        "runtimeEnvironment": {"enum": ["development", "production"]},
+        "logLevel": {"enum": ["info", "warn", "error"]},
+        "trustProxy": {"type": "string", "minLength": 3, "maxLength": 253},
+        "policySigningKeyId": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{3,100}$"},
+        "sessionTtlSeconds": {"type": "integer", "minimum": 300, "maximum": 86400},
+        "externalApplicationRuntime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["requireHexShield", "requireHexDns", "maximumSnapshotAgeSeconds"],
+          "properties": {
+            "requireHexShield": {"const": true},
+            "requireHexDns": {"const": true},
+            "maximumSnapshotAgeSeconds": {"type": "integer", "minimum": 30, "maximum": 3600}
+          }
+        },
+        "releaseArtifactSigning": {"$ref": "#/$defs/releaseArtifactSigning"},
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "releaseArtifactSigning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format"],
+      "properties": {
+        "format": {"enum": ["legacy", "v2"]},
+        "mlDsa65KeyId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"},
+        "mlDsa65ProviderCommandJson": {"type": "string", "minLength": 4, "maxLength": 4096, "pattern": "^\\[.*\\]$"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"format": {"const": "v2"}}},
+          "then": {"required": ["mlDsa65KeyId", "mlDsa65ProviderCommandJson"]}
+        }
+      ]
+    },
+    "integrationWorker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "replicas",
+        "logLevel",
+        "sources",
+        "pollIntervalMs",
+        "fenceTtlMs",
+        "databasePoolMaxPerPod",
+        "heartbeatFile",
+        "egressRules",
+        "hexdns",
+        "hexshield",
+        "resources"
+      ],
+      "properties": {
+        "replicas": {"type": "integer", "minimum": 3, "maximum": 20},
+        "logLevel": {"enum": ["info", "warn", "error"]},
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {"enum": ["hexdns", "hexshield"]}
+        },
+        "pollIntervalMs": {"type": "integer", "minimum": 1000, "maximum": 300000},
+        "fenceTtlMs": {"type": "integer", "minimum": 5000, "maximum": 300000},
+        "databasePoolMaxPerPod": {"type": "integer", "minimum": 1, "maximum": 25},
+        "heartbeatFile": {"type": "string", "pattern": "^/tmp/[A-Za-z0-9._/-]+$"},
+        "egressRules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "cidr", "port"],
+            "properties": {
+              "source": {"enum": ["hexdns", "hexshield"]},
+              "cidr": {
+                "allOf": [
+                  {"$ref": "#/$defs/cidr"},
+                  {"not": {"enum": ["0.0.0.0/0", "::/0"]}}
+                ]
+              },
+              "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+            }
+          }
+        },
+        "hexdns": {"$ref": "#/$defs/integrationSource"},
+        "hexshield": {"$ref": "#/$defs/integrationSource"},
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "integrationSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "snapshotUrl",
+        "signingKeyIds",
+        "signingPublicKeySecretKeys",
+        "algorithms",
+        "requestTimeoutMs",
+        "maxBodyBytes"
+      ],
+      "properties": {
+        "schemaVersion": {"enum": [1, 2]},
+        "snapshotUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^https://[^/?#@]+/[^?#]*$"
+        },
+        "bootstrapPayloadDigestSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "projectionScopeSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "nextProjectionScopeSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "signingKeyIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"}
+        },
+        "signingPublicKeySecretKeys": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"},
+          "additionalProperties": {"$ref": "#/$defs/secretKey"}
+        },
+        "algorithms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true,
+          "items": {"const": "Ed25519"}
+        },
+        "requestTimeoutMs": {"type": "integer", "minimum": 500, "maximum": 30000},
+        "maxBodyBytes": {"type": "integer", "minimum": 1024, "maximum": 10485760}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"schemaVersion": {"const": 1}}},
+          "then": {
+            "required": ["bootstrapPayloadDigestSha256"],
+            "not": {
+              "anyOf": [
+                {"required": ["projectionScopeSha256"]},
+                {"required": ["nextProjectionScopeSha256"]}
+              ]
+            }
+          },
+          "else": {
+            "required": ["projectionScopeSha256"],
+            "not": {"required": ["bootstrapPayloadDigestSha256"]}
+          }
+        }
+      ]
+    },
+    "web": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicas", "clientCrlSha256", "resources"],
+      "properties": {
+        "replicas": {"type": "integer", "minimum": 2, "maximum": 20},
+        "clientCrlSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "supportAssistant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "replicas",
+        "listenPort",
+        "knowledgeDigestSha256",
+        "modelVersion",
+        "modelDigestSha256",
+        "inferenceHardwareApprovalId",
+        "ingressAllowedCidrs",
+        "resources"
+      ],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "replicas": {"type": "integer", "minimum": 3, "maximum": 20},
+        "listenPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "knowledgeDigestSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "modelVersion": {"type": "string", "minLength": 3, "maxLength": 128},
+        "modelDigestSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "inferenceHardwareApprovalId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "ingressAllowedCidrs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/cidr"}
+        },
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "tunnelBroker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "publicFqdn",
+        "listenPort",
+        "publicPort",
+        "ingress",
+        "signingKeyId",
+        "assertionSigning",
+        "gatewayIds",
+        "gatewayPools",
+        "gatewayEndpoints",
+        "gatewayProtectedNetworks",
+        "gatewayProtectedDnsServers",
+        "runtimeHeartbeatTtlSeconds",
+        "devicePostureMaxAgeSeconds",
+        "sourceZone",
+        "trustMtlsProxyHeaders",
+        "mtlsProxyCidrs",
+        "sessionTtlSeconds",
+        "heartbeatLeaseSeconds"
+      ],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "publicFqdn": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,63}$"
+        },
+        "listenPort": {"type": "integer", "minimum": 1024, "maximum": 65535},
+        "publicPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "ingress": {"$ref": "#/$defs/brokerIngress"},
+        "signingKeyId": {"type": "string", "pattern": "^[A-Za-z0-9._:-]{3,100}$"},
+        "assertionSigning": {"$ref": "#/$defs/assertionSigning"},
+        "gatewayIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}$"}
+        },
+        "gatewayPools": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}=(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:1[6-9]|2[0-4])$"
+          }
+        },
+        "gatewayEndpoints": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 400,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}=(?:ikev2://[^/?#:]+|(?:udp|tcp)://[^/?#]+:[0-9]{1,5})$"
+          }
+        },
+        "gatewayProtectedNetworks": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}/(?:1[6-9]|2[0-9]|30)$"
+          }
+        },
+        "gatewayProtectedDnsServers": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,99}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+          }
+        },
+        "runtimeHeartbeatTtlSeconds": {"type": "integer", "minimum": 5, "maximum": 120},
+        "devicePostureMaxAgeSeconds": {"type": "integer", "minimum": 360, "maximum": 3600},
+        "sourceZone": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$"},
+        "trustMtlsProxyHeaders": {"const": true},
+        "mtlsProxyCidrs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/cidr"}
+        },
+        "sessionTtlSeconds": {"type": "integer", "minimum": 300, "maximum": 28800},
+        "heartbeatLeaseSeconds": {"type": "integer", "minimum": 60, "maximum": 600}
+      }
+    },
+    "assertionSigning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "acceptanceMode"],
+      "properties": {
+        "format": {"enum": ["legacy", "v2"]},
+        "acceptanceMode": {"enum": ["migration", "ga"]},
+        "mlDsa65KeyId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"},
+        "acceptedMlDsa65KeyIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"}
+        },
+        "mlDsa65ProviderCommandJson": {"type": "string", "minLength": 4, "maxLength": 4096, "pattern": "^\\[.*\\]$"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"format": {"const": "v2"}}},
+          "then": {"required": ["mlDsa65KeyId", "acceptedMlDsa65KeyIds", "mlDsa65ProviderCommandJson"]}
+        },
+        {
+          "if": {"properties": {"format": {"const": "legacy"}}},
+          "then": {"properties": {"acceptanceMode": {"const": "migration"}}}
+        }
+      ]
+    },
+    "firewallPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signingKeyId", "snapshotTtlSeconds"],
+      "properties": {
+        "signingKeyId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{3,100}$"
+        },
+        "snapshotTtlSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 300
+        }
+      }
+    },
+    "scheduling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controlNodeSelector", "controlToleration", "topologyKey", "minimumFailureDomains"],
+      "properties": {
+        "controlNodeSelector": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"type": "string"}
+        },
+        "controlToleration": {"$ref": "#/$defs/toleration"},
+        "topologyKey": {"const": "topology.kubernetes.io/zone"},
+        "minimumFailureDomains": {"type": "integer", "minimum": 2, "maximum": 10}
+      }
+    },
+    "toleration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value", "effect"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "value": {"type": "string", "minLength": 1},
+        "effect": {"const": "NoSchedule"}
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dns", "ingressAllowedCidrs", "nodeCidrs"],
+      "properties": {
+        "dns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespace", "podLabels", "port"],
+          "properties": {
+            "namespace": {"$ref": "#/$defs/dnsLabel"},
+            "podLabels": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {"type": "string"}
+            },
+            "port": {"const": 53}
+          }
+        },
+        "ingressAllowedCidrs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/cidr"}
+        },
+        "nodeCidrs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/cidr"}
+        }
+      }
+    },
+    "controlIngress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "servicePort", "nodePort", "externalTrafficPolicy"],
+      "properties": {
+        "type": {"enum": ["ClusterIP", "NodePort"]},
+        "servicePort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "nodePort": {"type": "integer", "minimum": 30000, "maximum": 32767},
+        "externalTrafficPolicy": {"const": "Local"}
+      }
+    },
+    "accessIngress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "servicePort", "nodePort", "externalTrafficPolicy"],
+      "properties": {
+        "type": {"const": "NodePort"},
+        "servicePort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "nodePort": {"type": "integer", "minimum": 30000, "maximum": 32767},
+        "externalTrafficPolicy": {"const": "Local"}
+      }
+    },
+    "brokerIngress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "servicePort", "nodePort", "externalTrafficPolicy"],
+      "properties": {
+        "type": {"enum": ["ClusterIP", "NodePort"]},
+        "servicePort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "nodePort": {"type": "integer", "minimum": 30000, "maximum": 32767},
+        "externalTrafficPolicy": {"const": "Local"}
+      }
+    },
+    "edgeProxyProtocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "version"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "version": {"const": "v2"}
+      }
+    },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "acceptanceConcurrentSessions",
+        "minimumGatewayNodes",
+        "sessionsPerGatewayNode",
+        "maxConcurrentAuthorizationsPerGateway",
+        "requireNPlusOne"
+      ],
+      "properties": {
+        "acceptanceConcurrentSessions": {"type": "integer", "minimum": 300},
+        "minimumGatewayNodes": {"type": "integer", "minimum": 4},
+        "sessionsPerGatewayNode": {"type": "integer", "minimum": 100},
+        "maxConcurrentAuthorizationsPerGateway": {"type": "integer", "minimum": 1},
+        "requireNPlusOne": {"const": true}
+      }
+    },
+    "dataPlane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kubernetesManaged",
+        "allowExperimentalKubernetesManagedDataPlane",
+        "nodeResidentSystemdFirewallInstalled",
+        "nodeSelector",
+        "toleration",
+        "runtimeHostPath",
+        "stateHostPath",
+        "firewall",
+        "gateway"
+      ],
+      "properties": {
+        "kubernetesManaged": {"type": "boolean"},
+        "allowExperimentalKubernetesManagedDataPlane": {"type": "boolean"},
+        "nodeResidentSystemdFirewallInstalled": {"type": "boolean"},
+        "nodeSelector": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"type": "string"}
+        },
+        "toleration": {"$ref": "#/$defs/toleration"},
+        "runtimeHostPath": {"type": "string", "pattern": "^/[A-Za-z0-9._/-]+$"},
+        "stateHostPath": {"type": "string", "pattern": "^/[A-Za-z0-9._/-]+$"},
+        "firewall": {"$ref": "#/$defs/firewall"},
+        "gateway": {"$ref": "#/$defs/gateway"}
+      }
+    },
+    "firewall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "existingNodeConfigSecret",
+        "nodeExecutable",
+        "maximumUnavailable",
+        "resources"
+      ],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "existingNodeConfigSecret": {"$ref": "#/$defs/dnsLabel"},
+        "nodeExecutable": {"type": "string", "pattern": "^/[A-Za-z0-9._/-]+$"},
+        "maximumUnavailable": {"type": "integer", "minimum": 1, "maximum": 1},
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    },
+    "gateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "existingNodeConfigSecret",
+        "executable",
+        "listenPort",
+        "natTraversalPort",
+        "protocol",
+        "nodePort",
+        "natTraversalNodePort",
+        "maximumUnavailable",
+        "resources"
+      ],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "existingNodeConfigSecret": {"$ref": "#/$defs/dnsLabel"},
+        "executable": {"type": "string", "pattern": "^/[A-Za-z0-9._/-]+$"},
+        "listenPort": {"const": 500},
+        "natTraversalPort": {"const": 4500},
+        "protocol": {"const": "UDP"},
+        "nodePort": {"type": "integer", "minimum": 30000, "maximum": 32767},
+        "natTraversalNodePort": {"type": "integer", "minimum": 30000, "maximum": 32767},
+        "maximumUnavailable": {"type": "integer", "minimum": 1, "maximum": 1},
+        "resources": {"$ref": "#/$defs/resources"}
+      }
+    }
+  }
+}

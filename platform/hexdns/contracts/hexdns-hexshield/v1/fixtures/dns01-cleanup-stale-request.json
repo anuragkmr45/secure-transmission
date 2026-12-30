@@ -1,0 +1,5 @@
+{
+  "older_than_seconds": 3600,
+  "request_id": "dns01-cleanup-stale-20260725-0001",
+  "zone": "acme-agent-1784933509.corp.internal."
+}

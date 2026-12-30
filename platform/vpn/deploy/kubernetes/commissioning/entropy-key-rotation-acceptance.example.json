@@ -1,0 +1,57 @@
+{
+  "kind": "secure-transmission.entropy-key-rotation-acceptance.v1",
+  "site": "CHANGE_ME_SITE_ID",
+  "cryptoClaimAcceptanceRequired": {
+    "productNotMarketedAsQuantumEncrypted": true,
+    "externalClaimSaysHybridPostQuantumResistantKeyEstablishment": true,
+    "tls13Required": true,
+    "x25519MlKem768RequiredForHybridProfile": true,
+    "aes256GcmRequired": true,
+    "classicalOnlyDowngradeRejected": true,
+    "targetStrongSwanIkev2BuildReviewed": true,
+    "targetIpsecXfrmPacketPathRecorded": true
+  },
+  "entropySourceAcceptanceRequired": {
+    "productionUsesApprovedOsOrOpenSslDrbg": true,
+    "qrngIsOptionalAdditionalEntropySourceOnly": true,
+    "qrngOutputHealthTestedAndConditioned": true,
+    "qrngMixedWithPlatformEntropyBeforeDrbg": true,
+    "rawQrngOutputNeverUsedDirectlyAsKeysOrSeeds": true,
+    "dummySeedNeverAllowedInProduction": true,
+    "qrngFailureAlarmsAndFallsBackWithoutRepeatingKeys": true,
+    "caKeyGenerationBlockedDuringUnresolvedEntropyIncident": true,
+    "entropyValidationReferencesNistSp80090bOrSiteEquivalent": true
+  },
+  "rotationAndRekeyAcceptanceRequired": {
+    "tunnelTimerRekeyEvidenceRetained": true,
+    "tunnelVolumeRekeyPolicyDefinedForProduction": true,
+    "simultaneousRekeyLoadTestRequired": true,
+    "gatewayAckKeyRotationOverlapAndRetiredKeyRejectionRequired": true,
+    "firewallGatewayAckKeyRotationOverlapAndRetiredKeyRejectionRequired": true,
+    "applicationTunnelAndFirewallSigningKeysDistinct": true,
+    "deviceGatewayCertificatesRenewedBeforeTwoThirdsLifetime": true,
+    "brokerCrlRotationAcrossTwoReadyReplicasRequired": true,
+    "gatewayTokenRotationAndEmergencyRevocationRequired": true,
+    "rollbackPreservesHighWaterAndPreventsKeyReuse": true
+  },
+  "retainedEvidenceArtifacts": [
+    "hybrid-pq-packet-path-result.json",
+    "hybrid-pq-packet-path-verifier.log",
+    "target-strongswan-ipsec-xfrm-packet-path-report.json",
+    "classical-only-downgrade-rejection-report.json",
+    "timer-rekey-and-volume-policy-under-load-report.json",
+    "simultaneous-rekey-load-report.json",
+    "gateway-ack-key-rotation-report.json",
+    "firewall-gateway-ack-key-rotation-report.json",
+    "broker-crl-two-replica-rotation-report.json",
+    "certificate-renewal-before-two-thirds-lifetime-report.json",
+    "gateway-token-rotation-revocation-report.json",
+    "entropy-source-validation-report.json",
+    "qrng-health-test-and-fallback-report.json",
+    "dummy-seed-absence-review.json",
+    "ca-key-generation-entropy-incident-policy.pdf",
+    "production-crypto-claims-approval.pdf",
+    "rollback-high-water-key-reuse-report.json",
+    "signed-entropy-key-rotation-acceptance-report.pdf"
+  ]
+}

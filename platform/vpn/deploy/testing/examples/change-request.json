@@ -1,0 +1,17 @@
+{
+  "title": "Publish the test ERP application",
+  "description": "Exact reviewed publication patch for the customer simulation",
+  "resource_type": "application",
+  "resource_id": "CHANGE_ME_APPLICATION_UUID",
+  "external_change_id": "CHANGE_ME_APPROVED_LAB_CHANGE_ID",
+  "evidence_sha256": "CHANGE_ME_64_HEX_APPROVAL_EVIDENCE_HASH",
+  "proposed_change": {
+    "expected_version": 4,
+    "status": "published"
+  },
+  "rollback_plan": {
+    "action": "Suspend the application using a separately approved exact change"
+  },
+  "implementation_start": "CHANGE_ME_CURRENT_UTC_TIMESTAMP",
+  "implementation_end": "CHANGE_ME_UTC_WITHIN_24_HOURS"
+}

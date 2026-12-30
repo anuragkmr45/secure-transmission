@@ -1,0 +1,60 @@
+{
+  "kind": "secure-transmission.gateway-fleet-lifecycle-acceptance.v1",
+  "siteId": "CHANGE_ME_SITE_ID",
+  "commissioningBatch": "CHANGE_ME_BATCH_ID",
+  "fleetTopologyRequired": {
+    "minimumGatewayFirewallWorkers": 4,
+    "minimumFailureDomains": 3,
+    "sessionsPerGatewayWorkerLimit": 100,
+    "perGatewayEndpointAdvertisement": true,
+    "sharedUdpVipForbidden": true,
+    "uniqueGatewayIdAndEndpointBinding": true,
+    "gatewayIdBoundAssertions": true,
+    "nonOverlappingCapacitySizedPoolsPerGateway": true
+  },
+  "adminLifecycleRequired": {
+    "newGatewaysDefaultDisabled": true,
+    "adminActivateClearsStaleReadinessUntilHeartbeat": true,
+    "adminDrainStopsNewAdmission": true,
+    "adminDisableTerminatesOrRejectsSessions": true,
+    "namedMfaAdminRequiredForStateChange": true,
+    "adminOperationsAuditChained": true,
+    "optimisticVersionConflictsAudited": true,
+    "disabledGatewayRedemptionRejected": true
+  },
+  "readinessLeaseCapacityRequired": {
+    "runtimeHeartbeatRequired": true,
+    "heartbeatIntervalMaximumSeconds": 5,
+    "leaseMaximumSeconds": 20,
+    "heartbeatMaximumSessionsMatchesCommissionedCapacity": true,
+    "acceptsNewSessionsOnlyWhenActiveReadyLeaseCurrentAckFreshAndBelowCapacity": true,
+    "firewallAckGenerationAndPayloadFreshnessRequired": true,
+    "staleLeaseWithdrawsEndpointBeforeAdmission": true,
+    "localFirewallDcoListenerAndProtectedInterfaceHealthRequired": true
+  },
+  "failoverPolicyRequired": {
+    "freshGatewayBoundAssertionPerFailoverAttempt": true,
+    "noArbitraryGatewaySelection": true,
+    "revokedGatewayTokenInvalidatesRuntimeLease": true,
+    "gatewayLossTriggersEndpointWithdrawalBeforeReconnect": true,
+    "survivingGatewaysMaintain300Sessions": true,
+    "directVipAndBackendNoBypassDuringFailover": true,
+    "monitoringAndAuditExportForEveryLifecycleEvent": true
+  },
+  "retainedEvidence": {
+    "gatewayFleetInventoryAndEndpointMap": "gateway-fleet-inventory-endpoint-map.json",
+    "gatewayPoolCapacityAndOverlapReport": "gateway-pool-capacity-overlap-report.json",
+    "adminActivateDrainDisableAuditReport": "admin-activate-drain-disable-audit-report.json",
+    "newGatewayDisabledByDefaultReport": "new-gateway-disabled-by-default-report.json",
+    "runtimeHeartbeatLeaseFreshnessReport": "runtime-heartbeat-lease-freshness-report.json",
+    "firewallAckFreshnessAndGenerationReport": "firewall-ack-freshness-generation-report.json",
+    "gatewayTokenRevocationLeaseInvalidationReport": "gateway-revocation-lease-invalidation-report.json",
+    "gatewayEndpointWithdrawalReport": "gateway-endpoint-withdrawal-report.json",
+    "freshGatewayBoundAssertionFailoverReport": "fresh-gateway-bound-assertion-failover-report.json",
+    "capacityAdmissionAndOverCapacityRejectionReport": "capacity-admission-overcapacity-rejection-report.json",
+    "directNoBypassDuringGatewayFailoverReport": "direct-no-bypass-during-gateway-failover-report.json",
+    "monitoringAuditExportReport": "gateway-fleet-monitoring-audit-export-report.json",
+    "signedNetworkOwnerAcceptance": "signed-network-owner-gateway-fleet-acceptance.pdf",
+    "signedPlatformOwnerAcceptance": "signed-platform-owner-gateway-fleet-acceptance.pdf"
+  }
+}

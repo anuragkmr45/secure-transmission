@@ -1,0 +1,77 @@
+{
+  "kind": "secure-transmission.security-assurance-acceptance.v1",
+  "site": {
+    "siteId": "CHANGE_ME_SITE_ID",
+    "releaseVersion": "CHANGE_ME_RELEASE_VERSION",
+    "sourceRevision": "CHANGE_ME_SOURCE_REVISION",
+    "acceptanceEvidenceId": "CHANGE_ME_SIGNED_ACCEPTANCE_EVIDENCE_ID"
+  },
+  "assuranceReviewsRequired": {
+    "systemThreatModelApproved": true,
+    "vpnGatewayFirewallThreatModelApproved": true,
+    "windowsClientThreatModelApproved": true,
+    "independentCodeReviewComplete": true,
+    "dependencyAndSupplyChainReviewComplete": true,
+    "cryptographicDesignReviewComplete": true,
+    "privacyAndAuditLogReviewComplete": true,
+    "allCriticalHighFindingsResolvedOrExceptionAccepted": true
+  },
+  "penetrationTestingRequired": {
+    "externalAttackSurfaceTested": true,
+    "adminPortalAndMfaFlowsTested": true,
+    "clientBypassAndLocalAdminAbuseTested": true,
+    "vpnGatewayFirewallDataPlaneTested": true,
+    "protectedApplicationNoBypassTested": true,
+    "negativeAuthorizationMatrixTested": true,
+    "retestEvidenceAttachedForEveryFinding": true
+  },
+  "keyCeremonyAndSecretsRequired": {
+    "hsmOrApprovedKeyStoreCeremonyRecorded": true,
+    "caSigningKeyCeremonyRecorded": true,
+    "gatewayAndFirewallSigningKeyCeremonyRecorded": true,
+    "breakGlassCredentialCeremonyRecorded": true,
+    "dualControlAndWitnessSignaturesRecorded": true,
+    "backupEscrowRestoreAndDestructionTested": true,
+    "emergencyRevocationAndRotationDrillPassed": true
+  },
+  "failureRollbackDrillsRequired": {
+    "gatewayFailureDrillPassed": true,
+    "firewallFailureDrillPassed": true,
+    "controlPlaneFailureDrillPassed": true,
+    "databaseRestoreDrillPassed": true,
+    "crlOcspFailureDrillPassed": true,
+    "offlineBundleRollbackDrillPassed": true,
+    "policyRollbackHighWaterDrillPassed": true,
+    "breakGlassAccessDrillPassed": true
+  },
+  "riskAndCustomerAcceptanceRequired": {
+    "riskRegisterUpdated": true,
+    "allExceptionsHaveOwnerScopeExpiryAndCompensatingControls": true,
+    "residualRiskAcceptedBySecurityAndCustomerOwners": true,
+    "operationsHandoverComplete": true,
+    "monitoringAndAuditRetentionAccepted": true,
+    "customerAcceptanceSigned": true
+  },
+  "retainedEvidenceArtifacts": [
+    "system-threat-model.pdf",
+    "vpn-gateway-firewall-threat-model.pdf",
+    "windows-client-threat-model.pdf",
+    "independent-code-review-report.pdf",
+    "dependency-supply-chain-review-report.pdf",
+    "cryptographic-design-review-report.pdf",
+    "privacy-audit-log-review-report.pdf",
+    "penetration-test-report.pdf",
+    "penetration-test-retest-evidence.pdf",
+    "key-ceremony-record.pdf",
+    "ca-signing-key-ceremony-record.pdf",
+    "gateway-firewall-signing-key-ceremony-record.pdf",
+    "break-glass-credential-ceremony-record.pdf",
+    "backup-escrow-restore-destruction-report.pdf",
+    "emergency-revocation-rotation-drill-report.pdf",
+    "failure-rollback-drill-report.pdf",
+    "risk-register-exceptions-export.pdf",
+    "operations-handover-checklist.pdf",
+    "signed-security-assurance-acceptance.pdf",
+    "signed-customer-acceptance.pdf"
+  ]
+}

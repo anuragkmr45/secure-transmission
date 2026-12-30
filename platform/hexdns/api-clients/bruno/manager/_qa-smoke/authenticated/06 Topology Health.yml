@@ -1,0 +1,20 @@
+info:
+  name: 06 Topology Health
+  type: http
+  seq: 7
+  tags:
+    - manager-auth-smoke
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/topology/health"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("topology health returns envelope data", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body).to.have.property("data");
+        });

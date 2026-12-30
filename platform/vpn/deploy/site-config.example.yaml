@@ -1,0 +1,101 @@
+{
+  "_instructions": "JSON-compatible YAML: replace every CHANGE_ME value, obtain approvals, and retain this workbook with the site record.",
+  "schema_version": 1,
+  "site": {
+    "id": "CHANGE_ME_SITE_ID",
+    "name": "CHANGE_ME_SITE_NAME",
+    "environment": "production",
+    "timezone": "Asia/Kolkata",
+    "maintenance_window": "CHANGE_ME_WINDOW",
+    "air_gap_import_process": "CHANGE_ME_MEDIA_PROCESS_REFERENCE"
+  },
+  "network": {
+    "public_fqdn": "CHANGE_ME.registry.campus.internal",
+    "frontend_vip": "CHANGE_ME_VIP",
+    "bind_addresses": ["CHANGE_ME_BIND_IP"],
+    "management_cidrs": ["CHANGE_ME_MGMT_CIDR"],
+    "trusted_upstream_proxy_cidrs": [],
+    "api_container_port": 3000,
+    "https_port": 443,
+    "tls_protocols": "TLSv1.3",
+    "tls12_exception_id": "not_applicable",
+    "tls12_exception_expires_at": "not_applicable",
+    "client_vlans": ["CHANGE_ME_CLIENT_CIDR"],
+    "server_vlans": ["CHANGE_ME_SERVER_CIDR"],
+    "direct_ip_deny_change_id": "CHANGE_ME_CHANGE_ID"
+  },
+  "availability": {
+    "mode": "external_failure_domains",
+    "production_exception_id": "not_applicable",
+    "production_exception_expires_at": "not_applicable",
+    "external_load_balancer": "CHANGE_ME_VENDOR_AND_CHANGE_REFERENCE",
+    "second_failure_domain": "CHANGE_ME_ZONE_OR_HOST_B",
+    "failure_domains": ["CHANGE_ME_ZONE_A", "CHANGE_ME_ZONE_B", "CHANGE_ME_ZONE_C"]
+  },
+  "database": {
+    "mode": "external_ha_postgresql",
+    "endpoint": "CHANGE_ME_HA_POSTGRES_FQDN:5432",
+    "tls_mode": "verify-full",
+    "tls_server_name": "CHANGE_ME_EXACT_POSTGRES_CERTIFICATE_DNS_OR_IP_SAN",
+    "external_ha_owner": "CHANGE_ME_DATABASE_OWNER",
+    "replication_and_failover_runbook": "CHANGE_ME_POSTGRES_HA_RUNBOOK"
+  },
+  "trust_services": {
+    "dns_authoritative_servers": ["CHANGE_ME_DNS_A_IP", "CHANGE_ME_DNS_B_IP"],
+    "dns_resolvers": ["CHANGE_ME_RESOLVER_A_IP", "CHANGE_ME_RESOLVER_B_IP"],
+    "ntp_servers": ["CHANGE_ME_NTP_A_IP", "CHANGE_ME_NTP_B_IP"],
+    "issuing_ca": "CHANGE_ME_CA_NAME",
+    "ca_bundle_fingerprint_sha256": "CHANGE_ME_FINGERPRINT",
+    "ocsp_url": "CHANGE_ME_OCSP_URL",
+    "crl_url": "CHANGE_ME_CRL_URL",
+    "identity_provider": {
+      "type": "CHANGE_ME_AD_LDAP_OR_OIDC",
+      "endpoints": ["CHANGE_ME_IDP_ENDPOINT"],
+      "group_mapping_owner": "CHANGE_ME_OWNER"
+    },
+    "vpn_gateway": {
+      "vendor_or_service": "CHANGE_ME_GATEWAY",
+      "vip": "CHANGE_ME_VIP",
+      "policy_integration": "CHANGE_ME_REFERENCE",
+      "sessions_per_instance": 100,
+      "instances": [
+        {"id": "CHANGE_ME_GATEWAY_A", "endpoint": "ikev2://CHANGE_ME_GATEWAY_A_IP:500", "failure_domain": "CHANGE_ME_ZONE_A"},
+        {"id": "CHANGE_ME_GATEWAY_B", "endpoint": "ikev2://CHANGE_ME_GATEWAY_B_IP:500", "failure_domain": "CHANGE_ME_ZONE_B"},
+        {"id": "CHANGE_ME_GATEWAY_C", "endpoint": "ikev2://CHANGE_ME_GATEWAY_C_IP:500", "failure_domain": "CHANGE_ME_ZONE_C"},
+        {"id": "CHANGE_ME_GATEWAY_D", "endpoint": "ikev2://CHANGE_ME_GATEWAY_D_IP:500", "failure_domain": "CHANGE_ME_ZONE_A"}
+      ]
+    }
+  },
+  "integrations": {
+    "firewall": {
+      "vendor": "CHANGE_ME_VENDOR",
+      "management_endpoint": "CHANGE_ME_ENDPOINT",
+      "change_owner": "CHANGE_ME_OWNER",
+      "instances": [
+        {"id": "CHANGE_ME_FIREWALL_A", "paired_gateway_id": "CHANGE_ME_GATEWAY_A", "endpoint": "CHANGE_ME_FIREWALL_A_ENDPOINT", "failure_domain": "CHANGE_ME_ZONE_A"},
+        {"id": "CHANGE_ME_FIREWALL_B", "paired_gateway_id": "CHANGE_ME_GATEWAY_B", "endpoint": "CHANGE_ME_FIREWALL_B_ENDPOINT", "failure_domain": "CHANGE_ME_ZONE_B"},
+        {"id": "CHANGE_ME_FIREWALL_C", "paired_gateway_id": "CHANGE_ME_GATEWAY_C", "endpoint": "CHANGE_ME_FIREWALL_C_ENDPOINT", "failure_domain": "CHANGE_ME_ZONE_C"},
+        {"id": "CHANGE_ME_FIREWALL_D", "paired_gateway_id": "CHANGE_ME_GATEWAY_D", "endpoint": "CHANGE_ME_FIREWALL_D_ENDPOINT", "failure_domain": "CHANGE_ME_ZONE_A"}
+      ]
+    },
+    "load_balancer": {"vendor": "CHANGE_ME_EXTERNAL_L4_LOAD_BALANCER", "upstream_ha_vip": "CHANGE_ME_HA_VIP"},
+    "siem": {"endpoint": "CHANGE_ME_SIEM_ENDPOINT", "transport": "CHANGE_ME_TLS_SYSLOG_OR_AGENT", "retention_days": "CHANGE_ME_DAYS"}
+  },
+  "recovery": {
+    "rpo_minutes": "CHANGE_ME_RPO",
+    "rto_minutes": "CHANGE_ME_RTO",
+    "database_retention_days": "CHANGE_ME_DAYS",
+    "audit_retention_days": "CHANGE_ME_DAYS",
+    "backup_age_recipient_fingerprint": "CHANGE_ME_FINGERPRINT",
+    "offline_backup_location": "CHANGE_ME_LOCATION_REFERENCE",
+    "last_restore_test": "CHANGE_ME_DATE"
+  },
+  "approvals": {
+    "network_owner": "CHANGE_ME_NAMED_APPROVER",
+    "security_owner": "CHANGE_ME_NAMED_APPROVER",
+    "application_owner": "CHANGE_ME_NAMED_APPROVER",
+    "operations_owner": "CHANGE_ME_NAMED_APPROVER",
+    "change_id": "CHANGE_ME_CHANGE_ID",
+    "approved_at": "CHANGE_ME_ISO8601_UTC"
+  }
+}

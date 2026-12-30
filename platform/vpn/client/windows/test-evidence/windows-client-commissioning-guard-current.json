@@ -1,0 +1,234 @@
+{
+  "kind": "secure-transmission.windows-client-commissioning-guard-result.v1",
+  "generated_at_utc": "2026-07-31T09:01:01.549Z",
+  "checked_files": {
+    "contract": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-target-commissioning.example.json",
+    "readme": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\README.md",
+    "program": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\Program.cs",
+    "installerManifest": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\WindowsInstallerEvidenceManifest.cs",
+    "serviceConfiguration": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\ClientServiceConfiguration.cs",
+    "runtime": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\ClientServiceRuntime.cs",
+    "wfpCompiler": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Core\\Tunnel\\WfpKillSwitchRuleCompiler.cs",
+    "tpmKeyStore": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Platform.Windows\\Enrollment\\CngTpmDeviceKeyStore.cs",
+    "brokerClient": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Platform.Windows\\Broker\\TunnelBrokerClient.cs",
+    "clientTests": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\tests\\SecureTransmission.Client.Tests\\ClientServiceCompositionTests.cs",
+    "windowsTargetCollector": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\scripts\\collect-windows-client-target-evidence.mjs"
+  },
+  "contract_summary": {
+    "self_checks": 7,
+    "required_self_checks": 7,
+    "wfp_evidence_requirements": 9,
+    "certificate_identity_requirements": 7,
+    "tunnel_evidence_requirements": 8,
+    "installer_evidence_requirements": 7
+  },
+  "checks": [
+    {
+      "name": "checked file keys exactly match the Windows client commissioning source contract",
+      "passed": true
+    },
+    {
+      "name": "contract top-level keys exactly match the Windows client commissioning contract",
+      "passed": true
+    },
+    {
+      "name": "target host keys exactly match the Windows client commissioning contract",
+      "passed": true
+    },
+    {
+      "name": "commissioned path keys exactly match the Windows client commissioning contract",
+      "passed": true
+    },
+    {
+      "name": "self-check rows contain only name, command, expectedExitCode, and mutatesHostState",
+      "passed": true
+    },
+    {
+      "name": "self-check names exactly match the required Windows client self-check set",
+      "passed": true
+    },
+    {
+      "name": "WFP evidence keys exactly match the Windows no-bypass evidence contract",
+      "passed": true
+    },
+    {
+      "name": "certificate and identity evidence keys exactly match the no-PFX TPM identity contract",
+      "passed": true
+    },
+    {
+      "name": "tunnel evidence keys exactly match the IKEv2/IPsec and protected-DNS contract",
+      "passed": true
+    },
+    {
+      "name": "installer evidence keys exactly match the signed fail-closed package contract",
+      "passed": true
+    },
+    {
+      "name": "contract has expected kind",
+      "passed": true
+    },
+    {
+      "name": "completed site contract contains no CHANGE_ME sentinels when required",
+      "passed": true
+    },
+    {
+      "name": "target host requires LocalSystem session zero and 64-bit process",
+      "passed": true
+    },
+    {
+      "name": "target host requires BFE/WFP before service readiness",
+      "passed": true
+    },
+    {
+      "name": "commissioned paths include service, UI, IKEv2/IPsec transport, configuration, and installer manifest",
+      "passed": true
+    },
+    {
+      "name": "all required self-check names are present",
+      "passed": true
+    },
+    {
+      "name": "all self-checks are non-mutating and require exit code zero",
+      "passed": true
+    },
+    {
+      "name": "contract requires WFP persistence, pre-IPC readiness, ACL readback, early boot, DNS transition, encrypted DNS/QUIC leak, app-ID, local-admin, and adapter churn evidence",
+      "passed": true
+    },
+    {
+      "name": "contract forbids PFX/password prompt and requires local-machine non-exportable TPM-backed identity evidence",
+      "passed": true
+    },
+    {
+      "name": "contract requires reviewed IKEv2/IPsec, mTLS pre-IKE assertion delivery, UDP 500/4500 only, exact gateway identity, per-failover assertion, protected DNS after proof, fail-closed disconnect, and reconnect storm evidence",
+      "passed": true
+    },
+    {
+      "name": "contract requires signed MSI/executables/update/uninstall, rollback, audit, SBOM, and hashes",
+      "passed": true
+    },
+    {
+      "name": "Program exposes non-mutating WFP self-check command",
+      "passed": true
+    },
+    {
+      "name": "Program exposes executable inventory self-check command",
+      "passed": true
+    },
+    {
+      "name": "Program exposes service context self-check command",
+      "passed": true
+    },
+    {
+      "name": "Program exposes TPM key lifecycle self-check command",
+      "passed": true
+    },
+    {
+      "name": "Program exposes WTS session self-check command",
+      "passed": true
+    },
+    {
+      "name": "Program exposes installer manifest validator and config validator",
+      "passed": true
+    },
+    {
+      "name": "installer manifest requires LocalSystem automatic session-zero service",
+      "passed": true
+    },
+    {
+      "name": "installer manifest requires protected configuration ACL and no reparse/ADS",
+      "passed": true
+    },
+    {
+      "name": "installer manifest requires WFP reconcile before IPC and fail-closed repair/update",
+      "passed": true
+    },
+    {
+      "name": "installer manifest requires rollback fail-closed and signed elevated uninstall safety",
+      "passed": true
+    },
+    {
+      "name": "service configuration rejects broad group and service SIDs for authorized interactive sessions",
+      "passed": true
+    },
+    {
+      "name": "Windows client tests cover broad interactive-session SID rejection",
+      "passed": true
+    },
+    {
+      "name": "service configuration rejects unsafe executable inventory paths before runtime digest or WFP application-ID use",
+      "passed": true
+    },
+    {
+      "name": "IKEv2/IPsec transport executable is bound to the exact commissioned WFP tunnel-transport role path",
+      "passed": true
+    },
+    {
+      "name": "runtime denies unreviewed IKEv2/IPsec adapter and verifies exact tunnel identity evidence",
+      "passed": true
+    },
+    {
+      "name": "runtime starts only the commissioned IKEv2/IPsec client with assertion on stdin and evidence on stdout",
+      "passed": true
+    },
+    {
+      "name": "runtime requires IKEv2 UDP 500 plus NAT-T UDP 4500 and scrubs ambient TLS/proxy overrides",
+      "passed": true
+    },
+    {
+      "name": "runtime denies unreviewed protected DNS adapter and validates protected DNS inputs",
+      "passed": true
+    },
+    {
+      "name": "WFP compiler blocks undeclared encrypted DNS and QUIC ports",
+      "passed": true
+    },
+    {
+      "name": "WFP compiler requires literal endpoint IPs and exact bootstrap DNS",
+      "passed": true
+    },
+    {
+      "name": "TPM key store uses non-exportable Microsoft Platform Crypto Provider machine key and LocalMachine store",
+      "passed": true
+    },
+    {
+      "name": "broker certificate selector requires LocalMachine exact certificate and rejects exportable keys",
+      "passed": true
+    },
+    {
+      "name": "README states no PFX importer or bundle password exists",
+      "passed": true
+    },
+    {
+      "name": "README documents WFP self-check as non-mutating",
+      "passed": true
+    },
+    {
+      "name": "README documents executable inventory self-check",
+      "passed": true
+    },
+    {
+      "name": "README documents service-context self-check",
+      "passed": true
+    },
+    {
+      "name": "README documents WTS session self-check",
+      "passed": true
+    },
+    {
+      "name": "README documents TPM key self-check limitation versus AIK attestation",
+      "passed": true
+    },
+    {
+      "name": "README documents installer evidence manifest validation requirement",
+      "passed": true
+    },
+    {
+      "name": "Windows target collector writes exact host, self-check, network/WFP/DNS, and certificate/executable reports without raw command payloads",
+      "passed": true
+    }
+  ],
+  "result": "pass",
+  "proof_boundary": "Static local Windows client commissioning evidence. It proves the shipped contract, client source, tests, and runbook retain target-host self-check commands and acceptance requirements for WFP no-bypass, service context, executable inventory, TPM/CNG lifecycle, installer evidence, IKEv2/IPsec identity proof, protected DNS, and no PFX/password-prompt behavior. It does not replace commissioned Windows hardware, signed MSI, target WFP/BFE/packet/leak testing, real TPM AIK attestation, production IdP, or IKEv2/IPsec execution evidence.",
+  "evidence_file": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\test-evidence\\windows-client-commissioning-guard-current.json"
+}

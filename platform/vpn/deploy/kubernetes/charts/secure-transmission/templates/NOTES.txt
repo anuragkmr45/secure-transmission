@@ -1,0 +1,32 @@
+Secure Transmission rendered for {{ .Values.deploymentStage }} in {{ .Values.namespaces.control }}.
+
+This chart does not install the site load balancer, CNI, HA PostgreSQL, CA/RA,
+IdP/MFA, DNS/NTP, offline registry, host input firewall, or no-bypass network
+ACLs. The acknowledged prerequisites remain operator-owned.
+
+Administrator edge: secure-transmission-web {{ .Values.controlIngress.type }}
+{{- if eq .Values.controlIngress.type "NodePort" }} {{ .Values.controlIngress.nodePort }}{{- end }} -> admin-https:8446.
+Enrolled-device access edge: secure-transmission-access {{ .Values.accessIngress.type }}
+{{ .Values.accessIngress.nodePort }} -> access-https:8443. Route only managed-client
+sources for {{ .Values.public.fqdn }} to this edge; route approved administrator
+sources for the same FQDN to the administrator edge.
+{{- if .Values.tunnelBroker.enabled }}
+Broker mTLS edge: secure-transmission-broker {{ .Values.tunnelBroker.ingress.type }}
+{{- if eq .Values.tunnelBroker.ingress.type "NodePort" }} {{ .Values.tunnelBroker.ingress.nodePort }}{{- end }} -> broker-https:{{ .Values.tunnelBroker.listenPort }}.
+The external L4 load balancer must route {{ .Values.public.fqdn }} only to the
+administrator edge and {{ .Values.tunnelBroker.publicFqdn }} only to the broker
+edge without terminating TLS.
+{{- end }}
+PROXY protocol v2 on all Kubernetes TLS edges: {{ .Values.edgeProxyProtocol.enabled }}.
+{{- if .Values.edgeProxyProtocol.enabled }}
+Only networkPolicy.ingressAllowedCidrs may send the PROXY preamble. Do not
+publish either NodePort through a path that bypasses those senders.
+{{- end }}
+
+{{- if .Values.dataPlane.kubernetesManaged }}
+The experimental host-network DaemonSets are enabled. This is acceptance-only.
+The external gateway load balancer must advertise only Ready local endpoints.
+{{- else }}
+The data-plane DaemonSets are disabled. Verify the node-resident systemd
+firewall and gateway ordering on all dedicated gateway workers.
+{{- end }}

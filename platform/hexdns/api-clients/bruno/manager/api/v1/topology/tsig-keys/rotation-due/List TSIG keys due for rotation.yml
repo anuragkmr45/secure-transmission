@@ -1,0 +1,33 @@
+info:
+  name: List TSIG keys due for rotation
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/topology/tsig-keys/rotation-due"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: TSIG rotation plan list envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/topology/tsig-keys/rotation-due"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+
+docs: Requires `topology:tsig_read`; no TSIG secrets are returned.

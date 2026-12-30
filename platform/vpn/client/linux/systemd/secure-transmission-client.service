@@ -1,0 +1,25 @@
+[Unit]
+Description=Secure Transmission Linux client protection monitor
+Requires=secure-transmission-client-baseline.service systemd-resolved.service
+After=secure-transmission-client-baseline.service strongswan.service systemd-resolved.service
+BindsTo=secure-transmission-client-baseline.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node /opt/secure-transmission-client/client/portable/bin/secure-transmission.mjs --config /etc/secure-transmission/client.json watch
+User=root
+Group=root
+UMask=0077
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/secure-transmission/client /run/secure-transmission
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET
+TimeoutStopSec=15s
+
+[Install]
+WantedBy=multi-user.target

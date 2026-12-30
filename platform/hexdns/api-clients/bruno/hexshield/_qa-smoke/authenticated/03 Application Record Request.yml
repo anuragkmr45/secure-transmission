@@ -1,0 +1,46 @@
+info:
+  name: 03 Application Record Request
+  type: http
+  seq: 3
+  tags:
+    - hexshield-smoke
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+  headers:
+    - name: Idempotency-Key
+      value: bruno-app-record-{{appFqdn}}
+  body:
+    type: json
+    data: |-
+      {
+        "fqdn": "{{appFqdn}}",
+        "recordType": "A",
+        "values": ["192.0.2.10"],
+        "owner": "bruno-qa",
+        "reason": "Bruno QA contract smoke placeholder"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("application-record request is accepted or returns contract error envelope", function () {
+          expect([200, 202, 400, 403, 409]).to.include(res.status);
+          if (res.status >= 400) {
+            expect(res.body).to.have.property("errors").that.is.an("array").and.is.not.empty;
+          } else {
+            expect(res.body).to.have.property("data").that.is.an("object");
+            expect(res.body.data).to.have.property("truthModel");
+            expect(res.body.data).to.have.property("changeId").that.is.a("string").and.is.not.empty;
+            expect(res.body).to.have.property("meta").that.is.an("object");
+            expect(res.body).to.have.property("errors").that.is.an("array");
+          }
+        });
+    - type: after-response
+      code: |-
+        if ((res.status === 200 || res.status === 202) && res.body && res.body.data && res.body.data.changeId) {
+          bru.setVar("changeId", res.body.data.changeId);
+        }

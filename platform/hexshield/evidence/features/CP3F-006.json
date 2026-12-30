@@ -1,0 +1,91 @@
+{
+  "row_id": "CP3F-006",
+  "slice_id": "CP3F",
+  "feature": "Dashboard Playwright browser workflow verification against Docker runtime",
+  "classification": "RUNTIME_BROWSER_WORKFLOW_VERIFIED",
+  "verified_at": "2026-07-24T04:15:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "4cb84d47bbff416ff1a7433034b903946ee51e9f",
+  "requirement_ids": [
+    "Prompt section 11 UX verification",
+    "CP3F-RUNTIME-BROWSER-WORKFLOW",
+    "CP3F-RUNTIME-KEYBOARD-RESPONSIVE-ACCESSIBILITY"
+  ],
+  "runtime_setup_commands": [
+    "npm run cp2:prepare-pki-dev",
+    "HEXSHIELD_DB_SECRET=local-development-secret HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=local-development-secret docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=local-development-secret docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=local-development-secret docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki cp hexshield-step-ca:/home/step/certs/root_ca.crt /tmp/hexshield-cp3-root-ca.crt",
+    "npm run cp3:manual-dns-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=/tmp/hexshield-cp3-root-ca.crt npm run cp3:compose-smoke",
+    "npm run cp3:probe-smoke",
+    "npm run cp3:dashboard-workflow-smoke",
+    "npm run cp3:dashboard-accessibility-smoke"
+  ],
+  "runtime_setup_results": [
+    "PASS: CP2 Docker issuance smoke issued app.hexshield.test certificate through the HexDNS DNS-01 fixture and left fixture records cleaned up.",
+    "PASS: CP3 backend, gateway-client, xDS-server, SDS-server, and gateway-server-v2 runtime identities were issued with key_path_present true and serial/fingerprint present.",
+    "PASS: manual DNS runtime smoke recorded DNS_MANUAL_ACTION_REQUIRED then DNS_OBSERVED and dashboard_manual_dns_visible true.",
+    "PASS: gateway compose smoke returned accepted_status 200, backend_mtls_authorized true, wrong/missing SNI rejection, exact xDS version gateway-a-v1, identity header sanitization, and direct backend blocked.",
+    "PASS: probe smoke recorded probe_result PASS, activation_status ACTIVE, application_status ACTIVE, certificate SAN DNS:app.hexshield.test, xDS version gateway-a-v1, SDS gateway secret version gateway-a-sds-v1, and stronger probe checks true.",
+    "PASS: runtime dashboard workflow and accessibility smokes returned dashboard_status 200, qa_full_claimed false, and no secret markers."
+  ],
+  "browser_tool": "Playwright MCP",
+  "runtime_url": "http://127.0.0.1:18080/dashboard",
+  "browser_verification": {
+    "mode": "LIVE_OR_DOCKER_RUNTIME",
+    "desktop_viewport": "1440x1000",
+    "mobile_viewport": "390x844",
+    "desktop_results": [
+      "Accessibility snapshot exposed banner, Primary navigation, Overview, Applications, Application Onboarding, DNS Actions, Gateways, Access Policies, Users and Devices, Operations, Activation Summary, Certificate Center, Audit, and Settings regions.",
+      "Snapshot exposed the runtime onboarding article for app.hexshield.test, the manual DNS action panel, operator workflow cards, activation timeline, activation summary, and certificate center.",
+      "Browser assertions found no missing runtime labels for manual DNS, Active, External verification passed, technical evidence, empty gateway NACK/OPA states, no duplicate IDs, no nav/main overlap, no secret markers, and keyboard Tab focus through Overview then Applications."
+    ],
+    "mobile_results": [
+      "Accessibility snapshot at 390x844 showed primary navigation wrapping and all dashboard sections reachable.",
+      "Browser assertions reported viewport 390, bodyScrollWidth 390, four table wrappers with overflow-x auto, workflow cards and panels fitting the viewport, focus-visible CSS present, responsive CSS present, Active visible, and manual DNS limitation visible."
+    ],
+    "transient_artifacts_removed": true
+  },
+  "cleanup_results": [
+    "PASS: npm run dev:clean -- --project hexshield-cp3 removed project-scoped containers, network, pki artifacts volume, step-ca volume, and /tmp/hexshield-cp3-root-ca.crt.",
+    "PASS: docker ps --filter name=hexshield returned no containers.",
+    "PASS: /tmp and /private/tmp HexShield CP2/CP3 root CA/temp artifact search returned no paths.",
+    "PASS: .playwright-mcp transient snapshot/log artifacts were removed."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": true,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "security_test_results": [
+    "Runtime browser assertions checked rendered dashboard text for obvious private-key, Authorization, Bearer, raw DNS-01, and password markers.",
+    "Manual DNS remains explicitly manual and independently verified, not automated HexDNS application-record deployment.",
+    "Runtime evidence uses local Docker, local step-ca, and HexDNS DNS-01 fixture evidence only; it is not live HexDNS evidence.",
+    "No direct PowerDNS, HexDNS database, zone-file write, broad DNS admin, generic HexDNS CRUD, QA_FULL, or production-ready claim was added."
+  ],
+  "known_limitations": [
+    "This is developer-run Docker runtime browser evidence, not independent QA/UAT.",
+    "OPA, session, and device states are visible dashboard state labels only until CP4 implements runtime identity and policy workflows.",
+    "Live HexDNS and final production key-custody evidence remain external gates."
+  ],
+  "required_to_unblock": [
+    "Obtain independent QA/UAT signoff before QA_FULL.",
+    "Complete CP4 runtime identity/policy/session/device features before those dashboard states can become runtime feature evidence.",
+    "Run live HexDNS evidence commands when endpoint, scoped credentials, and dedicated application-record contract are available."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

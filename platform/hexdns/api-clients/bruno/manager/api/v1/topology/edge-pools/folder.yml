@@ -1,0 +1,7 @@
+info:
+  name: edge-pools
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

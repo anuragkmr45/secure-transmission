@@ -1,0 +1,189 @@
+{
+  "finding_id": "HS-SEC-0006",
+  "title": "Security audit events are lossy and mutable",
+  "classification": "DETECTION_GAP",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "Authentication and mutation failures can be missing or rewritten, undermining investigation and non-repudiation.",
+  "affected_assets": [
+    "audit_events",
+    "session event history"
+  ],
+  "affected_components": [
+    "BFF session store",
+    "PostgreSQL schema",
+    "control-plane services"
+  ],
+  "trust_boundary": "Security event producer -> durable audit store",
+  "cwe": [
+    "CWE-778",
+    "CWE-223"
+  ],
+  "capec": [
+    "CAPEC-93"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V16.3.1",
+    "OWASP ASVS 5.0.0 V16.3.4",
+    "OWASP ASVS 5.0.0 V16.4.2"
+  ],
+  "owasp_api_top10": [
+    "API8:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-BUSL-03"
+  ],
+  "stride": [
+    "Repudiation"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Audit insertion fails or application database role is compromised"
+  ],
+  "reproduction_environment": "Local unit/API fixture plus static PostgreSQL migration, role-contract review, audit CLI checkpoint fixture, and runtime API export fixture.",
+  "reproduction_commands": [
+    "node --test test/cp4-auth.test.js test/db-policy.test.js",
+    "node --test test/audit.test.js",
+    "node --test test/cp4-auth.test.js",
+    "npm run qa:api-authz-surface",
+    "npm run api:contract:check"
+  ],
+  "observed_result": "Before HXV1-M2-033, BFF session-event insertion failures could be swallowed, fixture-login could succeed without durable session audit evidence, and session-event history lacked the same explicit runtime-role append-only boundary as control-plane audit_events. Before HXV1-M2-034, exported audit history lacked a product-supported tamper-evident checkpoint verifier. Before HXV1-M2-036, bounded redacted audit-event export was not exposed as a protected public API contract. Before HXV1-M2-047, session-creation posture rejection paths could deny access without first persisting a dedicated redacted rejection audit event.",
+  "expected_secure_result": "Security events fail safely or enter a durable bounded queue, and runtime roles cannot update, delete, or truncate audit history.",
+  "exploitability": "Requires a storage failure or database-role compromise for tampering; missing events occur on ordinary insertion failure.",
+  "blast_radius": "Forensic visibility across the control plane.",
+  "detection_result": "HXV1-M2-033 makes BFF session creation and revocation fail closed when bff_session_events cannot be persisted, returns a sanitized API 503 for fixture login failures, installs append-only UPDATE/DELETE/TRUNCATE guards for audit_events and bff_session_events, and extends the production role contract to revoke bff_session_events mutation from runtime roles. HXV1-M2-034 adds redacted tamper-evident audit checkpoint generation and stored-checkpoint verification through hexshield audit, with mutation, truncation, reorder, mismatch, event-limit, and redaction regressions. HXV1-M2-036 adds protected GET /api/v1/audit/events/export with role authorization, retention bounds, event-limit failure, timestamp validation, and redacted audit_events plus bff_session_events details. HXV1-M2-047 adds a durable redacted identity.session_creation_rejected audit event for fixture-login and OIDC-callback session posture rejections and fails closed with a sanitized 503 when that rejection audit event cannot be persisted.",
+  "recovery_complexity": "Partial local remediation implemented; tamper-evident checkpointing, bounded redacted API export, and rejected session-creation audit persistence are available locally, but comprehensive event coverage, bounded alert behavior, production checkpoint custody, production retention/export approval, production DBA rollout, crash/restart proof, independent retest, QA/UAT, and production approval remain pending.",
+  "root_cause": "Best-effort session event writes, incomplete append-only database privilege/constraint boundary, missing checkpoint verification for exported audit history, and missing protected bounded runtime export API.",
+  "affected_paths": [
+    "internal/identity/bff-session.js",
+    "services/api/server.js",
+    "migrations/001_core_control_plane.sql",
+    "migrations/004_bff_sessions.sql",
+    "migrations/015_audit_event_append_only.sql",
+    "deploy/postgres/production-roles.sql",
+    "internal/control-plane/db.js",
+    "internal/audit/checkpoint.js",
+    "internal/audit/audit.js",
+    "internal/app/audit-cli.js",
+    "internal/audit/export.js",
+    "schemas/hexshield-control-plane.openapi.json",
+    "schemas/hexshield-api-authorization.manifest.json",
+    "schemas/hexshield-api-surface.manifest.json",
+    "scripts/qa/api-authorization-surface.mjs",
+    "scripts/qa/api-contract-check.mjs",
+    "docs/api/CONTROL_PLANE_API_CONTRACTS.md"
+  ],
+  "proposed_fix": "Partially implemented in HXV1-M2-033, HXV1-M2-034, HXV1-M2-036, and HXV1-M2-047: make critical BFF session audit persistence explicit and fail-closed, return sanitized API errors for session audit store failure, register an append-only migration for control-plane and session audit tables, extend static DB role-contract tests for bff_session_events, provide a redacted tamper-evident audit checkpoint generator/verifier through hexshield audit, expose protected bounded redacted audit export through the public API, and persist redacted session-creation rejection audit events before denying posture-gated login paths. Remaining work is comprehensive security-event coverage, bounded alert behavior, production checkpoint custody and DBA rollout evidence, crash/restart proof, independent retest, QA/UAT, and production approval.",
+  "tests_required": [
+    "Audit insert failure behavior",
+    "Runtime role UPDATE/DELETE/TRUNCATE denial",
+    "Session creation and revocation fail-closed regressions",
+    "Sanitized API failure response",
+    "Login failure event coverage",
+    "Tamper-evident checkpoint mutation detection",
+    "Authorized export and retention bounds",
+    "Viewer denial and privileged audit export role coverage",
+    "Runtime export redaction"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "27fa7b0345acedf297b980d446ce1f23cdf4cf40",
+    "737451ace0597fb04e07ac43671d2030802b31a2",
+    "9c274ebf92b176a373284b4bf4177f807830ea46",
+    "8ceecb008170c0c018b065423cc808a9834c72e0",
+    "dd2c5e925f18cfed07eb4205e5e3b97f729295bd"
+  ],
+  "retest_commands": [
+    "node --check services/api/server.js && node --check scripts/qa/api-contract-check.mjs && node --check test/cp4-auth.test.js && node --check test/api-authorization-surface.test.js",
+    "node --test test/cp4-auth.test.js test/api-authorization-surface.test.js",
+    "npm run api:contract:check",
+    "node --test test/cp4-auth.test.js test/api-authorization-surface.test.js test/audit.test.js",
+    "npm run api:negative",
+    "npm run api:frontend-handoff",
+    "npm run cp4:auth-smoke",
+    "node --test test/cp4-auth.test.js",
+    "node --test test/audit.test.js",
+    "node --test test/api-authorization-surface.test.js",
+    "node --test test/cp4-runtime-policy.test.js test/cp4-external-opa.test.js",
+    "npm run secret-scan",
+    "git diff --check"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for API server, API contract checker, CP4 auth regressions, and authorization-surface regressions.",
+    "PASSED focused CP4 auth plus authorization-surface regressions: 25 pass, 0 fail.",
+    "PASSED public API contract checker: 26 public path templates, 27 public operations, 27 documented operations, 0 failures.",
+    "PASSED CP4 auth, authorization-surface, and audit regressions: 40 pass, 0 fail.",
+    "PASSED API negative contract tests: 4 pass, 0 fail.",
+    "PASSED frontend API handoff check.",
+    "PASSED CP4 auth smoke: 20 pass, 0 fail.",
+    "PASSED HXV1-M2-047 focused CP4 auth, audit, authorization-surface, runtime-policy, and external-OPA regressions before implementation commit.",
+    "PASSED repository secret scan.",
+    "PASSED whitespace validation before implementation commit."
+  ],
+  "regression_results": [
+    "PASSED negative regression: BFF session creation rejects with session_audit_persistence_failed when bff_session_events insertion fails.",
+    "PASSED negative regression: BFF session revocation rejects with session_audit_persistence_failed when session audit persistence fails.",
+    "PASSED API regression: fixture login returns sanitized 503 session_audit_persistence_failed and does not set session cookies when audit persistence fails.",
+    "PASSED DB contract regression: production role contract revokes UPDATE, DELETE, and TRUNCATE on audit_events and bff_session_events from runtime roles.",
+    "PASSED migration regression: migration 015 installs append-only UPDATE/DELETE and TRUNCATE triggers for audit_events and bff_session_events.",
+    "PASSED audit checkpoint regression: checkpoint output omits raw event details and contains only counts, timestamps, source counts, previous digest, and chained digests.",
+    "PASSED audit checkpoint regression: stored-checkpoint verification detects mutation, truncation, reorder, and mismatched event type.",
+    "PASSED audit checkpoint regression: bounded export max-events enforcement fails closed.",
+    "PASSED audit CLI regression: --audit-events-file and --audit-checkpoint-file verify checkpoint evidence without requiring a config file.",
+    "PASSED runtime export regression: audit_events and bff_session_events are exported only inside the requested retention window and token-like details are redacted.",
+    "PASSED runtime export negative regression: a since timestamp outside retention fails with audit_export_since_outside_retention.",
+    "PASSED runtime export negative regression: a limit above HEXSHIELD_AUDIT_EXPORT_MAX_EVENTS fails with audit_export_limit_exceeded.",
+    "PASSED runtime export negative regression: selected rows above the requested limit fail closed with audit_export_event_limit_exceeded.",
+    "PASSED API authorization regression: viewer role is denied for GET /api/v1/audit/events/export before export success.",
+    "PASSED API authorization regression: auditor role receives a bounded redacted export through the BFF-protected route.",
+    "PASSED runtime audit export regression: retained audit_events and bff_session_events are merged, bounded, and redacted.",
+    "PASSED runtime audit export negative regression: retention-window violations fail closed with a stable code.",
+    "PASSED runtime audit export negative regression: event-limit overflow returns a bounded 413 error.",
+    "PASSED API audit export regression: viewer role is denied and auditor role receives only redacted event details.",
+    "PASSED rejection-audit regression: fixture-login posture denial persists an identity.session_creation_rejected event with hashed identity metadata.",
+    "PASSED rejection-audit regression: OIDC-callback posture denial persists an identity.session_creation_rejected event and clears transaction and BFF cookies.",
+    "PASSED fail-closed regression: audit persistence failure during rejected session creation returns a sanitized 503 and does not create a session or session cookies."
+  ],
+  "residual_risk": "Finding remains FIXING, not closed. Local critical session-event loss, append-only mutation boundaries, tamper-evident checkpoint mutation detection, protected bounded redacted audit export, and rejected session-creation audit persistence are implemented. Closure still requires independent retest, human QA/UAT, production DBA rollout evidence, production checkpoint custody and retention/export approval, crash/restart proof, bounded alert behavior, and broader security-event coverage.",
+  "external_blockers": [],
+  "verified_at": "2026-08-08T06:23:37Z",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-06T01:30:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused source and regression review reproduced the swallowed BFF session-event persistence path and confirmed bff_session_events lacked explicit append-only runtime-role coverage."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-06T01:32:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The session-event insert failure path could permit successful session issuance without durable session audit evidence, and session-event history lacked explicit UPDATE/DELETE/TRUNCATE denial coverage."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-06T01:33:00+05:30",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The local remediation plan scoped to fail-closed BFF session audit persistence, sanitized API failure handling, append-only audit table triggers, and role-contract tests while preserving broader checkpoint and retention work."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-08T06:23:37Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-033 commits 27fa7b0345acedf297b980d446ce1f23cdf4cf40 and 737451ace0597fb04e07ac43671d2030802b31a2 implement the local fail-closed session audit path and append-only database guard; HXV1-M2-034 commit 9c274ebf92b176a373284b4bf4177f807830ea46 implements redacted tamper-evident audit checkpoint generation and stored-checkpoint verification through hexshield audit; HXV1-M2-036 commit 8ceecb008170c0c018b065423cc808a9834c72e0 adds protected bounded redacted audit export API coverage and contract reconciliation; HXV1-M2-047 commit dd2c5e925f18cfed07eb4205e5e3b97f729295bd adds redacted audit persistence for fixture-login and OIDC-callback session posture rejections and fails closed if that audit event cannot be persisted. The finding remains open for independent retest, human QA/UAT, production DBA rollout, production checkpoint custody/retention/export approval, crash/restart proof, bounded alert behavior, and comprehensive production security-event coverage."
+    }
+  ]
+}

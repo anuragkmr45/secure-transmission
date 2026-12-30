@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+test("CP4 local OPA policy and smoke command are project-scoped", () => {
+  const rego = readFileSync(new URL("../policies/opa/hexshield.rego", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../scripts/cp4/opa-runtime-smoke.mjs", import.meta.url), "utf8");
+  const rolloutScript = readFileSync(new URL("../scripts/cp4/opa-bundle-rollout-smoke.mjs", import.meta.url), "utf8");
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+
+  assert.match(rego, /package hexshield\.authz/);
+  assert.match(rego, /default allow := false/);
+  assert.match(rego, /ROLE_MISSING/);
+  assert.match(rego, /MFA_REQUIRED/);
+  assert.match(rego, /MANAGED_DEVICE_REQUIRED/);
+  assert.match(rego, /DEVICE_REVOKED/);
+  assert.match(rego, /WORKLOAD_IDENTITY_REQUIRED/);
+  assert.match(rego, /WORKLOAD_IDENTITY_NOT_ALLOWED/);
+  assert.match(rego, /allowed_workload_identities/);
+  assert.equal(pkg.scripts["cp4:opa-runtime-smoke"], "node scripts/cp4/opa-runtime-smoke.mjs");
+  assert.equal(pkg.scripts["cp4:opa-bundle-rollout-smoke"], "node scripts/cp4/opa-bundle-rollout-smoke.mjs");
+  assert.match(script, /hexshield-cp4-opa-smoke/);
+  assert.match(script, /WORKLOAD_IDENTITY_REQUIRED/);
+  assert.match(script, /WORKLOAD_IDENTITY_NOT_ALLOWED/);
+  assert.match(script, /contains_live_opa_evidence: false/);
+  assert.match(script, /contains_production_opa_evidence: false/);
+  assert.match(rolloutScript, /hexshield-cp4-opa-bundle-smoke/);
+  assert.match(rolloutScript, /allowed_workload_identities/);
+  assert.match(rolloutScript, /WORKLOAD_IDENTITY_REQUIRED/);
+  assert.match(rolloutScript, /WORKLOAD_IDENTITY_NOT_ALLOWED/);
+  assert.match(rolloutScript, /createSignedPolicyBundle/);
+  assert.match(rolloutScript, /verifyPolicyBundle/);
+  assert.match(rolloutScript, /contains_signed_bundle_rollout_evidence: true/);
+  assert.match(rolloutScript, /contains_live_opa_evidence: false/);
+  assert.match(rolloutScript, /contains_production_opa_evidence: false/);
+  assert.doesNotMatch(script, /docker system prune|docker volume prune|docker network prune/);
+  assert.doesNotMatch(rolloutScript, /docker system prune|docker volume prune|docker network prune/);
+  assert.doesNotMatch(script, /PRIVATE KEY|Authorization|Bearer|client_secret/i);
+  assert.doesNotMatch(rolloutScript, /PRIVATE KEY|Authorization|Bearer|client_secret/i);
+});

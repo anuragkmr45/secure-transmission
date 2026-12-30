@@ -1,0 +1,7 @@
+{
+  "challenge_fqdn": "_acme-challenge.api.acme-agent-1784933509.corp.internal.",
+  "fqdn": "api.acme-agent-1784933509.corp.internal.",
+  "request_id": "dns01-cleanup-20260725-0001",
+  "value": "JxV9G_uL75C2FfiD4c5TDbQqVZ0W5y9MNQOQf6q1W8A",
+  "zone": "acme-agent-1784933509.corp.internal."
+}

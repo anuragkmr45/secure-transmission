@@ -1,0 +1,18 @@
+
+digraph G {
+  graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.5", ranksep="0.5"];
+  node [shape=box, style="rounded,filled", fillcolor="#F7F7F7", color="#333333", fontname="DejaVu Sans", fontsize=10];
+  edge [color="#555555", fontname="DejaVu Sans", fontsize=9];
+  start [label="Service/device requests identity"];
+  policy [label="Policy engine validates profile\nname, SAN, mTLS requirement"];
+  dns [label="DNS adapter creates/validates\n_acme-challenge TXT only", fillcolor="#FFF7E6"];
+  acme [label="Private ACME CA validates DNS-01", fillcolor="#EAF2FF"];
+  cert [label="Certificate + trust bundle issued"];
+  install [label="Atomic install to proxy/native client"];
+  run [label="Runtime TLS/mTLS"];
+  renew [label="Auto renewal before expiry"];
+  audit [label="Audit, expiry alert, revoke on compromise", fillcolor="#F3EDFF"];
+  start -> policy -> dns -> acme -> cert -> install -> run -> renew -> policy;
+  run -> audit;
+  renew -> audit;
+}

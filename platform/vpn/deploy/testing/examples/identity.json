@@ -1,0 +1,9 @@
+{
+  "username": "tester.allowed",
+  "display_name": "Allowed Test User",
+  "kind": "user",
+  "status": "active",
+  "groups": ["test-erp-users"],
+  "roles": [],
+  "attributes": {}
+}

@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-007",
+  "slice_id": "HXV1-M2",
+  "feature": "Restore readiness state-machine partial remediation",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_PARTIAL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T16:19:18+05:30",
+  "owner": "HexShield engineering",
+  "date": "2026-08-05",
+  "implemented": [
+    "Kept restore_guard armed when reconciliation returns FORWARD_RECOVERY_REQUIRED so normal API, worker, and xDS/SDS read paths stay fail-closed until restore watermarks resolve.",
+    "Added restore readiness inspection over application_restore_watermarks and control_plane_restore_watermarks instead of relying only on the restore_guard boolean.",
+    "Allowed only the xDS/SDS state-store save path to proceed during unresolved forward recovery, while armed restore without a reconciled checkpoint still fails closed.",
+    "Made application forward recovery generation idempotent when the application watermark already records a recovered generation.",
+    "Added exact checkpoint-generation digest enforcement on xDS/SDS state-store saves before a watermark can be validated.",
+    "Added an API runtime restore-readiness gate so /readyz and non-health request paths return 503 while restore reconciliation is pending.",
+    "Moved HS-SEC-0016 to FIXING instead of CLOSED because certificate revocation/expiry, retired trust, and OPA policy restore domains are still not checkpointed or forward-recovered."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/control-plane/restore-reconciliation.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check services/xds/state-store.js && node --check services/sds/state-store.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check services/api/server.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --check test/control-plane.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/control-plane.test.js",
+      "result": "passed",
+      "pass": 13,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/restore-reconciliation.test.js",
+      "result": "passed",
+      "pass": 3,
+      "fail": 0,
+      "skipped": 1
+    },
+    {
+      "command": "node --test test/worker-control-plane.test.js",
+      "result": "passed",
+      "pass": 1,
+      "fail": 0,
+      "skipped": 1
+    },
+    {
+      "command": "npm test",
+      "result": "passed",
+      "pass": 415,
+      "fail": 0,
+      "skipped": 2
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "node scripts/evidence/validate-security-findings.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "npm run tracker:validate",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Pending application/control-plane restore watermarks keep restore readiness fail-closed.",
+    "A running API process returns 503 for /readyz and non-health request paths while restore reconciliation is pending, while /healthz remains available.",
+    "Forward recovery save allowance is limited to xDS/SDS state-store writes and still enforces minimum generation, monotonic generation, and exact checkpoint-generation digest checks.",
+    "Application forward recovery replay does not create duplicate recovered generations or duplicate forward-recovery outbox events in the database-gated test definition.",
+    "Armed restore without a reconciled checkpoint remains fail-closed even when forward recovery is requested.",
+    "No private key bytes, raw DNS-01 values, bearer tokens, Authorization headers, live HexDNS, QA_FULL, Docker runtime pass, production DR/PITR, or production-ready claim is added."
+  ],
+  "external_gates": [
+    "certificate_revocation_expiry_restore_domain",
+    "retired_trust_restore_domain",
+    "opa_policy_restore_domain",
+    "docker_restore_runtime_retest",
+    "production_dr_pitr",
+    "production_checkpoint_key_custody",
+    "independent_qa",
+    "uat"
+  ],
+  "evidence_files": [
+    "internal/control-plane/restore-reconciliation.js",
+    "services/api/server.js",
+    "services/xds/state-store.js",
+    "services/sds/state-store.js",
+    "test/control-plane.test.js",
+    "test/restore-reconciliation.test.js",
+    "test/worker-control-plane.test.js",
+    "evidence/security/findings/HS-SEC-0016.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "docker_runtime_claimed": false,
+    "restore_finding_closed": false
+  }
+}

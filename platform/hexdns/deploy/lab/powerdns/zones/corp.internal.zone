@@ -1,0 +1,22 @@
+$ORIGIN corp.internal.
+$TTL 300
+@ 3600 IN SOA ns1.corp.internal. hostmaster.corp.internal. (
+  2026060701
+  7200
+  3600
+  1209600
+  3600
+)
+@ 3600 IN NS ns1.corp.internal.
+@ 3600 IN NS ns2.corp.internal.
+ns1 300 IN A 10.20.4.11
+ns2 300 IN A 10.20.4.12
+repo 300 IN A 10.20.4.11
+git 300 IN A 10.20.4.12
+registry 300 IN A 10.20.4.20
+ntp 900 IN A 10.20.4.30
+ca 900 IN A 10.20.4.40
+ldap 300 IN A 10.20.4.50
+maven 600 IN CNAME repo.corp.internal.
+pypi 600 IN CNAME repo.corp.internal.
+docker 600 IN CNAME registry.corp.internal.

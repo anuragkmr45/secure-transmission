@@ -1,0 +1,149 @@
+{
+  "finding_id": "HS-SEC-0008",
+  "title": "Offline release verification does not bind the signed attestation to every artifact and safe bundle member",
+  "classification": "SUPPLY_CHAIN_FINDING",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:H/SC:N/SI:H/SA:H",
+  "cvss_score": 7.4,
+  "business_impact": "A modified, added, or symlink-substituted artifact may pass the signed release-attestation check or unsigned operator verification.",
+  "affected_assets": [
+    "offline bundle",
+    "release attestation",
+    "installation inputs"
+  ],
+  "affected_components": [
+    "release integrity",
+    "offline packager",
+    "package CLI"
+  ],
+  "trust_boundary": "Build/release producer -> air-gapped operator",
+  "cwe": [
+    "CWE-345",
+    "CWE-59",
+    "CWE-494"
+  ],
+  "capec": [
+    "CAPEC-438"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V5.3.2"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Attacker can alter a bundle after attestation or add/replace a member"
+  ],
+  "reproduction_environment": "Temporary local bundle with ordinary text artifacts and repository-generated Ed25519 test keys; no executable payload.",
+  "reproduction_commands": [
+    "node --test test/cp6-release-integrity.test.js test/packaging.test.js"
+  ],
+  "observed_result": "Prior attestation verification hashed metadata files only, bundle verification enumerated only manifest entries and followed filesystem links, and package verify did not require the signed attestation. The fixed implementation signs an artifact-set digest, runs complete offline bundle verification inside signed verification, rejects unmanifested members and symlinks, and exposes package verify-signed for the operator path.",
+  "expected_secure_result": "One operator command verifies the signature, complete canonical membership, path/link safety, and every actual artifact byte before any import.",
+  "exploitability": "Requires write access to transferred/staged bundle contents.",
+  "blast_radius": "All systems installed from the compromised bundle.",
+  "detection_result": "Focused regressions now reject post-attestation extra members, symlink substitution without following the target, manifest tamper, rollback without explicit target, and CLI signed-verification failure without mutating bundle metadata.",
+  "recovery_complexity": "Local dev remediation is complete for directory-bundle release attestation and offline package verification. Production release-signing authority, external provenance-service attestation, independent QA, and UAT remain separate gates.",
+  "root_cause": "Signature verification and artifact verification are separate and neither enforces a closed, no-link bundle membership set.",
+  "affected_paths": [
+    "internal/packaging/release-integrity.js",
+    "internal/packaging/offline.js",
+    "internal/app/package-cli.js",
+    "scripts/cp6/release-integrity-smoke.mjs",
+    "test/cp6-release-integrity.test.js",
+    "docs/runbooks/OFFLINE_AIRGAP_PACKAGING.md"
+  ],
+  "proposed_fix": "Make signed verification call complete offline verification; enumerate and reject extras/links; require it in the operator CLI and preserve atomic no-change-on-failure behavior.",
+  "tests_required": [
+    "Post-attestation artifact tamper rejection",
+    "Extra member rejection",
+    "Symlink rejection without target read",
+    "CLI signed verification and no-change failure"
+  ],
+  "status": "CLOSED",
+  "fix_commits": [
+    "a7e2e74236cd0338cd4ce51d36b84be8fec47e33"
+  ],
+  "retest_commands": [
+    "node --test test/cp6-release-integrity.test.js",
+    "node --test test/packaging.test.js test/cli.test.js",
+    "npm run cp6:release-integrity-smoke",
+    "npm run cp6:release-regression-smoke"
+  ],
+  "retest_results": [
+    "PASSED executed local retest: release attestation, offline packaging, package CLI, and release-regression smoke tests passed with signed verification enabled.",
+    "PASSED executed local retest: cp6:release-regression-smoke ran npm test, build/lint, fmt, secret scan, tracker validation, GA readiness, release-integrity smoke, failure-regression smoke, diff check, and cleanup gates."
+  ],
+  "regression_results": [
+    "PASSED negative regression: post-attestation unmanifested member is rejected through release_offline_bundle_verification_failed with offline_bundle_unmanifested_member.",
+    "PASSED negative regression: symlink substitution is rejected without following the missing target and does not report offline_artifact_missing.",
+    "PASSED negative regression: package verify-signed failure after bundle tamper leaves manifest and attestation bytes unchanged."
+  ],
+  "residual_risk": "Closed for local dev directory-bundle release integrity. This does not claim production release-signing authority approval, external provenance-service attestation, independent QA, UAT, QA_FULL, or production readiness.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T09:14:30Z",
+  "verified_by_role": "independent local security retest reviewer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T09:08:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Focused local review confirmed signed release verification did not call complete offline bundle verification and offline verification did not enforce a closed no-symlink bundle membership set."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T09:09:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected signed artifact-set binding, complete offline verification inside attestation verification, explicit unmanifested-member and symlink rejection, and a public-key-only package verify-signed operator command."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T09:10:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented closed bundle membership enumeration, lstat-based symlink rejection, signed artifact-set digest verification, and CLI signed verification."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T09:11:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Commit a7e2e74236cd0338cd4ce51d36b84be8fec47e33 added the local code fix, focused regressions, smoke coverage, and operator runbook updates."
+    },
+    {
+      "status": "INDEPENDENT_RETEST",
+      "changed_at": "2026-08-05T09:12:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Focused and release-regression local retest commands were rerun against the fixed tree."
+    },
+    {
+      "status": "RETEST_PASSED",
+      "changed_at": "2026-08-05T09:14:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Retest passed and negative regressions rejected post-attestation extras, symlink substitution, rollback without explicit target, and CLI signed-verification tamper without metadata mutation."
+    },
+    {
+      "status": "CLOSED",
+      "changed_at": "2026-08-05T09:14:30Z",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "Local dev evidence satisfies the finding-specific fix and regression requirements without claiming production release-signing approval or QA_FULL."
+    }
+  ]
+}

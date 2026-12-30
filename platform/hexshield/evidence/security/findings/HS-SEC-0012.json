@@ -1,0 +1,170 @@
+{
+  "finding_id": "HS-SEC-0012",
+  "title": "Compose shares private-key storage across unrelated service identities",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+  "cvss_score": 8.1,
+  "business_impact": "Compromise of one same-UID service could previously read private keys for gateways, backend, or control-plane peers and impersonate them.",
+  "affected_assets": [
+    "gateway private keys",
+    "backend private keys",
+    "client private keys"
+  ],
+  "affected_components": [
+    "worker",
+    "backend",
+    "xDS",
+    "SDS",
+    "Envoy",
+    "probe",
+    "Compose volumes"
+  ],
+  "trust_boundary": "Compromised container -> another workload's key custody",
+  "cwe": [
+    "CWE-732",
+    "CWE-922"
+  ],
+  "capec": [
+    "CAPEC-159"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V11.1.1",
+    "OWASP ASVS 5.0.0 V13.3.2"
+  ],
+  "owasp_api_top10": [],
+  "wstg": [
+    "WSTG-v42-CONF-09"
+  ],
+  "stride": [
+    "Information Disclosure",
+    "Spoofing"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Attacker obtains code execution as one container's UID"
+  ],
+  "reproduction_environment": "Project-scoped Compose runtime; tests emit only readable/not-readable booleans and never key bytes or hashes.",
+  "reproduction_commands": [
+    "npm run cp3:nonroot-key-custody-smoke"
+  ],
+  "observed_result": "Historical reproduction before HXV1-M2-006 found one PKI artifact volume and UID 101 shared broadly, and the existing smoke explicitly expected Envoy to read multiple identities' private keys. HXV1-M2-009 retested a fresh project-scoped pki plus gateway stack and proved the fixed runtime now exposes only scoped identity mounts: required own-key reads succeed, foreign private-key reads fail for Envoy, backend, xDS, SDS, and probe, and private-key files remain owner-only.",
+  "expected_secure_result": "Each service can read only its own minimum key material; unrelated-key readability is false.",
+  "exploitability": "Required compromise of any container with the historical broad shared mount.",
+  "blast_radius": "Multiple workload identities and all traffic protected by their keys.",
+  "detection_result": "The fresh non-root key-custody smoke now checks only boolean own-key and foreign-key access results plus owner/mode metadata, and the aggregate CP3 public-interface smoke preserved gateway behavior after isolation.",
+  "recovery_complexity": "Local Docker reference profile remediation is complete. Production custody provider approval and production runtime evidence remain separate external gates.",
+  "root_cause": "The historical reference topology used a shared artifact volume and common UID instead of per-identity custody boundaries.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml",
+    "internal/control-plane/pki-issuer.js",
+    "internal/control-plane/issued-response-ledger.js",
+    "services/xds/server.js",
+    "services/sds/server.js",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs",
+    "test/cp2-pki.test.js",
+    "test/cp3-gateway.test.js"
+  ],
+  "proposed_fix": "Split issuance/staging from per-service read-only key mounts or use scoped SDS/custody identities; assert negative cross-read at runtime. HXV1-M2-009 verifies the local Docker reference profile from a fresh project-scoped stack.",
+  "tests_required": [
+    "Per-service cross-key unreadability matrix",
+    "Own-key positive access",
+    "Negative regression: foreign private-key read attempts from unrelated runtime services fail",
+    "Rotation after mount isolation",
+    "Fresh project-scoped Docker runtime cross-read smoke from a clean pki plus gateway stack"
+  ],
+  "status": "CLOSED",
+  "fix_commits": [
+    "ad0344c4497423a626707a285647af57d5b19981"
+  ],
+  "retest_commands": [
+    "npm run dev:clean",
+    "npm run cp2:prepare-pki-dev",
+    "npm run cp3:prepare-dev-auth",
+    "HEXSHIELD_DB_SECRET=<redacted-local-db-secret> HEXSHIELD_CP2_ISSUANCE_ENABLED=true docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile pki up -d --build --force-recreate hexshield-db hexshield-api hexshield-worker hexshield-hexdns-fixture hexshield-step-ca",
+    "npm run cp2:compose-smoke",
+    "HEXSHIELD_DB_SECRET=<redacted-local-db-secret> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 exec -T hexshield-worker node scripts/cp3/prepare-backend-mtls.mjs",
+    "HEXSHIELD_DB_SECRET=<redacted-local-db-secret> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 --profile gateway up -d --build --force-recreate hexshield-test-backend hexshield-xds hexshield-sds envoy-gateway-a hexshield-probe",
+    "HEXSHIELD_DB_SECRET=<redacted-local-db-secret> docker compose -f deploy/compose/docker-compose.yml -p hexshield-cp3 cp hexshield-step-ca:/home/step/certs/root_ca.crt <redacted-local-root-ca-path>",
+    "npm run cp3:nonroot-key-custody-smoke",
+    "HEXSHIELD_CP3_ROOT_CA=<redacted-local-root-ca-path> npm run cp3:qa-public-interface-smoke",
+    "node --test test/cp2-pki.test.js",
+    "node --test test/cp3-gateway.test.js",
+    "node --test test/xds-sds-security.test.js"
+  ],
+  "retest_results": [
+    "PASSED executed local retest: fresh project-scoped Docker pki plus gateway stack started, CP2 issuance smoke passed, runtime identities were prepared, and cp3:nonroot-key-custody-smoke proved own-key access plus foreign-key denial for Envoy, backend, xDS, SDS, and probe.",
+    "PASSED executed local retest: cp3:qa-public-interface-smoke passed after the scoped-mount retest with exact gateway identity, backend mTLS, xDS/SDS state, SDS rotation/NACK retention, manual DNS onboarding, independent probe activation, dashboard checks, backend identity/certificate/SPIFFE negative paths, and control-plane outage continuity.",
+    "PASSED executed local retest: focused CP2, CP3, and xDS/SDS protocol tests passed after the runtime retest."
+  ],
+  "regression_results": [
+    "PASSED negative regression: CP2 runtime artifact publication works with an existing read-only live parent and does not require chmod on the read-only parent.",
+    "PASSED negative runtime regression: foreign private-key read attempts from every unrelated runtime service returned false while each service's own required keys remained readable and owner-only.",
+    "PASSED negative protocol regression: xDS/SDS ACK/NACK handling accepts real Envoy nonce-bound semantics without accepting invented, wrong-version, or wrong-resource acknowledgements."
+  ],
+  "residual_risk": "Closed for local Docker reference-profile runtime key isolation. Production custody provider approval, independent QA/UAT, live HexDNS, remaining open P1 findings, and production readiness remain separate gates.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T17:28:26+05:30",
+  "verified_by_role": "independent local security retest reviewer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remained unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T16:20:00+05:30",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Historical local runtime evidence showed broad shared PKI mount exposure and same-UID cross-identity key readability in the reference profile."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T16:30:00+05:30",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected scoped per-identity Docker mounts, boolean foreign-key checks, and focused runtime retest."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T16:45:00+05:30",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented scoped runtime publication compatibility and Envoy-compatible acknowledgement handling needed for the fresh CP3 retest."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T17:28:23+05:30",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Commit ad0344c4497423a626707a285647af57d5b19981 added the local implementation and focused regressions."
+    },
+    {
+      "status": "INDEPENDENT_RETEST",
+      "changed_at": "2026-08-05T17:28:24+05:30",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Fresh project-scoped Docker retest and focused test commands were reviewed against the fixed tree."
+    },
+    {
+      "status": "RETEST_PASSED",
+      "changed_at": "2026-08-05T17:28:25+05:30",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Retest passed and negative cross-service private-key reads were denied without printing private-key bytes or hashes."
+    },
+    {
+      "status": "CLOSED",
+      "changed_at": "2026-08-05T17:28:26+05:30",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "Local Docker reference-profile evidence satisfies HS-SEC-0012 closure while production custody and human/external gates remain separate."
+    }
+  ]
+}

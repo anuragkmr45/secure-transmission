@@ -1,0 +1,7 @@
+info:
+  name: _qa-smoke
+  type: folder
+  seq: 0
+
+request:
+  auth: inherit

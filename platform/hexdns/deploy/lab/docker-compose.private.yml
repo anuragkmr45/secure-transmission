@@ -1,0 +1,238 @@
+# HexDNS private-stack compose.
+#
+# Purpose:
+# - Run the HexDNS control plane and DNS data plane on an internal Docker
+#   network without publishing host ports.
+# - Keep PostgreSQL, the PowerDNS HTTP API, and implementation-only services
+#   private to the stack.
+# - Combine with docker-compose.exposed.yml only when another machine on a
+#   private lab/on-prem network must reach DNS or the Manager API.
+#
+# This is still a lab/deployment-proof compose file, not a production installer.
+# Air-gapped deployments must mirror the referenced images into an internal
+# registry before use.
+
+x-hexdns-manager-run-script: &hexdns-manager-run-script |
+  version_file=/workspace/VERSION
+  if [ ! -f "$$version_file" ] || [ -L "$$version_file" ]; then
+    printf '%s\n' 'hexdns-manager: canonical VERSION is missing or invalid' >&2
+    exit 2
+  fi
+  version=$$(sed -n '1p' "$$version_file")
+  if ! printf '%s\n' "$$version" | cmp -s - "$$version_file"; then
+    printf '%s\n' 'hexdns-manager: canonical VERSION must be exactly one newline-terminated line' >&2
+    exit 2
+  fi
+  if ! printf '%s\n' "$$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?$'; then
+    printf '%s\n' 'hexdns-manager: canonical VERSION has invalid product-version syntax' >&2
+    exit 2
+  fi
+  case "$${1:-}" in
+    migrate) set -- migrate ;;
+    serve) set -- ;;
+    *)
+      printf '%s\n' 'hexdns-manager: invalid lab launch mode' >&2
+      exit 2
+      ;;
+  esac
+  exec go run -trimpath -ldflags "-X main.buildVersion=$$version" ./cmd/hexdns-manager "$$@"
+
+services:
+  manager-db:
+    image: ${HEXDNS_LAB_POSTGRES_IMAGE:-postgres:16-alpine}
+    environment:
+      POSTGRES_DB: ${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}
+      POSTGRES_USER: ${HEXDNS_MANAGER_DB_USER:-hexdns}
+      POSTGRES_PASSWORD: ${HEXDNS_MANAGER_DB_PASSWORD:-hexdns-lab-only}
+    expose:
+      - "5432"
+    volumes:
+      - manager-db-data:/var/lib/postgresql/data
+      - ./postgres/manager-init.sql:/docker-entrypoint-initdb.d/001-manager-init.sql:ro
+    networks:
+      private:
+        ipv4_address: 172.29.53.2
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HEXDNS_MANAGER_DB_USER:-hexdns} -d ${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pdns-db:
+    image: ${HEXDNS_LAB_POSTGRES_IMAGE:-postgres:16-alpine}
+    environment:
+      POSTGRES_DB: ${HEXDNS_PDNS_DB_NAME:-pdns}
+      POSTGRES_USER: ${HEXDNS_PDNS_DB_USER:-pdns}
+      POSTGRES_PASSWORD: ${HEXDNS_PDNS_DB_PASSWORD:-pdns-lab-only}
+    expose:
+      - "5432"
+    volumes:
+      - pdns-db-data:/var/lib/postgresql/data
+      - ./postgres/pdns-init.sql:/docker-entrypoint-initdb.d/001-pdns-init.sql:ro
+    networks:
+      private:
+        ipv4_address: 172.29.53.3
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HEXDNS_PDNS_DB_USER:-pdns} -d ${HEXDNS_PDNS_DB_NAME:-pdns}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pdns-auth:
+    image: ${HEXDNS_LAB_POWERDNS_AUTH_IMAGE:-powerdns/pdns-auth-49:latest}
+    depends_on:
+      pdns-db:
+        condition: service_healthy
+    environment:
+      PDNS_AUTH_LAUNCH: gpgsql
+      PDNS_AUTH_GPGSQL_HOST: pdns-db
+      PDNS_AUTH_GPGSQL_PORT: "5432"
+      PDNS_AUTH_GPGSQL_DBNAME: ${HEXDNS_PDNS_DB_NAME:-pdns}
+      PDNS_AUTH_GPGSQL_USER: ${HEXDNS_PDNS_DB_USER:-pdns}
+      PDNS_AUTH_GPGSQL_PASSWORD: ${HEXDNS_PDNS_DB_PASSWORD:-pdns-lab-only}
+      PDNS_AUTH_API: "yes"
+      PDNS_AUTH_API_KEY: ${HEXDNS_POWERDNS_API_KEY:-${HEXDNS_LAB_POWERDNS_API_KEY:-lab-api-key}}
+      PDNS_AUTH_WEBSERVER: "yes"
+      PDNS_AUTH_WEBSERVER_ADDRESS: 0.0.0.0
+      PDNS_AUTH_WEBSERVER_ALLOW_FROM: ${HEXDNS_PRIVATE_PDNS_WEBSERVER_ALLOW_FROM:-172.29.53.0/24}
+      PDNS_AUTH_LOCAL_ADDRESS: 0.0.0.0
+      PDNS_AUTH_LOCAL_PORT: "53"
+    expose:
+      - "53/udp"
+      - "53/tcp"
+      - "8081"
+    volumes:
+      - ./powerdns/pdns.conf:/etc/powerdns/pdns.conf:ro
+    networks:
+      private:
+        ipv4_address: 172.29.53.10
+
+  unbound:
+    image: ${HEXDNS_LAB_UNBOUND_IMAGE:-mvance/unbound:latest}
+    depends_on:
+      - pdns-auth
+    expose:
+      - "53/udp"
+      - "53/tcp"
+    volumes:
+      - ./unbound/unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+    networks:
+      private:
+        ipv4_address: 172.29.53.20
+
+  dnsdist:
+    image: ${HEXDNS_LAB_DNSDIST_IMAGE:-powerdns/dnsdist-20:2.0.7}
+    depends_on:
+      - unbound
+    expose:
+      - "53/udp"
+      - "53/tcp"
+      - "8083"
+    volumes:
+      - ./dnsdist/dnsdist.conf:/etc/dnsdist/dnsdist.conf:ro
+    networks:
+      private:
+        ipv4_address: 172.29.53.30
+        aliases:
+          - hexdns-dns.private.internal
+          - hexdns-dns.lab.internal
+
+  manager-migrate:
+    image: ${HEXDNS_LAB_GO_IMAGE:-golang:1.22-alpine}
+    depends_on:
+      manager-db:
+        condition: service_healthy
+    environment:
+      HEXDNS_DATABASE_URL: postgresql://${HEXDNS_MANAGER_DB_USER:-hexdns}:${HEXDNS_MANAGER_DB_PASSWORD:-hexdns-lab-only}@manager-db:5432/${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}?sslmode=disable
+      HEXDNS_DNS_PROVIDER: mock
+    volumes:
+      - ../..:/workspace:ro
+    working_dir: /workspace/services/manager-api
+    command:
+      - /bin/sh
+      - -euc
+      - *hexdns-manager-run-script
+      - hexdns-manager-versioned
+      - migrate
+    restart: "no"
+    networks:
+      private:
+        ipv4_address: 172.29.53.41
+
+  manager-api:
+    image: ${HEXDNS_LAB_GO_IMAGE:-golang:1.22-alpine}
+    depends_on:
+      manager-db:
+        condition: service_healthy
+      pdns-auth:
+        condition: service_started
+      manager-migrate:
+        condition: service_completed_successfully
+    environment:
+      HEXDNS_MANAGER_ADDR: :8080
+      HEXDNS_CORS_ENABLED: "true"
+      HEXDNS_CORS_ALLOWED_ORIGINS: ${HEXDNS_CORS_ALLOWED_ORIGINS:-http://hexdns-manager.private.internal:8080}
+      HEXDNS_DATABASE_URL: postgresql://${HEXDNS_MANAGER_DB_USER:-hexdns}:${HEXDNS_MANAGER_DB_PASSWORD:-hexdns-lab-only}@manager-db:5432/${HEXDNS_MANAGER_DB_NAME:-hexdns_manager}?sslmode=disable
+      HEXDNS_DNS_PROVIDER: powerdns
+      HEXDNS_ALLOW_DIRECT_DNS_APPLY: ${HEXDNS_ALLOW_DIRECT_DNS_APPLY:-false}
+      HEXDNS_ENABLE_ZONE_CHANGE_SETS: ${HEXDNS_ENABLE_ZONE_CHANGE_SETS:-false}
+      HEXDNS_ENABLE_WORKFLOW_DNS_EXECUTION: ${HEXDNS_ENABLE_WORKFLOW_DNS_EXECUTION:-false}
+      HEXDNS_ENABLE_WORKFLOW_SCHEDULER: ${HEXDNS_ENABLE_WORKFLOW_SCHEDULER:-false}
+      HEXDNS_ENABLE_WORKFLOW_SCHEDULER_WORKER: ${HEXDNS_ENABLE_WORKFLOW_SCHEDULER_WORKER:-false}
+      HEXDNS_WORKFLOW_SCHEDULER_POLL_INTERVAL_MS: ${HEXDNS_WORKFLOW_SCHEDULER_POLL_INTERVAL_MS:-1000}
+      HEXDNS_WORKFLOW_SCHEDULER_CLAIM_TTL_SECONDS: ${HEXDNS_WORKFLOW_SCHEDULER_CLAIM_TTL_SECONDS:-30}
+      HEXDNS_WORKFLOW_SCHEDULER_BATCH_SIZE: ${HEXDNS_WORKFLOW_SCHEDULER_BATCH_SIZE:-1}
+      HEXDNS_WORKFLOW_SCHEDULER_RETRY_BASE_SECONDS: ${HEXDNS_WORKFLOW_SCHEDULER_RETRY_BASE_SECONDS:-2}
+      HEXDNS_WORKFLOW_DISPATCH_RECOVERY_AFTER_SECONDS: ${HEXDNS_WORKFLOW_DISPATCH_RECOVERY_AFTER_SECONDS:-60}
+      HEXDNS_PROVIDER_MUTATION_RECOVERY_AFTER_SECONDS: ${HEXDNS_PROVIDER_MUTATION_RECOVERY_AFTER_SECONDS:-60}
+      HEXDNS_ENABLE_WORKFLOW_ROLLBACK: ${HEXDNS_ENABLE_WORKFLOW_ROLLBACK:-false}
+      HEXDNS_ENABLE_RESTORE: ${HEXDNS_ENABLE_RESTORE:-false}
+      HEXDNS_BACKUP_DIR: /tmp/hexdns-backups
+      HEXDNS_SUPPORT_BUNDLE_DIR: /tmp/hexdns-support
+      HEXDNS_BACKUP_RETENTION_DAYS: ${HEXDNS_BACKUP_RETENTION_DAYS:-30}
+      HEXDNS_BACKUP_CLEANUP_INTERVAL_SECONDS: ${HEXDNS_BACKUP_CLEANUP_INTERVAL_SECONDS:-900}
+      HEXDNS_IDENTITY_PROVIDER: ${HEXDNS_IDENTITY_PROVIDER:-local}
+      HEXDNS_LDAP_ENABLED: ${HEXDNS_LDAP_ENABLED:-false}
+      HEXDNS_OIDC_ENABLED: ${HEXDNS_OIDC_ENABLED:-false}
+      HEXDNS_OIDC_ISSUER_URL: ${HEXDNS_OIDC_ISSUER_URL:-}
+      HEXDNS_OIDC_AUDIENCE: ${HEXDNS_OIDC_AUDIENCE:-}
+      HEXDNS_OIDC_AUTHORIZED_PARTY: ${HEXDNS_OIDC_AUTHORIZED_PARTY:-}
+      HEXDNS_OIDC_JWKS_URL: ${HEXDNS_OIDC_JWKS_URL:-}
+      HEXDNS_OIDC_USERNAME_CLAIM: ${HEXDNS_OIDC_USERNAME_CLAIM:-preferred_username}
+      HEXDNS_OIDC_CA_FILE: ${HEXDNS_OIDC_CA_FILE:-}
+      HEXDNS_OIDC_ALLOW_INSECURE_HTTP: ${HEXDNS_OIDC_ALLOW_INSECURE_HTTP:-false}
+      HEXDNS_MFA_ENABLED: ${HEXDNS_MFA_ENABLED:-false}
+      HEXDNS_MFA_REQUIRED_FOR_ADMINS: ${HEXDNS_MFA_REQUIRED_FOR_ADMINS:-false}
+      HEXDNS_AUDIT_ANCHOR_DIR: ${HEXDNS_AUDIT_ANCHOR_DIR:-/tmp/hexdns-audit-anchors}
+      HEXDNS_POWERDNS_API_URL: ${HEXDNS_POWERDNS_API_URL:-http://pdns-auth:8081}
+      HEXDNS_POWERDNS_API_KEY: ${HEXDNS_POWERDNS_API_KEY:-${HEXDNS_LAB_POWERDNS_API_KEY:-lab-api-key}}
+      HEXDNS_POWERDNS_SERVER_ID: localhost
+      HEXDNS_POWERDNS_HTTP_TIMEOUT: 5s
+    expose:
+      - "8080"
+    volumes:
+      - ../..:/workspace:ro
+    working_dir: /workspace/services/manager-api
+    command:
+      - /bin/sh
+      - -euc
+      - *hexdns-manager-run-script
+      - hexdns-manager-versioned
+      - serve
+    networks:
+      private:
+        ipv4_address: 172.29.53.40
+        aliases:
+          - hexdns-manager.private.internal
+          - hexdns-manager.lab.internal
+
+volumes:
+  manager-db-data:
+  pdns-db-data:
+
+networks:
+  private:
+    name: hexdns_private
+    ipam:
+      config:
+        - subnet: 172.29.53.0/24

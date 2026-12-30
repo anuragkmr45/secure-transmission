@@ -1,0 +1,141 @@
+{
+  "finding_id": "HS-SEC-0014",
+  "title": "xDS and SDS ACK/NACK handling is not bound to an issued nonce/version/resource digest",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P1_HIGH",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:N/VI:H/VA:L/SC:N/SI:H/SA:L",
+  "cvss_score": 7.4,
+  "business_impact": "A stale, replayed, or invented response from an authenticated stream can advance or reject the wrong control-plane generation.",
+  "affected_assets": [
+    "xDS/SDS generation state",
+    "audit evidence"
+  ],
+  "affected_components": [
+    "xDS server",
+    "SDS server"
+  ],
+  "trust_boundary": "Envoy discovery response -> control-plane state",
+  "cwe": [
+    "CWE-294",
+    "CWE-345"
+  ],
+  "capec": [
+    "CAPEC-60"
+  ],
+  "owasp_asvs": [],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Spoofing",
+    "Tampering"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Caller has a valid discovery-stream identity or can replay its messages"
+  ],
+  "reproduction_environment": "Local unit stream with stale and never-issued nonce values.",
+  "reproduction_commands": [
+    "node --test test/xds-sds-security.test.js"
+  ],
+  "observed_result": "Prior implementation accepted nonempty version/nonce values as ACK and error_detail as NACK without proving the response had been issued for the same node, type, version, resource set, generation, and digest.",
+  "expected_secure_result": "Only the intended node's outstanding exact nonce, resource type, version, generation, and digest can mutate acceptance state once.",
+  "exploitability": "Requires authenticated stream access or message replay within that identity.",
+  "blast_radius": "One or more node-scoped configuration/secret generations.",
+  "detection_result": "Focused regressions now reject never-issued, replayed, wrong-kind, and digest-mismatched ACK/NACK metadata before mutation.",
+  "recovery_complexity": "Local dev remediation is complete for xDS/SDS issued-response correlation. Production runtime QA and human UAT remain separate gates.",
+  "root_cause": "Response bookkeeping lacks a durable issued-response correlation record and strict match.",
+  "affected_paths": [
+    "internal/control-plane/issued-response-ledger.js",
+    "services/xds/server.js",
+    "services/sds/server.js",
+    "services/xds/state-store.js",
+    "services/sds/state-store.js",
+    "test/xds-sds-security.test.js"
+  ],
+  "proposed_fix": "Track outstanding issued responses and strictly correlate node/type/nonce/version/generation/digest; reject stale, duplicate, missing, or invented fields without mutation.",
+  "tests_required": [
+    "Negative regression: never-issued nonce denial",
+    "Negative regression: stale or duplicate ACK denial",
+    "Negative regression: cross-node or wrong-type denial",
+    "Negative regression: digest mismatch denial",
+    "Exact ACK positive path"
+  ],
+  "status": "CLOSED",
+  "fix_commits": [
+    "1f7640d3ad44a9ef893b6cc19e4741aa0274a472"
+  ],
+  "retest_commands": [
+    "node --test test/xds-sds-security.test.js",
+    "node --test test/cp3-gateway.test.js"
+  ],
+  "retest_results": [
+    "PASSED executed local retest: issued-response ACK/NACK correlation tests passed for xDS and SDS."
+  ],
+  "regression_results": [
+    "PASSED negative regression: invented, replayed, and mismatched ACK/NACK metadata is rejected before acceptance-state mutation."
+  ],
+  "residual_risk": "Closed for local dev xDS/SDS ACK/NACK correlation. This does not claim production QA, live Envoy runtime retest, or human UAT.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T09:17:30Z",
+  "verified_by_role": "independent local security retest reviewer",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T09:11:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Focused local tests reproduced acceptance of unissued ACK/NACK metadata in xDS/SDS state handling."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T09:12:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Plan selected a durable issued-response ledger bound to node, type, version, nonce, generation, resource set, and digest."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T09:13:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Implemented strict issued-response validation for ACK/NACK handling in xDS and SDS."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T09:14:00Z",
+      "changed_by_role": "SEC-M2 remediation engineer",
+      "rationale": "Commit 1f7640d3ad44a9ef893b6cc19e4741aa0274a472 added the local code fix and focused regressions."
+    },
+    {
+      "status": "INDEPENDENT_RETEST",
+      "changed_at": "2026-08-05T09:15:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Focused local retest commands were rerun against the fixed tree."
+    },
+    {
+      "status": "RETEST_PASSED",
+      "changed_at": "2026-08-05T09:17:00Z",
+      "changed_by_role": "independent local security retest reviewer",
+      "rationale": "Retest passed and negative regressions rejected invented, replayed, and mismatched ACK/NACK metadata."
+    },
+    {
+      "status": "CLOSED",
+      "changed_at": "2026-08-05T09:17:30Z",
+      "changed_by_role": "SEC-M2 remediation owner",
+      "rationale": "Local dev evidence satisfies the finding-specific fix and regression requirements without claiming production QA."
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "kind": "secure-transmission.windows-client-production-promotion-guard-result.v1",
+  "generated_at_utc": "2026-07-25T09:42:04.218Z",
+  "checked_files": {
+    "contract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-production-promotion.example.json",
+    "releaseContract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-release-acceptance.example.json",
+    "installerContract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-installer-enrollment-acceptance.example.json",
+    "appGuardDnsContract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-app-guard-dns-acceptance.example.json",
+    "bypassContract": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\commissioning\\windows-client-bypass-acceptance.example.json",
+    "clientReadme": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\README.md",
+    "endToEndGuide": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\30-On-Prem-VPN-Firewall-End-to-End-Guide.md",
+    "status": "C:\\Users\\labuser\\Desktop\\secureTransmission\\Docs\\29-VPN-Firewall-Implementation-Status.md",
+    "clientServiceConfiguration": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\ClientServiceConfiguration.cs",
+    "installerManifest": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\WindowsInstallerEvidenceManifest.cs",
+    "lifecycleClient": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Platform.Windows\\Enrollment\\HttpDeviceCertificateLifecycleClient.cs",
+    "tpmKeyStore": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Platform.Windows\\Enrollment\\CngTpmDeviceKeyStore.cs",
+    "wfpKillSwitch": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Platform.Windows\\Firewall\\WindowsFilteringPlatformKillSwitch.cs",
+    "wfpKillSwitchTests": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\tests\\SecureTransmission.Client.Tests\\WindowsFilteringPlatformKillSwitchTests.cs",
+    "productionDossier": "C:\\Users\\labuser\\Desktop\\secureTransmission\\deploy\\kubernetes\\commissioning\\production-acceptance-dossier.example.json",
+    "localProofPack": "C:\\Users\\labuser\\Desktop\\secureTransmission\\scripts\\run-local-proof-pack.ps1",
+    "manifestWriter": "C:\\Users\\labuser\\Desktop\\secureTransmission\\scripts\\write-demo-evidence-manifest.ps1",
+    "manifestVerifier": "C:\\Users\\labuser\\Desktop\\secureTransmission\\scripts\\verify-demo-evidence-manifest.ps1"
+  },
+  "contract_summary": {
+    "identity_enrollment_requirements": 8,
+    "tunnel_dco_requirements": 8,
+    "wfp_dns_no_bypass_requirements": 9,
+    "package_lifecycle_requirements": 8,
+    "operator_acceptance_requirements": 6,
+    "retained_evidence_artifacts": 13,
+    "unique_retained_evidence_artifacts": 13,
+    "forbidden_secret_bundle_retained_artifacts": 0
+  },
+  "checks": [
+    {
+      "name": "contract has expected kind",
+      "passed": true
+    },
+    {
+      "name": "completed site contract contains no CHANGE_ME sentinels when required",
+      "passed": true
+    },
+    {
+      "name": "identity and enrollment promotion requires IdP/MFA, signed claims, TPM RA, no PFX/password distribution, non-exportable key, renewal/revocation, and CRL/OCSP denial evidence",
+      "passed": true
+    },
+    {
+      "name": "identity and enrollment promotion keys exactly match the Windows client production contract",
+      "passed": true
+    },
+    {
+      "name": "tunnel and DCO promotion requires approved OpenVPN/DCO, TLS 1.3 hybrid profile, target packet path, no TUN fallback, gateway binding, rekey, failover, and capacity evidence",
+      "passed": true
+    },
+    {
+      "name": "tunnel and DCO promotion keys exactly match the Windows client production contract",
+      "passed": true
+    },
+    {
+      "name": "WFP, DNS, and no-bypass promotion requires early boot fail-closed, persistent WFP, exact app permits, DACL readback, retained native-operation fault injection, protected DNS transition, leak denial, tamper denial, and local-admin/driver assessment evidence",
+      "passed": true
+    },
+    {
+      "name": "WFP, DNS, and no-bypass promotion keys exactly match the Windows client production contract",
+      "passed": true
+    },
+    {
+      "name": "package lifecycle promotion requires signed package inventory, publisher thumbprints, prompt-free trust anchors, signed update/repair/rollback/uninstall, post-uninstall denial, support redaction, and SIEM/WORM evidence",
+      "passed": true
+    },
+    {
+      "name": "package lifecycle promotion keys exactly match the Windows client production contract",
+      "passed": true
+    },
+    {
+      "name": "operator acceptance requires Windows client, security, network, identity/PKI, operations, and customer owner signoff",
+      "passed": true
+    },
+    {
+      "name": "operator acceptance keys exactly match the Windows client production contract",
+      "passed": true
+    },
+    {
+      "name": "retained evidence names production handoff, signed MSI, DCO, TPM RA, WFP/DNS, retained WFP native-operation fault injection, app guard, hardware bypass, IdP/MFA, CRL/OCSP, package lifecycle, SIEM/WORM, and operator acceptance artifacts",
+      "passed": true
+    },
+    {
+      "name": "retained evidence artifacts exactly match the Windows client production contract",
+      "passed": true
+    },
+    {
+      "name": "retained Windows production-promotion evidence artifact names are unique",
+      "passed": true
+    },
+    {
+      "name": "retained Windows production-promotion evidence artifact names do not imply PFX, PKCS#12, private keys, client bundles, passwords, secrets, raw keys, or seeds",
+      "passed": true
+    },
+    {
+      "name": "release contract is a required source for no-PFX, WFP, OpenVPN/DCO, OIDC/MFA, and revocation acceptance",
+      "passed": true
+    },
+    {
+      "name": "installer enrollment contract is a required source for prompt-free certificate enrollment and signed lifecycle evidence",
+      "passed": true
+    },
+    {
+      "name": "app guard DNS contract is a required source for protected DNS and exact app/process access control evidence",
+      "passed": true
+    },
+    {
+      "name": "bypass contract is a required source for target hardware, local-admin, hostile-driver, route, adapter, sleep, process kill, and failover bypass evidence",
+      "passed": true
+    },
+    {
+      "name": "client README documents production promotion as the final Windows client handoff gate",
+      "passed": true
+    },
+    {
+      "name": "end-to-end guide runs Windows client production promotion before production dossier and forbids treating it as live target evidence",
+      "passed": true
+    },
+    {
+      "name": "status page tracks Windows client production promotion as a static guard with remaining live blockers",
+      "passed": true
+    },
+    {
+      "name": "client service commissioned configuration loader rejects unapproved JSON members, duplicate properties, unsafe paths, reparse-point ancestors, and mutable non-admin ACLs before readiness",
+      "passed": true
+    },
+    {
+      "name": "client service runtime configuration exposes only public trust anchors, CSR enrollment endpoints, exact machine-certificate selector, protected DNS, exact OpenVPN transport binding, and no PFX/password schema fields",
+      "passed": true
+    },
+    {
+      "name": "installer evidence manifest validates signed package lifecycle, protected configuration ACLs, WFP fail-closed repair/update behavior, signed elevated uninstall, and partial-failure fail closed",
+      "passed": true
+    },
+    {
+      "name": "certificate lifecycle client sends only public CSR and TPM-attestation material, accepts only public DER certificate-chain responses, and treats revocation success as bodyless HTTP 204",
+      "passed": true
+    },
+    {
+      "name": "TPM key store creates non-exportable LocalMachine Microsoft Platform Crypto Provider keys and installs issued certificates without importing PFX or accepting passwords",
+      "passed": true
+    },
+    {
+      "name": "WFP kill switch bounds controller lock acquisition and reports inactive retained-lock health instead of waiting indefinitely",
+      "passed": true
+    },
+    {
+      "name": "WFP kill switch tests simulate a retained native operation and assert bounded inactive inspection health",
+      "passed": true
+    },
+    {
+      "name": "production dossier requires Windows client production promotion static guard, live report, and retained evidence bundle",
+      "passed": true
+    },
+    {
+      "name": "local proof pack runs and summarizes Windows client production promotion before production dossier",
+      "passed": true
+    },
+    {
+      "name": "manifest writer and verifier retain Windows client production promotion artifact hashes",
+      "passed": true
+    }
+  ],
+  "result": "pass",
+  "proof_boundary": "Static local Windows client production promotion evidence. It proves the final client handoff contract and runbooks tie together IdP/MFA, no-PFX TPM-backed enrollment, OpenVPN/DCO tunnel binding, protected DNS, WFP no-bypass, signed package lifecycle, SIEM/WORM, and operator signoff before any client is promoted for production. It does not replace live signed target-PC evidence, target hardware DCO packet captures, production IdP/PKI execution, or independent no-bypass testing.",
+  "evidence_file": "C:\\Users\\labuser\\Desktop\\secureTransmission\\client\\windows\\test-evidence\\windows-client-production-promotion-guard-current.json"
+}

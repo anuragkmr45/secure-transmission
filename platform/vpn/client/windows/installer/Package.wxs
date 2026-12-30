@@ -1,0 +1,311 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package
+    Name="Secure Transmission VPN Client"
+    Manufacturer="Secure Transmission"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="$(var.PackageUpgradeCode)"
+    Scope="perMachine"
+    Compressed="yes">
+
+    <MajorUpgrade
+      DowngradeErrorMessage="A newer Secure Transmission VPN Client is already installed. Downgrade is blocked by policy."
+      Schedule="afterInstallExecute" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <?if $(var.GenericPreEnrollment) = false ?>
+      <!-- Device-bound removal must use the signed helper so the user receives
+           a clear six-digit-key prompt instead of an opaque MSI failure. -->
+      <Property Id="ARPNOREMOVE" Value="1" />
+    <?endif?>
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <Property Id="SECURETRANSMISSIONNOPFXORPASSWORDINPUT" Value="1" Secure="yes" />
+    <Property Id="SECURETRANSMISSIONUNINSTALLKEYFILE" Hidden="yes" Secure="yes" />
+
+    <?if $(var.GenericPreEnrollment) = false ?>
+    <CustomAction
+      Id="SetSecureTransmissionUninstallAuthorizationData"
+      Property="SecureTransmissionVerifyUninstallAuthorization"
+      Value='--authorize-uninstall &quot;[SECURETRANSMISSIONUNINSTALLKEYFILE]&quot;'
+      HideTarget="yes" />
+    <CustomAction
+      Id="SecureTransmissionVerifyUninstallAuthorization"
+      FileRef="SecureTransmissionClientServiceExe"
+      ExeCommand="[CustomActionData]"
+      Execute="deferred"
+      HideTarget="yes"
+      Impersonate="no"
+      Return="check" />
+    <CustomAction
+      Id="SecureTransmissionWfpUninstallCleanup"
+      FileRef="SecureTransmissionClientServiceExe"
+      ExeCommand="--wfp-uninstall-cleanup"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check" />
+    <CustomAction
+      Id="SetSecureTransmissionVerifyInstallDeviceBindingData"
+      Property="SecureTransmissionVerifyInstallDeviceBinding"
+      Value='--verify-install-device-binding &quot;[CommonAppDataFolder]Secure Transmission\device-install-binding.json&quot; &quot;$(var.PackageUpgradeCode)&quot;'
+      HideTarget="yes" />
+    <CustomAction
+      Id="SecureTransmissionVerifyInstallDeviceBinding"
+      FileRef="SecureTransmissionClientServiceExe"
+      ExeCommand="[CustomActionData]"
+      Execute="deferred"
+      HideTarget="yes"
+      Impersonate="no"
+      Return="check" />
+    <?else?>
+    <CustomAction
+      Id="SecureTransmissionGenericWfpUninstallCleanup"
+      FileRef="SecureTransmissionClientServiceExe"
+      ExeCommand="--generic-wfp-uninstall-cleanup"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check" />
+    <?endif?>
+
+    <InstallExecuteSequence>
+      <?if $(var.GenericPreEnrollment) = false ?>
+      <Custom
+        Action="SetSecureTransmissionVerifyInstallDeviceBindingData"
+        After="InstallFiles"
+        Condition="NOT Installed" />
+      <Custom
+        Action="SecureTransmissionVerifyInstallDeviceBinding"
+        After="SetSecureTransmissionVerifyInstallDeviceBindingData"
+        Condition="NOT Installed" />
+      <Custom
+        Action="SetSecureTransmissionUninstallAuthorizationData"
+        Before="SecureTransmissionVerifyUninstallAuthorization"
+        Condition='REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <Custom
+        Action="SecureTransmissionVerifyUninstallAuthorization"
+        Before="StopServices"
+        Condition='REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <Custom
+        Action="SecureTransmissionWfpUninstallCleanup"
+        Before="RemoveFiles"
+        Condition='REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <?else?>
+      <Custom
+        Action="SecureTransmissionGenericWfpUninstallCleanup"
+        Before="RemoveFiles"
+        Condition='REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE' />
+      <?endif?>
+    </InstallExecuteSequence>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Secure Transmission">
+        <Component Id="ClientServiceExecutable" Guid="{D61A1F64-F74F-4C6F-A0CB-10E50B50633D}" Bitness="always64">
+          <File
+            Id="SecureTransmissionClientServiceExe"
+            Source="$(var.PublishRoot)\SecureTransmission.VpnClient.Service.exe"
+            KeyPath="yes" />
+          <ServiceInstall
+            Id="SecureTransmissionClientServiceInstall"
+            Type="ownProcess"
+            Name="Secure Transmission VPN Client"
+            DisplayName="Secure Transmission VPN Client"
+            Description="Maintains fail-closed secureTransmission VPN, WFP and protected DNS state."
+            Start="auto"
+            Account="LocalSystem"
+            ErrorControl="normal" />
+          <util:ServiceConfig
+            ServiceName="Secure Transmission VPN Client"
+            FirstFailureActionType="restart"
+            SecondFailureActionType="restart"
+            ThirdFailureActionType="none"
+            RestartServiceDelayInSeconds="30"
+            ResetPeriodInDays="1" />
+          <?if $(var.SuppressServiceStartOnInstall) = true ?>
+            <ServiceControl
+              Id="SecureTransmissionClientServiceControl"
+              Name="Secure Transmission VPN Client"
+              Stop="both"
+              Remove="uninstall"
+              Wait="yes" />
+          <?else?>
+            <ServiceControl
+              Id="SecureTransmissionClientServiceControl"
+              Name="Secure Transmission VPN Client"
+              Start="install"
+              Stop="both"
+              Remove="uninstall"
+              Wait="yes" />
+          <?endif?>
+        </Component>
+
+        <Component Id="ClientUiExecutable" Guid="{5B8EA4D0-39BC-45C5-82D1-F9046F3FCD2A}" Bitness="always64">
+          <File
+            Id="SecureTransmissionClientUiExe"
+            Source="$(var.PublishRoot)\SecureTransmission.VpnClient.Ui.exe"
+            KeyPath="yes" />
+        </Component>
+
+        <Component Id="Ikev2IpsecClientExecutable" Guid="{C70C39E4-6E0A-4BE7-9F08-45D535930B15}" Bitness="always64">
+          <File
+            Id="SecureTransmissionIpsecClientExe"
+            Source="$(var.PublishRoot)\SecureTransmission.IpsecClient.exe"
+            KeyPath="yes" />
+        </Component>
+
+        <?if $(var.GenericPreEnrollment) = true ?>
+          <Component Id="GenericActivationLauncher" Guid="{C36462C6-482C-47E4-B06B-FEE8A5596588}" Bitness="always64">
+            <File
+              Id="GenericActivationScript"
+              Source="$(var.GenericActivationScript)"
+              Name="Activate-GenericWindowsClient.ps1"
+              KeyPath="yes" />
+          </Component>
+        <?endif?>
+
+        <?if $(var.GenericPreEnrollment) = false ?>
+          <Component Id="UninstallHelper" Guid="{7C879431-A53B-4434-A0F3-A94D401D4832}" Bitness="always64">
+            <File
+              Id="SecureTransmissionUninstallHelperScript"
+              Source="$(var.UninstallHelperScript)"
+              Name="Uninstall-SecureTransmissionVpnClient.ps1"
+              KeyPath="yes" />
+          </Component>
+        <?endif?>
+
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="PROGRAMDATACOMPANYFOLDER" Name="Secure Transmission">
+        <Component Id="ProgramDataAclV2" Guid="{0A412A71-5370-4655-BA51-AE6D0DDDE247}" Bitness="always64">
+          <CreateFolder>
+            <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
+          </CreateFolder>
+          <RegistryValue Root="HKLM" Key="Software\Secure Transmission\VpnClient" Name="ProgramDataAclVersion2" Type="integer" Value="2" KeyPath="yes" />
+        </Component>
+
+        <Component Id="InstallerEvidenceManifest" Guid="{7C7EAB72-F52B-4147-A403-86F56B1D5292}" Bitness="always64">
+          <File
+            Id="InstallerEvidenceJson"
+            Source="$(var.InstallerEvidenceManifest)"
+            Name="installer-evidence.json"
+            KeyPath="yes" />
+        </Component>
+
+        <?if $(var.GenericPreEnrollment) = false ?>
+          <Component Id="DeviceBindingManifest" Guid="{6DB20CE8-D322-4677-A349-0C4433E9E2E9}" Bitness="always64">
+            <File
+              Id="DeviceBindingJson"
+              Source="$(var.DeviceBindingManifest)"
+              Name="device-install-binding.json"
+              KeyPath="yes" />
+          </Component>
+          <Component Id="UninstallAuthorizationManifest" Guid="{C7A9CF44-F650-4533-B882-1626D53DC928}" Bitness="always64">
+            <File
+              Id="UninstallAuthorizationJson"
+              Source="$(var.UninstallAuthorizationManifest)"
+              Name="uninstall-authorization.json"
+              KeyPath="yes" />
+          </Component>
+          <Directory Id="UNINSTALLINPUTFOLDER" Name="Uninstall Input">
+            <Component Id="UninstallInputAcl" Guid="{D9F5C18A-2697-42BA-9F7A-CF5028119AC8}" Bitness="always64">
+              <CreateFolder>
+                <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+                <util:PermissionEx User="Administrators" GenericAll="yes" />
+              </CreateFolder>
+              <RegistryValue Root="HKLM" Key="Software\Secure Transmission\VpnClient" Name="UninstallInputAclVersion" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+        <?endif?>
+
+        <?if $(var.GenericPreEnrollment) = true ?>
+          <Component Id="PreEnrollmentConfiguration" Guid="{4A95EA82-9ABC-4FE2-B113-09C7BF0E235C}" Bitness="always64">
+            <File
+              Id="PreEnrollmentJson"
+              Source="$(var.PreEnrollmentConfiguration)"
+              Name="pre-enrollment.json"
+              KeyPath="yes" />
+          </Component>
+        <?else?>
+          <Component Id="ClientServiceConfiguration" Guid="{E03C5F31-B2B0-45A8-9862-F9AE08F93036}" Bitness="always64">
+            <File
+              Id="ClientServiceJson"
+              Source="$(var.ClientServiceConfiguration)"
+              Name="client-service.json"
+              KeyPath="yes" />
+          </Component>
+        <?endif?>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="SecureTransmissionProgramMenuFolder" Name="Secure Transmission">
+        <Component Id="ClientUiStartMenuShortcut" Guid="{97E0E79D-4F4A-4C22-A9D1-18AA12F65B45}" Bitness="always64">
+          <Shortcut
+            Id="SecureTransmissionClientUiStartMenuShortcut"
+            Name="Secure Transmission VPN Client"
+            Description="Open Secure Transmission VPN Client"
+            Target="[INSTALLFOLDER]SecureTransmission.VpnClient.Ui.exe"
+            WorkingDirectory="INSTALLFOLDER" />
+          <RemoveFolder Id="RemoveSecureTransmissionProgramMenuFolder" On="uninstall" />
+          <RegistryValue Root="HKLM" Key="Software\Secure Transmission\VpnClient" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+        <?if $(var.GenericPreEnrollment) = false ?>
+          <Component Id="ClientUninstallStartMenuShortcut" Guid="{850CF011-920D-428E-9FD0-9DB3F97990E0}" Bitness="always64">
+            <Shortcut
+              Id="SecureTransmissionClientUninstallStartMenuShortcut"
+              Name="Uninstall Secure Transmission VPN Client"
+              Description="Remove this device-bound VPN client with the administrator-provided uninstall key"
+              Target="[System64Folder]WindowsPowerShell\v1.0\powershell.exe"
+              Arguments='-NoLogo -NoProfile -ExecutionPolicy AllSigned -File &quot;[INSTALLFOLDER]Uninstall-SecureTransmissionVpnClient.ps1&quot;'
+              WorkingDirectory="INSTALLFOLDER" />
+            <RegistryValue Root="HKLM" Key="Software\Secure Transmission\VpnClient" Name="UninstallShortcut" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        <?endif?>
+        <?if $(var.GenericPreEnrollment) = true ?>
+          <Component Id="GenericActivationStartMenuShortcut" Guid="{38519983-1DBD-40A1-A50E-5C3370CBAB8B}" Bitness="always64">
+            <Shortcut
+              Id="GenericActivationStartMenuShortcut"
+              Name="Activate Secure Transmission VPN Client"
+              Description="Enroll and commission this Windows device"
+              Target="[System64Folder]WindowsPowerShell\v1.0\powershell.exe"
+              Arguments='-NoLogo -NoProfile -ExecutionPolicy AllSigned -File &quot;[INSTALLFOLDER]Activate-GenericWindowsClient.ps1&quot;'
+              WorkingDirectory="INSTALLFOLDER" />
+            <RegistryValue Root="HKLM" Key="Software\Secure Transmission\VpnClient" Name="GenericActivationShortcut" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        <?endif?>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="ProductFeature" Title="Secure Transmission VPN Client" Level="1">
+      <ComponentRef Id="ClientServiceExecutable" />
+      <ComponentRef Id="ClientUiExecutable" />
+      <ComponentRef Id="Ikev2IpsecClientExecutable" />
+      <?if $(var.GenericPreEnrollment) = true ?>
+        <ComponentRef Id="GenericActivationLauncher" />
+      <?endif?>
+      <ComponentRef Id="ProgramDataAclV2" />
+      <ComponentRef Id="InstallerEvidenceManifest" />
+      <?if $(var.GenericPreEnrollment) = false ?>
+        <ComponentRef Id="DeviceBindingManifest" />
+        <ComponentRef Id="UninstallAuthorizationManifest" />
+        <ComponentRef Id="UninstallInputAcl" />
+        <ComponentRef Id="UninstallHelper" />
+      <?endif?>
+      <?if $(var.GenericPreEnrollment) = true ?>
+        <ComponentRef Id="PreEnrollmentConfiguration" />
+      <?else?>
+        <ComponentRef Id="ClientServiceConfiguration" />
+      <?endif?>
+      <ComponentRef Id="ClientUiStartMenuShortcut" />
+      <?if $(var.GenericPreEnrollment) = false ?>
+        <ComponentRef Id="ClientUninstallStartMenuShortcut" />
+      <?endif?>
+      <?if $(var.GenericPreEnrollment) = true ?>
+        <ComponentRef Id="GenericActivationStartMenuShortcut" />
+      <?endif?>
+      <Files Directory="INSTALLFOLDER" Subdirectory="app" Include="$(var.PublishRoot)\app\**" />
+      <Files Directory="INSTALLFOLDER" Subdirectory="runtime" Include="$(var.PublishRoot)\runtime\**" />
+    </Feature>
+  </Package>
+</Wix>

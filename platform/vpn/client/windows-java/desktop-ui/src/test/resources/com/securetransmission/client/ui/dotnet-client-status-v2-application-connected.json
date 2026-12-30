@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "displayStatus": "Secure application tunnel connected for 77777777-7777-4777-8777-777777777777.",
+  "protectionActive": true,
+  "protectionStatusCode": "ok",
+  "protectionCheckedAt": "2026-08-09T12:00:00+00:00",
+  "policyGeneration": 42,
+  "observedPolicyGenerations": [42],
+  "connectionState": "Connected",
+  "authenticationState": "Authenticated",
+  "authenticationExpiresAt": "2026-08-09T12:05:00+00:00",
+  "lastSignInFailure": null,
+  "activeApplicationId": "77777777-7777-4777-8777-777777777777",
+  "primaryAction": "disconnect",
+  "connectionSecurity": {
+    "state": "connected",
+    "primaryKeyExchange": "ECP-384",
+    "additionalKeyExchange": null,
+    "trafficCipher": "AES-256-GCM",
+    "approvedProposalMatched": true,
+    "downgradeRejectionRecorded": false,
+    "hybridPqcConnectionVerified": false
+  },
+  "pqcArchitectureLabel": "PQC-grade architecture"
+}

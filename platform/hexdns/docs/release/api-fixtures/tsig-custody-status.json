@@ -1,0 +1,24 @@
+{
+  "data": {
+    "mode": "file-key",
+    "encryptionAvailable": true,
+    "unencryptedKeys": 0,
+    "rotationDue": 0,
+    "warnings": [],
+    "keys": [
+      {
+        "id": "tsig_internal_xfr_v1",
+        "name": "corp-internal-transfer.",
+        "algorithm": "hmac-sha256",
+        "status": "active",
+        "encryptionStatus": "encrypted",
+        "secret": "<redacted>"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "fixture-tsig-custody-status",
+    "timestamp": "2026-06-10T00:00:00Z"
+  },
+  "errors": []
+}

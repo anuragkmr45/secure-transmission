@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexshield.local/schemas/hexshield.schema.json",
+  "title": "HexShield configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hex_shield"],
+  "properties": {
+    "hex_shield": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "app_id", "environment", "profile"],
+      "properties": {
+        "version": { "const": "v1alpha1" },
+        "app_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$"
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["dev", "lab", "stage", "prod"]
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "dev-local",
+            "tls-server",
+            "mtls-service",
+            "mtls-device",
+            "db-native-tls",
+            "legacy-sidecar",
+            "mesh-strict-mtls",
+            "pq-tls-experimental"
+          ]
+        },
+        "metadata": { "type": "object" },
+        "dns": { "type": "object" },
+        "ca": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "acme_directory_url", "trust_bundle_path"],
+          "properties": {
+            "provider": { "type": "string", "enum": ["step-ca"] },
+            "acme_directory_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "trust_bundle_path": { "type": "string" },
+            "acme_profile": { "type": "string" },
+            "directory_timeout_seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "server_name": { "type": "string" }
+          }
+        },
+        "tls_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_version": { "type": "string" },
+            "allowed_versions": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "allow_tls12_fallback": { "type": "boolean" },
+            "tls12_exception": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "approved": { "type": "boolean" },
+                "ticket": { "type": "string" }
+              }
+            },
+            "verify_server_name": { "type": "boolean" },
+            "production_http_allowed": { "type": "boolean" },
+            "allow_plain_http": { "type": "boolean" },
+            "endpoint_url": { "type": "string" },
+            "protocols": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "insecureSkipVerify": { "type": "boolean" },
+            "rejectUnauthorized": { "type": "boolean" },
+            "verify": { "type": "boolean" },
+            "sslmode": { "type": "string" }
+          }
+        },
+        "mtls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "client_auth": { "type": "string", "enum": ["required", "optional", "none"] },
+            "require_client_certificate": { "type": "boolean" },
+            "verify_client_certificate": { "type": "boolean" },
+            "cert_file": { "type": "string" },
+            "key_file": { "type": "string" },
+            "ca_file": { "type": "string" }
+          }
+        },
+        "native": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "postgres_sslmode": { "type": "string" },
+            "sslmode": { "type": "string" }
+          }
+        },
+        "legacy_sidecar": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "plaintext_bind": { "type": "string" },
+            "loopback_only": { "type": "boolean" },
+            "allow_plaintext_loopback": { "type": "boolean" }
+          }
+        },
+        "entropy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["os-hwrng"] },
+            "device": { "type": "string", "const": "/dev/hwrng" },
+            "service": { "type": "string" },
+            "require_kernel_entropy_pool": { "type": "boolean" },
+            "evidence_dir": { "type": "string" },
+            "expected_driver": { "type": "string" },
+            "expected_available_driver": { "type": "string" },
+            "require_rngd": { "type": "boolean" },
+            "require_vendor_health": { "type": "boolean" },
+            "allow_raw_seed_in_config": { "type": "boolean", "const": false }
+          }
+        },
+        "pq_tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "experimental": { "type": "boolean" },
+            "mode": {
+              "type": "string",
+              "enum": ["off", "audit-only", "prefer-hybrid", "require-hybrid"]
+            },
+            "provider": { "type": "string", "enum": ["openssl"] },
+            "min_tls_version": { "type": "string" },
+            "preferred_groups": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "allow_classical_fallback": { "type": "boolean" },
+            "require_runtime_capability": { "type": "boolean" },
+            "require_negotiated_group_evidence": { "type": "boolean" },
+            "signature_algorithms": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allowed": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": ["audit-only", "require"]
+                }
+              }
+            },
+            "openssl": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "min_version": { "type": "string" },
+                "require_default_provider": { "type": "boolean" }
+              }
+            },
+            "production_exception": { "type": "boolean" },
+            "governance_ticket": { "type": "string" }
+          }
+        },
+        "overlays": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "applicationRecord": {
+    "name": "hexshield-app",
+    "ttl": 60,
+    "type": "A",
+    "values": ["10.20.60.81", "10.20.60.82"]
+  },
+  "changeId": "c78b6873-fecc-4f11-8e94-dcefbdd887c2",
+  "contractVersion": "hexdns-hexshield-application-record-v1",
+  "desiredDigest": "684df5cc80b5b1bf2bdc1625556d6c4fb167cee82071b2cd32cc2d9e87be9608",
+  "desiredGeneration": 3,
+  "zoneDesiredState": {
+    "recordSets": [
+      {
+        "name": "hexshield-app",
+        "ttl": 60,
+        "type": "A",
+        "values": ["10.20.60.81", "10.20.60.82"]
+      }
+    ],
+    "zoneName": "acme-agent-1784933509.corp.internal."
+  }
+}

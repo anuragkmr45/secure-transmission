@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-013",
+  "slice_id": "HXV1-M2",
+  "feature": "step-ca TLS KeyUpdate advisory containment gate",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_PARTIAL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T19:37:00+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "179f5a3ff25c87828fae36e5c284a022b3a3b49d",
+  "implemented": [
+    "Removed the reference `hexshield-step-ca` host-published loopback port so the CA listener is reachable only on the internal Compose network.",
+    "Added `npm run qa:step-ca-advisory` backed by `scripts/qa/step-ca-advisory-gate.mjs`.",
+    "The gate verifies the step-ca service exists, has no host-published ports, workers still use the internal `https://hexshield-step-ca:9000` ACME URL, and the step-ca build base remains tag-plus-digest pinned.",
+    "Added focused negative tests proving the gate rejects restored host publication and digestless step-ca build bases."
+  ],
+  "tests": [
+    {
+      "command": "npm run qa:step-ca-advisory",
+      "result": "passed",
+      "evidence": "Returned CONTAINMENT_PASSED_VENDOR_PATCH_PENDING with finding_closed=false and production_gate_eligible=false."
+    },
+    {
+      "command": "node --test test/step-ca-advisory-gate.test.js",
+      "result": "passed",
+      "pass": 3,
+      "fail": 0
+    },
+    {
+      "command": "npm run qa:docker:hardening",
+      "result": "passed",
+      "evidence": "Returned PASSED with zero findings after removing the step-ca host publication."
+    },
+    {
+      "command": "node --check scripts/qa/step-ca-advisory-gate.mjs",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "This is reachability containment for `HS-SEC-0026`, not finding closure.",
+    "The reference CA listener is no longer host-published in Compose.",
+    "The worker continues to use the internal Compose DNS name for ACME issuance.",
+    "The step-ca build base remains immutable and tracked while a patched vendor image or approved rebuild remains pending.",
+    "No private keys, raw DNS-01 values, tokens, Authorization headers, live HexDNS evidence, QA_FULL claim, or production-ready claim was added."
+  ],
+  "external_gates": [
+    "patched_smallstep_image_or_approved_rebuild",
+    "bounded_tls13_keyupdate_regression",
+    "certificate_issuance_and_renewal_runtime_regression",
+    "image_scanner_rescan",
+    "independent_qa",
+    "uat",
+    "production_approval"
+  ],
+  "evidence_files": [
+    "deploy/compose/docker-compose.yml",
+    "scripts/qa/step-ca-advisory-gate.mjs",
+    "test/step-ca-advisory-gate.test.js",
+    "package.json",
+    "evidence/security/findings/HS-SEC-0026.json",
+    "docs/security/ATTACK_SURFACE.md",
+    "docs/security/SECURITY_AUDIT_REPORT.md",
+    "docs/security/REMEDIATION_PLAN.md",
+    "docs/security/SECURITY_TEST_MATRIX.md"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  }
+}

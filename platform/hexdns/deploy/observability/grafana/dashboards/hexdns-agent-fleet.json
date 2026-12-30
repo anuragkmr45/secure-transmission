@@ -1,0 +1,14 @@
+{
+  "title": "HexDNS Agent Fleet",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    { "type": "stat", "title": "Nodes", "targets": [{ "expr": "sum by (status,role,site) (hexdns_nodes_total)" }] },
+    { "type": "timeseries", "title": "Heartbeat Age", "targets": [{ "expr": "hexdns_node_heartbeat_age_seconds" }] },
+    { "type": "timeseries", "title": "Certificate Expiry", "targets": [{ "expr": "hexdns_node_cert_expiry_seconds" }] },
+    { "type": "timeseries", "title": "Config Apply Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_node_config_apply_total[5m]))" }] },
+    { "type": "timeseries", "title": "Service Reload Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_agent_service_reload_total[5m]))" }] },
+    { "type": "timeseries", "title": "DNS Probe Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_agent_dns_probe_total[5m]))" }] },
+    { "type": "timeseries", "title": "Health Gate Results", "targets": [{ "expr": "sum by (result) (rate(hexdns_agent_health_gate_total[5m]))" }] }
+  ]
+}

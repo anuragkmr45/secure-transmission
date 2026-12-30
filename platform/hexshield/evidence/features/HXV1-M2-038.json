@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-038",
+  "slice_id": "HXV1-M2",
+  "feature": "SDS certificate material validation before promotion",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T20:50:57Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "d40b6b20225f8e7789e9f8d5def24b835c538313",
+  "implemented": [
+    "Moved ACME issued-certificate validation before live PKI runtime artifact publication.",
+    "Added SDS gateway certificate/key material validation before state promotion.",
+    "SDS validation rejects non-absolute paths, symlinks, non-files, outside-root real paths, unsafe private-key mode, group/world-writable public material, mismatched certificate/key pairs, wrong DNS SANs, and not-currently-valid certificates.",
+    "Added trust-bundle material validation for allowed-root containment and parseable certificate content.",
+    "Preserved renewed SDS rotation by threading an explicit allowed PKI root through CP5 lifecycle tests."
+  ],
+  "tests": [
+    {
+      "command": "node --check internal/control-plane/pki-issuer.js && node --check services/sds/server.js && node --check test/xds-sds-security.test.js && node --check test/cp5-certificate-lifecycle.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/xds-sds-security.test.js test/cp5-certificate-lifecycle.test.js test/cp3-gateway.test.js",
+      "result": "passed",
+      "pass": 70,
+      "fail": 0
+    },
+    {
+      "command": "node --test test/alert-webhook-security.test.js test/api-probe-security.test.js test/xds-sds-security.test.js test/cp6-observability.test.js",
+      "result": "passed",
+      "pass": 21,
+      "fail": 0
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Unsafe SDS certificate material is rejected before generation state changes.",
+    "Prior SDS generation and current version remain unchanged after mismatched key, wrong SAN, unsafe key mode, symlink, or outside-root failures.",
+    "Valid SDS material under an allowed PKI root promotes exactly one new generation and stream push.",
+    "No private-key bytes, certificate private material, token, Authorization header, raw DNS-01 value, live HexDNS evidence, QA_FULL, UAT, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Crash and partial-write proof between staging and promotion",
+    "Full atomic generation-manifest promotion",
+    "Owner and production custody-provider validation",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "internal/control-plane/pki-issuer.js",
+    "services/sds/server.js",
+    "test/xds-sds-security.test.js",
+    "test/cp5-certificate-lifecycle.test.js",
+    "evidence/features/HXV1-M2-038.json",
+    "evidence/security/findings/HS-SEC-0018.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

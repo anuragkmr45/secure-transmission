@@ -1,0 +1,131 @@
+{
+  "row_id": "CP3-020",
+  "slice_id": "CP3",
+  "feature": "Production key-custody approval blocker",
+  "classification": "BLOCKED_EXTERNAL",
+  "requirement_ids": [
+    "CP3-PRODUCTION-KEY-CUSTODY",
+    "CP3-HSM-SECRET-STORE-GATE",
+    "CP3-NO-FILE-CUSTODY-PRODUCTION-CLAIM"
+  ],
+  "adr_ids": [
+    "ADR-CP-007",
+    "ADR-CP-009",
+    "ADR-CP-018"
+  ],
+  "owner": "Product owner, site security owner, or production custody approver",
+  "dependencies": [
+    "CP2-001",
+    "CP3-005",
+    "CP3-006",
+    "CP3-011",
+    "CP3-012",
+    "CP3-016",
+    "CP3-018"
+  ],
+  "implementation_paths": [
+    "internal/control-plane/pki-issuer.js",
+    "deploy/compose/docker-compose.yml",
+    "deploy/envoy/gateway-a.yaml",
+    "services/sds/server.js",
+    "services/xds/server.js",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "scripts/cp3/prepare-backend-mtls.mjs"
+  ],
+  "api_paths": [
+    "Docker Compose service envoy-gateway-a",
+    "Docker Compose service hexshield-worker",
+    "Envoy SDS filename data sources",
+    "xDS/SDS runtime certificate references"
+  ],
+  "test_paths": [
+    "test/cp2-pki.test.js",
+    "test/cp3-gateway.test.js",
+    "scripts/cp3/nonroot-key-custody-smoke.mjs",
+    "scripts/cp3/qa-public-interface-smoke.mjs"
+  ],
+  "developer_test_commands": [
+    "Repository inspection of pki issuer, Docker Compose gateway profile, Envoy runtime config, SDS service, and existing CP3 custody evidence",
+    "npm run tracker:sync",
+    "npm run tracker:validate",
+    "npm run secret-scan",
+    "retired DNS product-name scan",
+    "git diff --check"
+  ],
+  "developer_test_results": [
+    "CP3-011 proves the Docker reference gateway runs Envoy as UID/GID 101 and reads owner-only 0600 file artifacts; HXV1-M2-006 adds scoped reference-profile PKI identity mounts with static/unit verification.",
+    "pki-issuer writes account, request, and live private-key artifacts as protected files under the configured artifact root.",
+    "SDS and xDS reference certificate/key filenames backed by scoped Docker development PKI identity volumes.",
+    "No repository evidence supplies a production HSM, TPM, PKCS#11, CSI/SPIRE, KMS, or site-approved secret-store custody approval artifact.",
+    "Tracker validation passed after adding this blocker row."
+  ],
+  "docker_profiles": [
+    "pki",
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "BLOCKED_EXTERNAL: no production custody approver, site policy decision, or custody integration artifact is present in the repository."
+  ],
+  "negative_test_results": [
+    "Production-grade custody is not inferred from Docker file permissions or developer-run smokes.",
+    "No production release gate is marked satisfied from CP3-011 file-artifact evidence."
+  ],
+  "security_test_results": [
+    "No private-key bytes were printed or copied into this evidence.",
+    "No custom cryptography, custom certificate parser, direct PowerDNS, HexDNS PostgreSQL, or zone-file access was added.",
+    "The blocker preserves CP3-011's narrower claim: Docker reference-profile file custody is dev-verified, but production HSM/secret-store custody remains unclaimed."
+  ],
+  "failure_test_results": [
+    "The blocker is external because a production custody decision or approved integration cannot be invented from repository code."
+  ],
+  "regression_result": "Documentation and tracker blocker evidence only; no runtime code changed.",
+  "blocked_status": "BLOCKED",
+  "uat_result": "BLOCKED_EXTERNAL",
+  "documentation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md",
+    "docs/architecture/HEXSHIELD_PRODUCT_CONTEXT.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "Docker reference-profile file-artifact custody and scoped mount isolation are local-dev runtime verified, but production custody still requires an approved provider and acceptance artifact.",
+    "Production deployments that require HSM, TPM, PKCS#11, CSI/SPIRE, KMS, or a site-approved secret store remain blocked until an approved custody path and evidence are supplied.",
+    "This evidence does not implement a production custody backend."
+  ],
+  "required_to_unblock": [
+    "Site policy decision stating the required production private-key custody mechanism.",
+    "Approved implementation path such as HSM, TPM, PKCS#11, CSI/SPIRE, KMS, or site-approved secret store.",
+    "Runtime evidence that Envoy/SDS/xDS consume certificates without exposing private-key material outside the approved custody boundary.",
+    "Negative evidence that unapproved file-artifact custody is rejected or excluded for production profiles where site policy requires managed custody.",
+    "Security-owner or product-owner acceptance artifact."
+  ],
+  "blockers": [
+    "Production private-key custody approval is external to this repository execution.",
+    "No site security owner or product owner acceptance artifact is present.",
+    "No approved HSM/TPM/PKCS#11/CSI/SPIRE/KMS/secret-store integration evidence is present."
+  ],
+  "skipped_tests": [
+    "Production HSM/TPM/PKCS#11/CSI/SPIRE/KMS custody integration",
+    "Security-owner custody approval",
+    "Production profile custody rejection smoke"
+  ],
+  "commit_shas": [
+    "c12abd859e4628f7a4f67f9b9141f231ccf9fd08"
+  ],
+  "verified_at": "2026-07-23T18:24:13Z",
+  "verified_by_role": "Codex Goal Mode blocker audit",
+  "contains_mock_only_evidence": false,
+  "production_gate_eligible": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

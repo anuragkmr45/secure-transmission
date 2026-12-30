@@ -1,0 +1,80 @@
+{
+  "row_id": "CP6H-001",
+  "slice_id": "CP6H",
+  "feature": "Automated release regression gate",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T06:26:29.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "06216af",
+  "requirement_ids": [
+    "Prompt section 10 CP6 release regression",
+    "Prompt section 13 macro-phase gates",
+    "Prompt section 12 anti-hallucination tracker rules",
+    "CP6H-RELEASE-REGRESSION-GATE"
+  ],
+  "implemented": [
+    "Added npm run cp6:release-regression-smoke as a machine-readable local automated release gate.",
+    "Gate executes unit regression, build/lint, format, secret scan, tracker validation, GA readiness, release-integrity smoke, git diff whitespace check, cleanup dry-run, retired DNS product-name scan, and temporary release-directory cleanup.",
+    "Gate reports live HexDNS, production release signing/provenance approval, and human QA/UAT as separate blocked or pending gates rather than passing them.",
+    "Gate redacts command output excerpts and sanitizes the retired-name scan command label.",
+    "Added static tests, secret-scan coverage, and runbook documentation."
+  ],
+  "tests_run": [
+    "node --test test/cp6-release-regression.test.js",
+    "npm run cp6:release-regression-smoke",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "npm run fmt",
+    "git diff --check",
+    "retired DNS product name scan",
+    "find ${TMPDIR:-/tmp} -maxdepth 1 -name 'hexshield-cp6-release-*' -print"
+  ],
+  "test_results": [
+    "PASS: node --test test/cp6-release-regression.test.js returned 1 passing test.",
+    "PASS: npm run cp6:release-regression-smoke returned ok true.",
+    "PASS: release-regression gate unit_regression ran npm test with 281 passing tests.",
+    "PASS: release-regression gate build_lint, format, secret_scan, tracker_validate, ga_readiness, release_integrity, diff_check, cleanup_dry_run, retired_dns_product_name_scan, and temp_release_cleanup all passed.",
+    "PASS: npm run secret-scan, npm run tracker:validate, npm run fmt, git diff --check, retired-name scan, and temp release cleanup check returned success after the smoke."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp6:release-regression-smoke and receive one machine-readable redacted release-gate result.",
+    "The result separates passed local automated gates from blocked live HexDNS and production signing gates.",
+    "The result keeps independent human QA/UAT as QA_SIGNOFF_PENDING instead of converting it into a pass."
+  ],
+  "security_test_results": [
+    "Gate runs secret scan and retired DNS product-name scan.",
+    "Gate output redacts captured stdout/stderr excerpts and does not print private key material.",
+    "Gate reports QA_FULL and production_ready_claimed as false.",
+    "Gate output and evidence contain no private-key material, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, direct PowerDNS, HexDNS database, zone-file writes, broad DNS scopes, live HexDNS proof, human signoff, QA_FULL, or production-ready claim."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_release_regression_evidence": true,
+  "contains_automated_qa_evidence": true,
+  "contains_production_release_signing_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local automated release-regression evidence only.",
+    "It does not provide independent QA/UAT, live HexDNS evidence, production release signing approval, production HA, or production readiness."
+  ],
+  "required_to_unblock": [
+    "Run remaining local observability/failure/QA capabilities that are still unblocked.",
+    "Obtain production release signing/provenance approval from the release owner.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

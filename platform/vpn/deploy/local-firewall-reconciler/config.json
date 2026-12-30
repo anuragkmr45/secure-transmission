@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "gatewayId": "demo-gateway-1",
+  "keyringFile": "/run/credentials/firewall-policy-keyring.json",
+  "stateDirectory": "/var/lib/secure-transmission-firewall",
+  "tableName": "st_demo_gateway",
+  "tunnelInterface": "stxfrm0",
+  "protectedInterface": "stapp0",
+  "nftBinary": "/usr/sbin/nft",
+  "conntrackBinary": "/usr/sbin/conntrack",
+  "maximumTuples": 100,
+  "minimumPolicyEpoch": 1,
+  "maximumLifetimeMs": 300000,
+  "futureClockSkewMs": 30000,
+  "allowIpv6Tuples": false,
+  "watchdogIntervalMs": 500,
+  "acknowledgement": {
+    "file": "/run/secure-transmission-firewall/firewall-apply-ack.json",
+    "keyId": "demo-gateway-1-firewall-ack-2026-a",
+    "privateKeyFile": "/run/credentials/firewall-ack-private-key.pem"
+  }
+}

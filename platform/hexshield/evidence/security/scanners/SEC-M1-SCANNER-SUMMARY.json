@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "phase": "SEC-M1",
+  "title": "Sanitized pinned-scanner baseline",
+  "classification": "LOCAL_AUTOMATED_PARTIAL",
+  "captured_at": "2026-08-03T16:36:42Z",
+  "starting_commit": "63cc2bd6de13a992ab2117f65a7d5d8d0a26f5e6",
+  "scope": [
+    "Current HexShield repository and Git history",
+    "package-lock.json",
+    "Eight exact images observed in the project-scoped SEC-M1 runtime",
+    "Exact Keycloak and OPA images invoked by project-scoped identity and policy smokes"
+  ],
+  "retention": {
+    "raw_secret_candidate_output_retained": false,
+    "raw_scanner_output_retained": false,
+    "retained_evidence": "This summary contains counts, immutable inputs, safe coordinates, package versions, and reviewed dispositions only.",
+    "temporary_workspace_mode": "0700",
+    "temporary_workspace_cleanup_required": false,
+    "temporary_workspace_cleanup_result": "PASS: exact mode-0700 workspace /tmp/hexshield-sec-tools.Z4eMzq and all raw intermediate scanner output, archives, caches, and temporary rules were removed after the sanitized summary was complete"
+  },
+  "tool_inputs": {
+    "semgrep": {
+      "version": "1.172.0",
+      "image": "semgrep/semgrep@sha256:65dcd4408adda7c183a6b4550cb1e9b19f7f627a6fbb7e0559bd466bedc44d7b",
+      "rules": "semgrep/semgrep-rules commit 40b8c63f75dc7c22c8a77482d73bfb864b146f7e"
+    },
+    "gitleaks": {
+      "version": "8.30.1",
+      "image": "zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
+    },
+    "trufflehog": {
+      "version": "3.96.0",
+      "image": "trufflesecurity/trufflehog@sha256:aa821cf4ace8861c7d096d83818cdf7bb9719028a52d37a52eaad44086a52577",
+      "updates_disabled": true,
+      "verification_disabled": true
+    },
+    "trivy": {
+      "version": "0.73.0",
+      "image": "aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c",
+      "database_oci_digest": "sha256:3d9ac2dcf97e923fad3065ddb2262b0790426a7f87b3ec06b70462dc7b5ddc6a",
+      "database_updated_at": "2026-08-03T14:43:04.772935128Z",
+      "database_file_sha256": "5dce6a7b7d6596c8595a11f14a6f1ae6406bc4b1ed31dc6f6f3fe0494faa6ba7",
+      "checks_oci_digest": "sha256:a55ef4122a1683407bb0f85cbfa95b5b4622376292463b908f71230ae1534b02",
+      "downloaded_policy_digest": "sha256:1583562f8b90ed2a071b99f0e5ffff6b57e4ceb6ca3e4796577b4e6a339eb74c",
+      "java_database_oci_digest": "sha256:8a8e6f28332f81c09f8cd575f8fda8b1c30fb5fe4c30f7f55ce06a01a6cc93c7",
+      "java_database_updated_at": "2026-08-03T01:24:02.348348214Z",
+      "java_database_file_sha256": "37d20897c8027d1831285676276e1142dd97446bd9d6989db532583b32dcf91c"
+    },
+    "grype": {
+      "version": "0.116.1",
+      "image": "anchore/grype@sha256:1e71065c0a4cff3e6bd3b8add525ffac4343eb4971694eb90a31cf6d4d3e85db",
+      "database_schema": "v6.1.9",
+      "database_built_at": "2026-08-03T07:21:25Z",
+      "database_archive_sha256": "f262605b2343e2e6dd336f8def08eb60fc6f89932a14d3831c40e7b9ed7e9396",
+      "database_file_sha256": "5bb0025881e5b53ffefd74627399145b3a488febfd6f01ea067cfbcb891e7a79"
+    },
+    "osv_scanner": {
+      "version": "2.4.0",
+      "image": "ghcr.io/google/osv-scanner@sha256:5116601dedc01c1c580eb92371883ec052fc4c13c3fbc109d621a63ac416d475",
+      "advisory_source": "osv.dev live API",
+      "retrieved_at": "2026-08-03",
+      "freshness_limitation": "The live advisory response is mutable and was not an offline snapshot."
+    },
+    "syft": {
+      "version": "1.50.0",
+      "image": "anchore/syft@sha256:1288ea4c8b38767b4e620c1e312c8cb26b6e887a99b4f07ab6cd19fc6f225026"
+    },
+    "cosign": {
+      "version": "3.1.2",
+      "image": "gcr.io/projectsigstore/cosign@sha256:d91bc4e7e95e8d2f549c747a72dc174f90579e410a1695f57f686674f84ce849",
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED"
+    },
+    "zap": {
+      "version": "2.17.0",
+      "image": "ghcr.io/zaproxy/zaproxy@sha256:8d387b1a63e3425beef4846e39719f5af2a787753af2d8b6558c6257d7a577a2",
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED"
+    },
+    "testssl": {
+      "version": "3.2.4",
+      "image": "drwetter/testssl.sh@sha256:c1a54a31bb596e09f79f91823468512e9c0794eb522340ff228875971514695c",
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED"
+    },
+    "h2spec": {
+      "version": "2.6.0",
+      "image": "summerwind/h2spec@sha256:5f4a65c30cae8569558ced048b4bfe0dcf01a221e36767ae504ccd8348a7aeb0",
+      "status": "PINNED_AVAILABLE_NOT_EXECUTED"
+    }
+  },
+  "repository_results": {
+    "semgrep": {
+      "status": "EXECUTED_REVIEWED_WITH_PARSE_GAP",
+      "tracked_files_scanned": 492,
+      "rules_executed": 319,
+      "results": 98,
+      "by_severity": {
+        "INFO": 36,
+        "WARNING": 62
+      },
+      "by_rule_family": {
+        "missing_template_indicator": 33,
+        "replace_all_compatibility": 24,
+        "html_in_template": 19,
+        "regex_denial_of_service": 9,
+        "stringify_key": 7,
+        "non_literal_regexp": 3,
+        "replace_all_sanitization": 3
+      },
+      "syntax_warnings": 1,
+      "reviewed_disposition": "No confirmed vulnerability. Intentional emitters and compatibility checks were false positives; dashboard sinks use escaping; reviewed regular expressions were bounded, linear, escaped, or constant-selected. The syntax warning remains a coverage gap.",
+      "mapped_findings": [
+        "HS-SEC-0005",
+        "HS-SEC-0007",
+        "HS-SEC-0024",
+        "HS-SEC-0025"
+      ],
+      "sanitized_precursor_sha256": "7b8de4d5cedf5bb7ff17b55ebd7186a9bb88605ca1dfd0181b57d8d5508a6bcc"
+    },
+    "gitleaks": {
+      "status": "EXECUTED_REVIEWED_TEST_FIXTURE_ONLY",
+      "results": 15,
+      "rule": "generic-api-key",
+      "paths": {
+        "historical_test_or_fixture": 13,
+        "current_intentional_test_input": 2
+      },
+      "redaction": "100 percent; every retained Secret field was REDACTED",
+      "external_verification_performed": false,
+      "mapped_findings": [
+        "HS-SEC-0025"
+      ],
+      "sanitized_precursor_sha256": "5daca756489411d5215ea72f5729d687dc6a88aea639c6ad646b0e8c7e92f8e6"
+    },
+    "trufflehog": {
+      "status": "EXECUTED_REVIEWED_FALSE_POSITIVE_TEST_DATA",
+      "results": 2,
+      "verified_results": 0,
+      "detector": "URI",
+      "safe_coordinates": [
+        "test/security-performance.test.js:12",
+        "test/redaction.test.js:48"
+      ],
+      "raw_fields_retained": false,
+      "mapped_findings": [
+        "HS-SEC-0025"
+      ],
+      "sanitized_precursor_sha256": "2759d213bdf4f7f474d1bd63c34b0922229a4c3dd8155050cc2b63e4510fc106"
+    },
+    "osv_scanner": {
+      "status": "EXECUTED_TIME_BOUNDED",
+      "packages_scanned": 98,
+      "vulnerability_matches": 0,
+      "disposition": "No match at retrieval time; not proof that dependencies are vulnerability-free.",
+      "sanitized_precursor_sha256": "59975d39840ef8d91b0831b3687b92abae685ba0de5cf4db518d97b259de4b29"
+    },
+    "syft": {
+      "status": "EXECUTED_PARTIAL",
+      "format": "CycloneDX 1.7 JSON",
+      "components": 96,
+      "component_types": {
+        "library": 95,
+        "file": 1
+      },
+      "dependency_relationships": 47,
+      "artifact_sha256": "98b2c5ada47bed56ffd956632b39bc3e759a236c05092f9ea8ae946140735678",
+      "disposition": "Useful source inventory; not proof of release, image, Helm, offline-artifact, provenance, or root-graph completeness.",
+      "mapped_findings": [
+        "HS-SEC-0009"
+      ]
+    },
+    "trivy": {
+      "status": "EXECUTED_REVIEWED",
+      "vulnerability_matches": 0,
+      "secret_candidates": 0,
+      "misconfiguration_matches": 1,
+      "misconfiguration": "LOW DS-0026: deploy/docker/step-ca.Dockerfile has no image-level HEALTHCHECK",
+      "reviewed_disposition": "False positive for the reference Compose deployment because hexshield-step-ca declares a healthcheck in deploy/compose/docker-compose.yml; portability limitation only.",
+      "sanitized_precursor_sha256": "960a9c3a926fd7c5007cd9e77b9dd55224036338feb57addb551b072fa2b231f"
+    },
+    "grype": {
+      "status": "EXECUTED_REVIEWED",
+      "vulnerability_matches": 0,
+      "source_type": "directory",
+      "sanitized_precursor_sha256": "60a79123c783b6066d3359ef36111469d704e829786b1355be824b556b3970b8"
+    }
+  },
+  "runtime_image_results": {
+    "status": "EXECUTED_REQUIRES_OFFICIAL_ADVISORY_TRIAGE",
+    "method": "Each of eight current Compose-runtime images plus the exact Keycloak and OPA smoke images was exported to an explicit temporary archive, scanned offline with the recorded Trivy and Grype database snapshots, summarized, and scheduled for deletion.",
+    "images": [
+      {
+        "image": "node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd",
+        "trivy": {"total": 12, "critical": 1, "high": 4},
+        "grype": {"total": 15, "critical": 1, "high": 4},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0029"]
+      },
+      {
+        "image": "postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
+        "trivy": {"total": 39, "critical": 1, "high": 14},
+        "grype": {"total": 3, "critical": 0, "high": 0},
+        "trivy_secret_candidates": 0,
+        "review_note": "Large cross-tool divergence; no high or critical result may be promoted without package and reachability validation."
+      },
+      {
+        "image": "envoyproxy/envoy:v1.38.0@sha256:8146b97ee61a42cd216514709e4e3198af75f014974e3d9f310aef9c901fcbdf",
+        "trivy": {"total": 101, "critical": 0, "high": 2},
+        "grype": {"total": 191, "critical": 0, "high": 11},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0010"]
+      },
+      {
+        "image": "prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3",
+        "trivy": {"total": 189, "critical": 4, "high": 78},
+        "grype": {"total": 111, "critical": 7, "high": 46},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0028"]
+      },
+      {
+        "image": "prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5",
+        "trivy": {"total": 197, "critical": 4, "high": 72},
+        "grype": {"total": 112, "critical": 7, "high": 44},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0028"]
+      },
+      {
+        "image": "grafana/grafana:11.3.1@sha256:fa801ab6e1ae035135309580891e09f7eb94d1abdbd2106bdc288030b028158c",
+        "trivy": {"total": 301, "critical": 9, "high": 94},
+        "grype": {"total": 194, "critical": 14, "high": 73},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0027"],
+        "review_note": "The image reports Alpine 3.20.3, which is end-of-life; vulnerability data may be incomplete."
+      },
+      {
+        "image": "otel/opentelemetry-collector-contrib:0.115.1@sha256:d2da12c4336a79758826700be9e21ecf4a9f7d945b7f8a58ba55ee3fa45427c8",
+        "trivy": {"total": 130, "critical": 4, "high": 54},
+        "grype": {"total": 101, "critical": 9, "high": 41},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0028"]
+      },
+      {
+        "image": "sha256:1a7724ffd09790cd1b917174abe335a6b365ab9dc0a86e4ccf194124d0c84640",
+        "configured_service": "hexshield-step-ca",
+        "build_base": "smallstep/step-ca:0.30.2@sha256:a2b17872915c193259b75a5474c398326f41bd199f0842093e52cf4182bc8270",
+        "trivy": {"total": 229, "critical": 6, "high": 107},
+        "grype": {"total": 192, "critical": 23, "high": 92},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0026"]
+      },
+      {
+        "image": "quay.io/keycloak/keycloak:26.4.7@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007",
+        "configured_use": "project-scoped Keycloak OIDC runtime smoke",
+        "trivy": {"total": 222, "critical": 2, "high": 61},
+        "grype": {"total": 223, "critical": 2, "high": 57},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0011"]
+      },
+      {
+        "image": "openpolicyagent/opa:1.11.1-static@sha256:81f591a7d2173fd8db7bbdcc266f3410c725eb5e8954662dc07df7c6181d3df6",
+        "configured_use": "project-scoped OPA policy and signed-bundle runtime smokes",
+        "trivy": {"total": 69, "critical": 2, "high": 38},
+        "grype": {"total": 37, "critical": 2, "high": 22},
+        "trivy_secret_candidates": 0,
+        "mapped_findings": ["HS-SEC-0030"]
+      }
+    ],
+    "trivy_sanitized_precursor_sha256": "f76dc87a756207309cf9c2e219c25b39fe08591d4ad42d67c035955b93ce9575",
+    "grype_sanitized_precursor_sha256": "c8e1b2504d22ad3eb7c5edd2765bfa6a1f9b2aaa22fafd0d10061c78ed50917b",
+    "disposition": "Counts are scanner evidence, not confirmed vulnerabilities. Official-advisory applicability, package execution paths, image rebuild availability, and bounded exploit or negative-test evidence are required in SEC-M2."
+  },
+  "unexecuted_coverage": [
+    "OWASP ZAP project-local dynamic baseline",
+    "testssl.sh project-local TLS baseline",
+    "h2spec project-local HTTP/2 conformance baseline",
+    "Cosign verification using an approved production trust root",
+    "Production or independent CI scanner evidence"
+  ],
+  "security_assertions": {
+    "scanner_zero_results_are_not_absence_proof": true,
+    "scanner_matches_are_not_confirmed_vulnerabilities": true,
+    "raw_secret_values_retained": false,
+    "secret_candidates_verified_against_external_services": false,
+    "live_hexdns_contacted": false,
+    "unrelated_docker_projects_changed": false
+  },
+  "mapped_findings": [
+    "HS-SEC-0005",
+    "HS-SEC-0007",
+    "HS-SEC-0009",
+    "HS-SEC-0010",
+    "HS-SEC-0011",
+    "HS-SEC-0019",
+    "HS-SEC-0024",
+    "HS-SEC-0025",
+    "HS-SEC-0026",
+    "HS-SEC-0027",
+    "HS-SEC-0028",
+    "HS-SEC-0029",
+    "HS-SEC-0030"
+  ]
+}

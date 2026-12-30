@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M4-002",
+  "slice_id": "HXV1-M4",
+  "feature": "Local release-candidate technical gate",
+  "status": "DONE_DEV_VERIFIED",
+  "verification_level": "DEV_PARTIAL",
+  "qa_status": "QA_PENDING",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED_WITH_RETEST_REQUIRED",
+  "verified_at": "2026-08-05T22:56:15+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "297385e639bef45de085c308309e813ba15d54e7",
+  "implemented": [
+    "Added npm run qa:m4:rc-technical as a local M4 aggregate gate for release-readiness, supply-chain, current-commit API/dashboard/worker benchmarks, short-soak measurement, and CP6 release regression.",
+    "The aggregate gate can retain redacted machine-readable evidence under evidence/execution through HEXSHIELD_M4_RC_GATE_EVIDENCE_PATH.",
+    "The gate runs reduced local benchmark workloads against disposable PostgreSQL by default and labels them as non-production-topology evidence.",
+    "The gate blocks on release-readiness, supply-chain, API/dashboard/worker benchmark, and release-regression failures while recording the short-soak result as a required retest before release-candidate creation."
+  ],
+  "tests": [
+    {
+      "command": "node --check scripts/qa/release-candidate-technical-gate.mjs",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/release-candidate-technical-gate.test.js test/release-readiness.test.js",
+      "result": "passed",
+      "pass": 3,
+      "fail": 0
+    },
+    {
+      "command": "HEXSHIELD_M4_RC_GATE_EVIDENCE_PATH=evidence/execution/HXV1-M4-002-local-rc-technical-gate.json npm run qa:m4:rc-technical",
+      "result": "passed_with_retest_required",
+      "classification": "M4_LOCAL_RC_CORE_TECHNICAL_GATE_PASSED_WITH_RETEST_REQUIRED",
+      "result_digest": "93b39f98042291990972231bfe4451b267feeb6f99b1c7dadb75e160f99ff59f",
+      "tested_commit": "297385e639bef45de085c308309e813ba15d54e7"
+    },
+    {
+      "command": "npm run cp6:release-regression-smoke",
+      "result": "passed",
+      "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED"
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "qa_gates_passed": [
+    "release_readiness",
+    "supply_chain",
+    "local_api_benchmark",
+    "local_dashboard_benchmark",
+    "local_worker_benchmark",
+    "release_regression"
+  ],
+  "retest_required": [
+    {
+      "id": "local_short_soak",
+      "reason": "The 20-second reduced local soak measured zero errors and stable file descriptors, database connections, and queue depth, but did not satisfy the existing RSS growth threshold. Run the documented full-duration soak before creating any release candidate."
+    }
+  ],
+  "security_checks": [
+    "Release-candidate creation remains disallowed.",
+    "Production readiness, production approval, QA_FULL, live HexDNS proof, human QA/UAT approval, production custody evidence, and Product/SRE performance approval remain unclaimed.",
+    "The aggregate gate records external and human gates separately and does not convert them into passed gates.",
+    "Retained evidence is restricted to evidence/execution and redacts secret-like output."
+  ],
+  "user_perspective_results": [
+    "A release engineer can run npm run qa:m4:rc-technical to execute one local M4 technical gate and inspect retained evidence.",
+    "A reviewer can see core current-commit local benchmark and release regression success while release-candidate creation remains blocked by full-duration soak, production topology, live HexDNS, custody, signing/provenance, and human approval gates."
+  ],
+  "known_limitations": [
+    "This is local technical evidence, not a created release candidate.",
+    "Benchmarks use disposable local PostgreSQL and reduced workloads; they are not production-topology load evidence.",
+    "The short local soak requires retest before release-candidate creation.",
+    "No final 1.0.0 release candidate, production approval, QA_FULL, live HexDNS proof, production custody proof, production release signing/provenance approval, or Product/SRE performance approval is claimed."
+  ],
+  "evidence_files": [
+    "scripts/qa/release-candidate-technical-gate.mjs",
+    "test/release-candidate-technical-gate.test.js",
+    "evidence/execution/HXV1-M4-002-local-rc-technical-gate.json",
+    "docs/release/HEXSHIELD_V1_RELEASE_READINESS.md",
+    "docs/performance/HEXSHIELD_V1_CAPACITY_AND_LIMITS.md",
+    "docs/README.md",
+    "package.json",
+    "scripts/secret-scan.js"
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "manual_dns_called_automated_dns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "uat_signoff_invented": false
+  }
+}

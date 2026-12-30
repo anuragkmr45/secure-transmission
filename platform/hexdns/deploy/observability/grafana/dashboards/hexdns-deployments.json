@@ -1,0 +1,36 @@
+{
+  "title": "HexDNS Deployments",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["hexdns", "deployments", "ha"],
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Deployment Plans by Status",
+      "targets": [
+        { "expr": "hexdns_deployment_plans_total", "legendFormat": "{{environment}} {{status}} {{risk}}" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Deployment Validation Results",
+      "targets": [
+        { "expr": "hexdns_deployment_validation_total", "legendFormat": "{{environment}} {{result}}" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Deployment Plan Steps",
+      "targets": [
+        { "expr": "hexdns_deployment_plan_steps_total", "legendFormat": "{{wave}} {{status}}" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Topology Apply Blocked",
+      "targets": [
+        { "expr": "sum(hexdns_topology_apply_blocked_total)", "legendFormat": "blocked" }
+      ]
+    }
+  ]
+}

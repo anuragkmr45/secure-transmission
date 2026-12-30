@@ -1,0 +1,224 @@
+info:
+  name: Validate HA deployment inventory
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/deployments/validate"
+  body:
+    type: json
+    data: |-
+      {
+        "inventory": {
+          "name": "",
+          "environment": "lab",
+          "sites": [
+            {
+              "code": "",
+              "name": "",
+              "production": false
+            }
+          ],
+          "nodes": [
+            {
+              "id": "",
+              "hostname": "",
+              "site": "",
+              "roles": [],
+              "managementIp": "",
+              "dnsServiceIp": "",
+              "clientFacing": false,
+              "hiddenPrimary": false,
+              "controllerMode": ""
+            }
+          ],
+          "trustedCidrs": [],
+          "strictAirgap": false,
+          "tsigPolicy": {},
+          "secretCustodyMode": "",
+          "bundleVersion": "",
+          "installMode": "compose",
+          "serviceControllerMode": "",
+          "serviceReloadEnabled": false,
+          "serviceControllerCommands": {},
+          "rollbackPolicy": {},
+          "acceptanceRequirements": {},
+          "backupRequirement": {},
+          "supportBundleRequirement": {},
+          "replicationSlo": {},
+          "maintenanceWindow": "",
+          "allowHostPort53": false,
+          "ports": {},
+          "directDnsApplyEnabled": false,
+          "restoreExecutionEnabled": false,
+          "topologyApplyEnabled": false,
+          "desiredStateSigningEnabled": false,
+          "agentPkiMode": "",
+          "imageMirrorRequired": false,
+          "packageMirrorRequired": false,
+          "observabilityAssetsAvailable": false
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Deployment validation response envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/deployments/validate"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "inventory": {
+              "name": "",
+              "environment": "lab",
+              "sites": [
+                {
+                  "code": "",
+                  "name": "",
+                  "production": false
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "",
+                  "hostname": "",
+                  "site": "",
+                  "roles": [],
+                  "managementIp": "",
+                  "dnsServiceIp": "",
+                  "clientFacing": false,
+                  "hiddenPrimary": false,
+                  "controllerMode": ""
+                }
+              ],
+              "trustedCidrs": [],
+              "strictAirgap": false,
+              "tsigPolicy": {},
+              "secretCustodyMode": "",
+              "bundleVersion": "",
+              "installMode": "compose",
+              "serviceControllerMode": "",
+              "serviceReloadEnabled": false,
+              "serviceControllerCommands": {},
+              "rollbackPolicy": {},
+              "acceptanceRequirements": {},
+              "backupRequirement": {},
+              "supportBundleRequirement": {},
+              "replicationSlo": {},
+              "maintenanceWindow": "",
+              "allowHostPort53": false,
+              "ports": {},
+              "directDnsApplyEnabled": false,
+              "restoreExecutionEnabled": false,
+              "topologyApplyEnabled": false,
+              "desiredStateSigningEnabled": false,
+              "agentPkiMode": "",
+              "imageMirrorRequired": false,
+              "packageMirrorRequired": false,
+              "observabilityAssetsAvailable": false
+            }
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+  - name: 400 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/deployments/validate"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "inventory": {
+              "name": "",
+              "environment": "lab",
+              "sites": [
+                {
+                  "code": "",
+                  "name": "",
+                  "production": false
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "",
+                  "hostname": "",
+                  "site": "",
+                  "roles": [],
+                  "managementIp": "",
+                  "dnsServiceIp": "",
+                  "clientFacing": false,
+                  "hiddenPrimary": false,
+                  "controllerMode": ""
+                }
+              ],
+              "trustedCidrs": [],
+              "strictAirgap": false,
+              "tsigPolicy": {},
+              "secretCustodyMode": "",
+              "bundleVersion": "",
+              "installMode": "compose",
+              "serviceControllerMode": "",
+              "serviceReloadEnabled": false,
+              "serviceControllerCommands": {},
+              "rollbackPolicy": {},
+              "acceptanceRequirements": {},
+              "backupRequirement": {},
+              "supportBundleRequirement": {},
+              "replicationSlo": {},
+              "maintenanceWindow": "",
+              "allowHostPort53": false,
+              "ports": {},
+              "directDnsApplyEnabled": false,
+              "restoreExecutionEnabled": false,
+              "topologyApplyEnabled": false,
+              "desiredStateSigningEnabled": false,
+              "agentPkiMode": "",
+              "imageMirrorRequired": false,
+              "packageMirrorRequired": false,
+              "observabilityAssetsAvailable": false
+            }
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Requires `deployments:read`. Performs production safety checks and returns pass/warning/fail findings without mutating state.

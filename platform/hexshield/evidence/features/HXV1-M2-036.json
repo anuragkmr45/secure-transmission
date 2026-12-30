@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "row_id": "HXV1-M2-036",
+  "slice_id": "HXV1-M2",
+  "feature": "Protected session revocation and bounded audit export APIs",
+  "status": "IMPLEMENTED",
+  "verification_level": "DEV_FULL",
+  "qa_status": "QA_PENDING",
+  "classification": "PARTIALLY_IMPLEMENTED",
+  "verified_at": "2026-08-05T20:40:22Z",
+  "owner": "HexShield engineering",
+  "implementation_commit": "8ceecb008170c0c018b065423cc808a9834c72e0",
+  "implemented": [
+    "Added POST /api/v1/identity/sessions/revoke as a protected BFF-session API requiring CSRF, an Idempotency-Key header, and the operator role.",
+    "The revoke API accepts exactly one identity target, oidc_subject or user_id, and returns only revoked count, target type, and whether the current session was revoked.",
+    "The revoke API calls the audited BFF subject/user revoke-all primitive with reason admin_revoke_all and clears caller cookies when the caller revokes their own identity target.",
+    "Added GET /api/v1/audit/events/export as a protected bounded redacted audit export covering audit_events and bff_session_events with retention, event-limit, timestamp, and redaction checks.",
+    "Reconciled protected route context, policy action/resource allowlists, authorization manifest, API surface manifest, OpenAPI, API contract docs, frontend handoff, and contract checker route counts.",
+    "Focused tests cover viewer denial, missing idempotency, missing target, safe response shape, targeted revocation, unrelated-session preservation, audit export role denial, retention bounds, event-limit failure, and redaction."
+  ],
+  "tests": [
+    {
+      "command": "node --check services/api/server.js && node --check scripts/qa/api-contract-check.mjs && node --check test/cp4-auth.test.js && node --check test/api-authorization-surface.test.js",
+      "result": "passed"
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js test/api-authorization-surface.test.js",
+      "result": "passed",
+      "pass": 25,
+      "fail": 0
+    },
+    {
+      "command": "npm run api:contract:check",
+      "result": "passed",
+      "public_path_templates": 26,
+      "public_operations": 27,
+      "documented_operations": 27,
+      "failure_count": 0
+    },
+    {
+      "command": "node --test test/cp4-auth.test.js test/api-authorization-surface.test.js test/audit.test.js",
+      "result": "passed",
+      "pass": 40,
+      "fail": 0
+    },
+    {
+      "command": "npm run api:negative",
+      "result": "passed",
+      "pass": 4,
+      "fail": 0
+    },
+    {
+      "command": "npm run api:frontend-handoff",
+      "result": "passed"
+    },
+    {
+      "command": "npm run cp4:auth-smoke",
+      "result": "passed",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "command": "npm run secret-scan",
+      "result": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run fmt",
+      "result": "passed"
+    },
+    {
+      "command": "npm run docs:architecture",
+      "result": "passed"
+    },
+    {
+      "command": "npm run build",
+      "result": "passed"
+    },
+    {
+      "command": "npm run tracker:sync",
+      "result": "passed"
+    },
+    {
+      "command": "npm run tracker:validate",
+      "result": "passed",
+      "rows": 271,
+      "issues": 0
+    },
+    {
+      "command": "npm run evidence:security-findings:validate",
+      "result": "passed",
+      "findings": 30,
+      "issues": 0
+    },
+    {
+      "command": "npm run cp7:evidence-readiness-smoke",
+      "result": "passed",
+      "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+      "qa_status": "QA_PENDING"
+    },
+    {
+      "command": "npm test -- --test-reporter=dot",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "security_checks": [
+    "Viewer sessions are denied before administrator session revocation can mutate persistence.",
+    "CSRF is required by the existing BFF unsafe-method gate before the revoke route runs.",
+    "The revoke API requires an Idempotency-Key header and rejects missing or ambiguous identity targets.",
+    "The revoke response omits target values and session IDs, and focused tests check that the target user and OIDC subject are not echoed.",
+    "Audit export details are redacted and bounded by retention, timestamp, and event-limit checks.",
+    "No raw session cookie, CSRF token, bearer token, Authorization header, private key, raw DNS-01 value, live HexDNS evidence, QA_FULL, UAT, production approval, or production-ready claim is added."
+  ],
+  "closure_remaining": [
+    "Live IdP lifecycle integration such as Keycloak back-channel logout or equivalent signed account/session-state event",
+    "Session fixation and session rotation coverage",
+    "Disabled-user refresh and account-state checks",
+    "Browser cache/history/storage and direct API lifecycle negative coverage",
+    "Comprehensive audit-event coverage, bounded alert behavior, production audit retention/export approval, production checkpoint custody and DBA rollout",
+    "Independent retest",
+    "Human QA/UAT",
+    "Production approval"
+  ],
+  "evidence_files": [
+    "internal/audit/export.js",
+    "services/api/server.js",
+    "schemas/hexshield-control-plane.openapi.json",
+    "schemas/hexshield-api-authorization.manifest.json",
+    "schemas/hexshield-api-surface.manifest.json",
+    "scripts/qa/api-authorization-surface.mjs",
+    "scripts/qa/api-contract-check.mjs",
+    "test/cp4-auth.test.js",
+    "test/audit.test.js",
+    "test/api-authorization-surface.test.js",
+    "docs/api/CONTROL_PLANE_API_CONTRACTS.md",
+    "docs/api/FRONTEND_API_HANDOFF.md",
+    "docs/api/README.md",
+    "evidence/features/HXV1-M2-036.json",
+    "evidence/security/findings/HS-SEC-0006.json",
+    "evidence/security/findings/HS-SEC-0024.json"
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "evidence_safety": {
+    "fixture_called_live_hexdns": false,
+    "manual_dns_called_automated": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "finding_closed": false
+  },
+  "contains_manual_dns_verification": false
+}

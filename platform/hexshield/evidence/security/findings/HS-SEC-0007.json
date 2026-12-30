@@ -1,0 +1,196 @@
+{
+  "finding_id": "HS-SEC-0007",
+  "title": "Internal HTTP surfaces and malformed-input paths are not consistently bounded",
+  "classification": "CONFIRMED_AVAILABILITY_WEAKNESS",
+  "severity": "P3_LOW",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "A caller on the internal/control network can consume memory, socket, or fan-out capacity or trigger unstable 500 responses.",
+  "affected_assets": [
+    "API availability",
+    "probe capacity",
+    "alert history",
+    "xDS management availability"
+  ],
+  "affected_components": [
+    "alert webhook",
+    "probe service",
+    "BFF parsing",
+    "API router",
+    "xDS management HTTP"
+  ],
+  "trust_boundary": "Internal caller -> service process",
+  "cwe": [
+    "CWE-400",
+    "CWE-770",
+    "CWE-248"
+  ],
+  "capec": [
+    "CAPEC-469"
+  ],
+  "owasp_asvs": [
+    "OWASP ASVS 5.0.0 V2.2.1",
+    "OWASP ASVS 5.0.0 V15.2.2",
+    "OWASP ASVS 5.0.0 V16.5.3"
+  ],
+  "owasp_api_top10": [
+    "API4:2023"
+  ],
+  "wstg": [
+    "WSTG-v42-ERRH-01"
+  ],
+  "stride": [
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Caller reaches an internal or loopback-published endpoint"
+  ],
+  "reproduction_environment": "Local HTTP fixture tests for alert webhook, probe run-once capacity/deadline, xDS parser bounds, and BFF malformed cookie/role/route stable-error handling plus adjacent API/probe/xDS/SDS/observability regressions; no host-exhaustion testing.",
+  "reproduction_commands": [
+    "node --test test/alert-webhook-security.test.js",
+    "node --test test/api-probe-security.test.js test/xds-sds-security.test.js",
+    "node --test test/cp4-auth.test.js",
+    "node --test test/cp4-auth.test.js test/api-contract-negative.test.js test/api-probe-security.test.js test/xds-sds-security.test.js test/alert-webhook-security.test.js",
+    "node --test test/api-probe-security.test.js test/xds-sds-security.test.js test/alert-webhook-security.test.js test/cp6-observability.test.js"
+  ],
+  "observed_result": "Before HXV1-M2-037, the alert webhook accepted unbounded JSON bodies, retained received alerts without a configured cap, returned unstable 500 responses for malformed JSON, and had no optional scoped authentication for mutating Alertmanager delivery. Before HXV1-M2-039, the probe run-once handler had no request-level concurrency/deadline guard and xDS discovery/mutation JSON parsing lacked stable media, size, timeout, and malformed-input failures. Before HXV1-M2-040, BFF cookie decoding and role parsing plus handler-side route parsing lacked complete stable-error coverage for malformed inputs.",
+  "expected_secure_result": "Every request has body/header/time/concurrency bounds, stable 4xx errors, bounded retained state, and scoped caller authorization.",
+  "exploitability": "Requires reachability to internal or loopback-bound surfaces.",
+  "blast_radius": "One service process and dependent probes; host exhaustion is out of scope.",
+  "detection_result": "HXV1-M2-037 adds alert webhook body, JSON timeout, batch-size, retained-alert, stable parse/media errors, and optional env:/file: bearer-token reference authentication for POST /alertmanager/webhook while preserving local CP6 compatibility when auth is not configured. HXV1-M2-039 adds probe run-once single-flight/deadline handling and xDS JSON media/size/timeout/malformed-input bounds. HXV1-M2-040 adds stable fail-closed BFF malformed cookie, role payload, stored role, and handler-side malformed route behavior.",
+  "recovery_complexity": "Partial local remediation implemented for alert webhook, probe run-once, xDS JSON request handling, and BFF malformed cookie/role/route handling. Independent retest, QA/UAT, and production approval remain pending.",
+  "root_cause": "Several internal services had local-smoke-oriented request handling without a consistent bounded parser, request deadline, retained-state cap, concurrency cap, or stable client-error mapping.",
+  "affected_paths": [
+    "services/alert-webhook/server.js",
+    "test/alert-webhook-security.test.js",
+    "services/probe/server.js",
+    "services/xds/server.js",
+    "internal/identity/bff-session.js",
+    "services/api/server.js"
+  ],
+  "proposed_fix": "Partially implemented in HXV1-M2-037 for alert webhook request handling, HXV1-M2-039 for probe run-once and xDS JSON handling, and HXV1-M2-040 for BFF malformed cookie/role/route stable-error handling. Remaining work is independent retest, QA/UAT, and production approval.",
+  "tests_required": [
+    "Oversized/slow body rejection",
+    "Probe concurrency/deadline tests",
+    "Malformed cookie/role/route stable-error tests",
+    "Independent retest and QA/UAT acceptance"
+  ],
+  "status": "FIXED_DEV",
+  "fix_commits": [
+    "60fdd9eedc25713f6f95158e708c220c1dc4aba5",
+    "51fb8930a3a9a928be86c906ea0ead16cbf3ae40",
+    "4cd9fa940917ed7bf926bed85fca1be706e1a251"
+  ],
+  "retest_commands": [
+    "node --check services/alert-webhook/server.js && node --check test/alert-webhook-security.test.js",
+    "node --check services/probe/server.js && node --check services/xds/server.js && node --check test/api-probe-security.test.js && node --check test/xds-sds-security.test.js",
+    "node --check internal/identity/bff-session.js && node --check services/api/server.js && node --check test/cp4-auth.test.js",
+    "node --test test/alert-webhook-security.test.js",
+    "node --test test/api-probe-security.test.js test/xds-sds-security.test.js",
+    "node --test test/cp4-auth.test.js",
+    "node --test test/cp4-auth.test.js test/api-contract-negative.test.js test/api-probe-security.test.js test/xds-sds-security.test.js test/alert-webhook-security.test.js",
+    "node --test test/api-probe-security.test.js test/xds-sds-security.test.js test/alert-webhook-security.test.js test/cp6-observability.test.js",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "npm run tracker:validate",
+    "npm run evidence:security-findings:validate",
+    "npm run cp7:evidence-readiness-smoke",
+    "npm test -- --test-reporter=dot"
+  ],
+  "retest_results": [
+    "PASSED syntax checks for alert webhook service and focused security test.",
+    "PASSED syntax checks for probe service, xDS service, and focused probe/xDS security tests.",
+    "PASSED syntax checks for BFF session, API service, and focused auth security test.",
+    "PASSED focused alert webhook security regressions: 2 pass, 0 fail.",
+    "PASSED focused probe/xDS security regressions inside api-probe-security and xDS/SDS suites: 16 pass, 0 fail.",
+    "PASSED focused BFF malformed cookie/role/route regression suite: 21 pass, 0 fail.",
+    "PASSED BFF/API/probe/xDS/alert regression set: 43 pass, 0 fail.",
+    "PASSED alert webhook, API/probe security, xDS/SDS security, and CP6 observability regressions: 23 pass, 0 fail.",
+    "PASSED lint, format, secret scan, and whitespace validation before evidence/status commit.",
+    "PASSED tracker validation: 277 rows, 0 issues.",
+    "PASSED security-finding evidence validation: 30 findings, 0 issues.",
+    "PASSED CP7 evidence-readiness smoke: 147 manifests, QA_PENDING, no production-ready claim.",
+    "PASSED full Node test suite with dot reporter and exit code 0."
+  ],
+  "regression_results": [
+    "PASSED alert webhook negative regression: wrong media type returns 415 content_type_unsupported instead of 500.",
+    "PASSED alert webhook negative regression: malformed JSON returns 400 json_invalid instead of 500.",
+    "PASSED alert webhook negative regression: oversized JSON body returns 413 request_body_too_large before parsing.",
+    "PASSED alert webhook negative regression: excessive alert batch returns 413 alert_batch_too_large.",
+    "PASSED alert webhook retention regression: retained alerts are capped and oldest entries are pruned.",
+    "PASSED alert webhook auth regression: raw token material is rejected as config, missing/wrong bearer token is denied, and successful token-reference delivery works without echoing token material.",
+    "PASSED probe run-once regression: concurrent run request returns 429 probe_run_concurrency_limit while the first run is active.",
+    "PASSED probe run-once regression: deadline expiry returns 504 probe_run_timeout without starting a duplicate run.",
+    "PASSED xDS discovery parser regression: wrong media type returns 415 content_type_unsupported.",
+    "PASSED xDS discovery parser regression: malformed JSON returns 400 json_invalid.",
+    "PASSED xDS discovery parser regression: oversized JSON returns 413 request_body_too_large.",
+    "PASSED xDS discovery parser regression: slow JSON body returns 408 request_body_timeout.",
+    "PASSED BFF cookie parser regression: malformed percent-encoded cookie values are ignored without exposing URIError or raw malformed data.",
+    "PASSED BFF role parser regression: malformed fixture role payloads fail as stable 400 before cookie issuance.",
+    "PASSED BFF stored-role regression: corrupt persisted role values fail authorization closed without SyntaxError or JSON parser leakage.",
+    "PASSED API route regression: handler-side malformed request target returns stable 400 without stack or Invalid URL detail."
+  ],
+  "residual_risk": "Finding is FIXED_DEV for local developer evidence, not closed. Alert webhook request/body/retention/auth controls, probe run-once concurrency/deadline controls, xDS JSON body/media/timeout/malformed-input controls, and BFF malformed cookie/role/route stable-error handling are locally implemented and tested. Independent retest, QA/UAT, and production approval remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-05T21:12:14Z",
+  "verified_by_role": "HexShield engineering",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-05T20:50:57Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Focused local HTTP tests reproduced the alert webhook unbounded body, malformed JSON 500, unbounded retention, and missing mutating-source authentication controls without host-exhaustion testing."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T20:50:58Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "The alert webhook accepted resource-consuming or malformed internal requests without stable bounded failure behavior; broader probe/xDS coverage remains separate."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T20:50:59Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "Scoped local remediation to alert webhook body/time/batch/retention bounds, stable parse/media errors, optional token-reference auth, and focused HTTP regressions while keeping broader internal surfaces open."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-05T21:05:29Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-037 commit 60fdd9eedc25713f6f95158e708c220c1dc4aba5 implements alert webhook bounded request handling and optional token-reference auth; HXV1-M2-039 commit 51fb8930a3a9a928be86c906ea0ead16cbf3ae40 implements probe run-once concurrency/deadline limits and xDS JSON request media, size, timeout, and malformed-input bounds. At that point the finding still required malformed cookie/role/route stable-error coverage plus independent QA/UAT and production approval; HXV1-M2-040 later covers the local BFF malformed-input gap."
+    },
+    {
+      "status": "FIXED_DEV",
+      "changed_at": "2026-08-05T21:12:14Z",
+      "changed_by_role": "HexShield engineering",
+      "rationale": "HXV1-M2-040 commit 4cd9fa940917ed7bf926bed85fca1be706e1a251 completes the reproduced local technical remediation for alert webhook bounds, probe run-once concurrency/deadline, xDS parser bounds, and BFF malformed cookie/role/route stable errors. Independent QA/UAT and production approval remain pending."
+    }
+  ],
+  "cvss_not_applicable_reason": "Local internal-service boundedness defect; safe reproduction covers parser, retention, and authentication controls without a meaningful standalone CVSS v4.0 score.",
+  "evidence_files": [
+    "services/alert-webhook/server.js",
+    "test/alert-webhook-security.test.js",
+    "services/probe/server.js",
+    "services/xds/server.js",
+    "test/api-probe-security.test.js",
+    "test/xds-sds-security.test.js",
+    "internal/identity/bff-session.js",
+    "services/api/server.js",
+    "test/cp4-auth.test.js",
+    "evidence/features/HXV1-M2-040.json",
+    "evidence/security/findings/HS-SEC-0007.json"
+  ]
+}

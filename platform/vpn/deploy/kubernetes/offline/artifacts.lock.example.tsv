@@ -1,0 +1,21 @@
+# kind	name	relative-path	sha256	runtime-reference	canonical-digest
+tool	helm	tools/helm-v4.2.3-linux-amd64.tar.gz	e9b88b4ee95b18c706839c28d3a0220e5bc470e9cd9262410c90793c45ff8b7c	-	-
+tool	kubeconform-v0.7.0	tools/kubeconform-linux-amd64.tar.gz	c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3	-	-
+tool	kubernetes-json-schema	tools/kubernetes-json-schema-CHANGE_ME_COMMIT.tar.gz	CHANGE_ME_SHA256	-	-
+tool	kubeadm-v1.36.3	packages/CHANGE_ME_KUBEADM_PACKAGE	CHANGE_ME_SHA256	-	-
+tool	kubelet-v1.36.3	packages/CHANGE_ME_KUBELET_PACKAGE	CHANGE_ME_SHA256	-	-
+tool	kubectl-v1.36.3	packages/CHANGE_ME_KUBECTL_PACKAGE	CHANGE_ME_SHA256	-	-
+tool	containerd	packages/CHANGE_ME_CONTAINERD_PACKAGE	CHANGE_ME_SHA256	-	-
+chart	secure-transmission-0.1.0	charts/secure-transmission-0.1.0.tgz	CHANGE_ME_SHA256	-	-
+image	secure-transmission-api	images/secure-transmission-api.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/secure-transmission/api@sha256:CHANGE_ME_64_HEX	sha256:CHANGE_ME_64_HEX
+image	secure-transmission-web	images/secure-transmission-web.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/secure-transmission/web@sha256:CHANGE_ME_64_HEX	sha256:CHANGE_ME_64_HEX
+image	secure-transmission-firewall	images/secure-transmission-firewall.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/secure-transmission/firewall@sha256:CHANGE_ME_64_HEX	sha256:CHANGE_ME_64_HEX
+image	secure-transmission-gateway	images/secure-transmission-gateway.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/secure-transmission/gateway@sha256:CHANGE_ME_64_HEX	sha256:CHANGE_ME_64_HEX
+image	kube-apiserver	images/kube-apiserver-v1.36.3.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/kube-apiserver:v1.36.3	sha256:CHANGE_ME_64_HEX
+image	kube-controller-manager	images/kube-controller-manager-v1.36.3.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/kube-controller-manager:v1.36.3	sha256:CHANGE_ME_64_HEX
+image	kube-scheduler	images/kube-scheduler-v1.36.3.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/kube-scheduler:v1.36.3	sha256:CHANGE_ME_64_HEX
+image	kube-proxy	images/kube-proxy-v1.36.3.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/kube-proxy:v1.36.3	sha256:CHANGE_ME_64_HEX
+image	etcd	images/CHANGE_ME_ETCD_IMAGE_ARCHIVE	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/etcd:CHANGE_ME_KUBEADM_TAG	sha256:CHANGE_ME_64_HEX
+image	coredns	images/CHANGE_ME_COREDNS_IMAGE_ARCHIVE	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/coredns:CHANGE_ME_KUBEADM_TAG	sha256:CHANGE_ME_64_HEX
+image	pause	images/CHANGE_ME_PAUSE_IMAGE_ARCHIVE	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/kubernetes/pause:CHANGE_ME_KUBEADM_TAG	sha256:CHANGE_ME_64_HEX
+image	site-cni	images/CHANGE_ME_APPROVED_CNI_BUNDLE.oci.tar	CHANGE_ME_SHA256	CHANGE_ME_REGISTRY/site-cni/CHANGE_ME_IMAGE:CHANGE_ME_TAG	sha256:CHANGE_ME_64_HEX

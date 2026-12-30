@@ -1,0 +1,11 @@
+{
+  "title": "HexDNS Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    { "type": "stat", "title": "Manager DB Ready", "targets": [{ "expr": "hexdns_db_ready" }] },
+    { "type": "stat", "title": "DNS Provider Health", "targets": [{ "expr": "hexdns_dns_provider_health" }] },
+    { "type": "timeseries", "title": "HTTP Requests", "targets": [{ "expr": "sum(rate(hexdns_http_requests_total[5m]))" }] },
+    { "type": "stat", "title": "Backup Last Success", "targets": [{ "expr": "hexdns_backup_last_success_timestamp" }] }
+  ]
+}

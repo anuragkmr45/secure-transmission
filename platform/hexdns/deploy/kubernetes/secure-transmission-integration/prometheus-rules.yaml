@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hexdns-secure-transmission
+  labels:
+    app.kubernetes.io/name: hexdns-secure-transmission
+spec:
+  groups:
+    - name: hexdns.secure-transmission
+      rules:
+        - alert: HexDNSSecureTransmissionSnapshotFailures
+          expr: increase(hexdns_http_requests_total{path=~"/api/v1/integrations/secure.*transmission/snapshot",status=~"4..|5.."}[10m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Secure Transmission snapshot requests are failing
+        - alert: HexDNSObserverStale
+          expr: hexdns_observer_latest_observation_age_seconds > 300
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: HexDNS observer evidence is stale

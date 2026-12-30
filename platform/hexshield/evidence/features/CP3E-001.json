@@ -1,0 +1,108 @@
+{
+  "row_id": "CP3E-001",
+  "slice_id": "CP3E",
+  "feature": "Independent probe certificate and control-plane version evidence",
+  "classification": "IMPLEMENTED_NOT_RUNTIME_VERIFIED",
+  "requirement_ids": [
+    "Prompt section 9.6 Independent probe",
+    "CP3E-PROBE-CERTIFICATE-XDS-SDS-EVIDENCE",
+    "CP3E-ACTIVE-GATE-STRONGER-EVIDENCE"
+  ],
+  "owner": "HexShield engineering",
+  "dependencies": [
+    "CP3-004",
+    "CP3-012",
+    "CP3B-001",
+    "CP3C-001",
+    "CP3-SPLIT"
+  ],
+  "implementation_paths": [
+    "services/probe/server.js",
+    "internal/control-plane/activation.js",
+    "scripts/cp3/probe-smoke.mjs",
+    "deploy/compose/docker-compose.yml"
+  ],
+  "api_paths": [
+    "POST /api/v1/applications/{id}/probe-results",
+    "GET /api/v1/applications/{id}/activation"
+  ],
+  "test_paths": [
+    "test/control-plane.test.js",
+    "test/cp3-gateway.test.js"
+  ],
+  "developer_test_commands": [
+    "node --test test/control-plane.test.js test/cp3-gateway.test.js"
+  ],
+  "developer_test_results": [
+    "PASS: 42 focused control-plane and CP3 tests passed.",
+    "PASS: activation evaluator requires certificate_chain_ok, certificate_san_ok, certificate_not_expired, xds_generation_ok, and sds_secret_version_ok before ACTIVE.",
+    "PASS: probe service collects gateway certificate serial, fingerprint, subjectAltName, and validity metadata from the TLS socket.",
+    "PASS: probe service reads xDS and SDS state endpoints and records xDS version plus SDS gateway/trust-bundle versions.",
+    "PASS: Docker Compose wires probe to xDS HTTPS state with xds.hexshield.test servername and SDS HTTP state endpoint.",
+    "PASS: probe smoke summary exposes gateway_certificate, xds_version, and sds_gateway_secret_version fields."
+  ],
+  "docker_profiles": [
+    "gateway"
+  ],
+  "black_box_qa_commands": [],
+  "black_box_qa_results": [
+    "QA_PENDING: independent QA/UAT signer has not supplied acceptance evidence."
+  ],
+  "negative_test_results": [
+    "Activation evaluator fails when certificate SAN evidence is missing.",
+    "Activation evaluator still fails wrong backend client subject evidence."
+  ],
+  "security_test_results": [
+    "Probe evidence records safe certificate serial/fingerprint/SAN/validity and xDS/SDS version metadata only.",
+    "Probe still uses TLS verification with the CP3 root CA and xDS servername override for xds.hexshield.test.",
+    "No raw private keys, raw DNS-01 values, tokens, Authorization headers, direct PowerDNS, HexDNS database access, zone-file writes, broad DNS admin paths, or generic DNS CRUD were added."
+  ],
+  "failure_test_results": [
+    "ACTIVE is not granted when required certificate SAN check is false.",
+    "ACTIVE is not granted when backend client subject does not match gateway-a.hexshield.test."
+  ],
+  "regression_result": "Focused control-plane and CP3 regression passed. Docker runtime rerun is pending for this stronger probe contract.",
+  "blocked_status": "RUNTIME_PROBE_RERUN_PENDING",
+  "uat_result": "QA_PENDING",
+  "documentation_paths": [
+    "WORK_QUEUE.md",
+    "IMPLEMENTATION_STATUS.md",
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "runbook_paths": [
+    "docs/runbooks/CONTROL_PLANE_CORE.md"
+  ],
+  "known_limitations": [
+    "This slice strengthens the probe implementation and activation contract but has not yet rerun the full Docker gateway profile after the change.",
+    "Independent QA/UAT signoff remains pending.",
+    "Live HexDNS evidence remains an external gate."
+  ],
+  "required_to_unblock": [
+    "Run Docker pki/gateway profile and npm run cp3:probe-smoke with the stronger probe contract.",
+    "Run aggregate CP3 public-interface handoff after Docker runtime rerun.",
+    "Obtain independent QA/UAT signoff for QA_FULL."
+  ],
+  "blockers": [
+    "Docker runtime probe rerun with the new xDS/SDS evidence contract is pending.",
+    "Independent human QA/UAT signoff is not supplied."
+  ],
+  "skipped_tests": [
+    "Docker runtime stronger probe-smoke rerun",
+    "Independent human QA/UAT signoff"
+  ],
+  "contains_mock_only_evidence": false,
+  "contains_fixture_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false,
+  "commit_shas": [
+    "7592176"
+  ],
+  "verified_at": "2026-07-23T21:35:40Z",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

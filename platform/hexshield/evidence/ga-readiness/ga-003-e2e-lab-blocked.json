@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "kind": "hexshield-e2e-lab-proof-evidence",
+  "slice": "S17D",
+  "gate_id": "GA-003",
+  "status": "BLOCKED",
+  "qa_status": "QA_PENDING",
+  "qa_full_claimed": false,
+  "updated_at": "2026-06-20 11:52:09 IST",
+  "blocked_reason": "HexDNS L3 HTTPS/mTLS secure network proof and HexShield DNS-01 present/check/cleanup still pass; L4 is blocked because no local step-ca binary, step CLI, local step-ca Docker image, or offline step-ca artifact is available.",
+  "handoff": {
+    "json": "/tmp/hexshield-s17d/hexdns-s17d-handoff.json",
+    "markdown": "/tmp/hexshield-s17d/HEXDNS_S17D_HANDOFF.md",
+    "status": "READY_L3_MTLS_LAB_PROOF",
+    "local_lab_ready": true,
+    "network_handoff_ready": true,
+    "ready_for_hexshield_s17d": true,
+    "token_file_exists": true,
+    "token_printed": false,
+    "l2_airgap_network_status": "PASS_IN_HANDOFF",
+    "l2_url": "http://hexdns-manager.lab.internal:8080",
+    "docker_network": "lab_lab",
+    "l3_production_secure_status": "PASS",
+    "l3_url": "https://hexdns-manager.lab.internal:8443",
+    "trust_bundle_exists": true,
+    "client_cert_exists": true,
+    "client_key_exists": true
+  },
+  "hexdns": {
+    "manager_api_only": true,
+    "allowed_zone": "corp.internal.",
+    "test_fqdn": "hexshield-e2e.corp.internal.",
+    "challenge_fqdn": "_acme-challenge.hexshield-e2e.corp.internal.",
+    "transport_profile_network": "mtls",
+    "transport_profile_local": "lab-http",
+    "lab_http_scope": "not used for L3 proof",
+    "capabilities": "PASS",
+    "present": "PASS",
+    "check": "PASS",
+    "cleanup": "PASS",
+    "local_live_proof": "NOT_USED",
+    "network_live_proof": "PASS",
+    "production_airgap_network_proof": "PASS",
+    "network_url_used_first": true,
+    "localhost_used_as_fallback": false,
+    "live_attempts": [
+      {
+        "command": "S17D diagnostic direct Manager API flow",
+        "runtime": "Docker client on lab_lab",
+        "url": "https://hexdns-manager.lab.internal:8443/api/v1/integrations/acme-dns01",
+        "result": "PASS",
+        "notes": "Capabilities, present, check, and cleanup passed over HTTPS/mTLS using HexShield transport material; raw TXT value and token were not printed."
+      },
+      {
+        "command": "S17D diagnostic HexShield adapter flow",
+        "runtime": "Docker client on lab_lab",
+        "url": "https://hexdns-manager.lab.internal:8443/api/v1/integrations/acme-dns01",
+        "result": "PASS",
+        "notes": "Adapter capabilities, present, check, and cleanup passed with equivalent non-secret payload fields; raw TXT value and token were not printed."
+      },
+      {
+        "command": "S17D mixed HexShield present plus HexDNS direct check flow",
+        "runtime": "Docker client on lab_lab",
+        "url": "https://hexdns-manager.lab.internal:8443/api/v1/integrations/acme-dns01",
+        "result": "PASS",
+        "notes": "HexShield presented the DNS-01 value, then direct HexDNS Manager API check and cleanup passed over HTTPS/mTLS; raw TXT value and token were not printed."
+      }
+    ],
+    "production_secure_network_proof": "PASS",
+    "l3_secure_network_proof": "PASS",
+    "mtls_proof": "PASS",
+    "server_cert_verified": true,
+    "san_verified": true,
+    "insecure_tls_bypass_used": false,
+    "direct_manager_api_flow": "PASS",
+    "hexshield_adapter_flow": "PASS",
+    "payload_comparison": "PASS",
+    "mixed_hexshield_present_hexdns_check_flow": "PASS"
+  },
+  "network_readiness": {
+    "schema_version": 1,
+    "current_level": "L3",
+    "levels": {
+      "L0": {
+        "name": "localhost",
+        "meaning": "developer smoke only",
+        "status": "PASS_IN_HANDOFF_ONLY",
+        "endpoint": "http://127.0.0.1:18080",
+        "notes": "localhost proof remains developer smoke only and was not used by HexShield in this run"
+      },
+      "L1": {
+        "name": "lab non-local",
+        "meaning": "lab network proof only",
+        "status": "PASS_IN_HANDOFF_ONLY",
+        "endpoint": "http://host.docker.internal:18080",
+        "notes": "host.docker.internal proof remains lab-only and was not used by HexShield in this run"
+      },
+      "L2": {
+        "name": "airgap network",
+        "meaning": "real non-loopback network proof",
+        "status": "PASS",
+        "requires": "non-loopback IP or internal DNS reachable from a separate host, container, or network namespace",
+        "endpoint": "http://hexdns-manager.lab.internal:8080",
+        "notes": "Fresh handoff declared L2 PASS; L3 HTTPS/mTLS proof supersedes L2 for network readiness.",
+        "separate_container": true
+      },
+      "L3": {
+        "name": "production secure",
+        "meaning": "HTTPS or mTLS internal FQDN proof",
+        "status": "PASS",
+        "requires": "HTTPS or mTLS against an internal FQDN",
+        "endpoint": "https://hexdns-manager.lab.internal:8443",
+        "transport": "mtls",
+        "internal_dns_fqdn": "hexdns-manager.lab.internal",
+        "server_cert_verified": true,
+        "certificate_san_verified": true,
+        "client_auth_verified": true,
+        "notes": "HexShield reached the HexDNS Manager API over HTTPS/mTLS with the handoff trust bundle and client certificate/key; DNS-01 present/check/cleanup passed through direct, adapter, and mixed flows."
+      },
+      "L4": {
+        "name": "full E2E",
+        "meaning": "HexShield plus HexDNS plus step-ca DNS-01 certificate issuance proof",
+        "status": "BLOCKED_STEPCA_ARTIFACT_MISSING",
+        "requires": "local/offline step-ca runtime artifact plus actual DNS-01 certificate issuance through step-ca"
+      }
+    },
+    "classification": {
+      "verification_level": "DEV_PARTIAL",
+      "s17d_status": "BLOCKED",
+      "production_airgap_network_proof": "PASS",
+      "production_secure_network_proof": "PASS",
+      "full_e2e_proof": "BLOCKED_STEPCA_ARTIFACT_MISSING"
+    }
+  },
+  "step_ca": {
+    "status": "BLOCKED_STEPCA_ARTIFACT_MISSING",
+    "artifact_source": "NONE_FOUND_LOCAL_ONLY",
+    "checked_sources": [
+      "step-ca binary on PATH",
+      "step CLI on PATH",
+      "local Docker images",
+      "HexShield repo offline artifacts",
+      "HexDNS repo offline artifacts",
+      "/tmp/hexshield-s17d local artifacts"
+    ],
+    "certificate_e2e_proof": "PENDING/BLOCKED",
+    "acme_directory_url": null,
+    "live_acme_client_available": false,
+    "live_acme_client_notes": "HexShield currently documents and implements step-ca config validation plus DNS-01 dry-run only; live ACME issuance remains unavailable until a step-ca runtime artifact and live ACME client path are provided or implemented.",
+    "prerequisites_file": "/tmp/hexshield-s17d/STEP_CA_PREREQUISITES_REQUIRED.md",
+    "notes": "Do not claim full ACME certificate E2E until a local/offline step-ca artifact, ACME directory URL, trust bundle, live issuance evidence, and cleanup evidence are supplied."
+  },
+  "preflight_findings": [
+    "Fresh L3 handoff JSON was read with redaction.",
+    "Token file, trust bundle, client certificate, and client key path existence were verified without printing contents.",
+    "HexShield DNS-01 diagnostic was run from a separate Docker client on lab_lab.",
+    "The HTTPS/mTLS L3 URL was used; localhost fallback was not used.",
+    "Direct Manager API control flow capabilities, present, check, and cleanup passed over HTTPS/mTLS.",
+    "HexShield HexDNS adapter capabilities, present, check, and cleanup passed over HTTPS/mTLS.",
+    "Direct control flow and adapter flow used equivalent non-secret payload fields for present, check, and cleanup.",
+    "Mixed flow passed: HexShield presented the DNS-01 TXT value and direct HexDNS Manager API check and cleanup observed propagation over HTTPS/mTLS.",
+    "Node TLS used the configured trust bundle with rejectUnauthorized=true; no insecureSkipVerify or rejectUnauthorized=false was used.",
+    "The expected SAN hexdns-manager.lab.internal was verified by Node TLS because the diagnostic succeeded over HTTPS to that hostname.",
+    "No raw DNS-01 TXT value was printed or committed.",
+    "No token, Authorization header, password, private key, or client key content was printed or committed.",
+    "No direct PowerDNS, HexDNS PostgreSQL, or zone-file access was used.",
+    "step-ca remains missing, so L4 full certificate E2E was not run.",
+    "2026-06-20 L4 preflight reran HexDNS L3 HTTPS/mTLS DNS-01 smoke successfully.",
+    "2026-06-20 L4 preflight reran HexShield DNS-01 diagnostic successfully over lab_lab.",
+    "Local-only step-ca discovery found no step-ca binary, no step CLI, no local step-ca Docker image, and no offline step-ca artifact.",
+    "L4 certificate issuance was not attempted because the step-ca runtime artifact is missing."
+  ],
+  "required_to_unblock": [
+    "step-ca ACME directory URL and trust bundle must be supplied after step-ca is running",
+    "local/offline step-ca binary or Docker image must be supplied for L4",
+    "step-ca private ACME directory URL and trust bundle must be supplied for L4",
+    "operator approval to rerun live DNS-01 present/check/cleanup/issue/audit flow with step-ca issuance"
+  ],
+  "security_invariants_preserved": [
+    "HexDNS Manager API only",
+    "no direct PowerDNS access",
+    "no direct HexDNS PostgreSQL access",
+    "no zone-file writes",
+    "dns01 scopes only",
+    "no raw DNS-01 TXT values in evidence",
+    "no bearer tokens, passwords, Authorization headers, private keys, or client key contents in evidence",
+    "no insecure TLS bypass",
+    "server certificate verified against the handoff trust bundle",
+    "SAN verified for hexdns-manager.lab.internal",
+    "production endpoints require HTTPS or mTLS"
+  ],
+  "evidence_files": [
+    "/tmp/hexshield-s17d/hexshield-s17d-l3-proof-result.json",
+    "/tmp/hexshield-s17d/hexshield-s17d-dns01-diagnostic-result.json",
+    "/tmp/hexshield-s17d/hexdns-s17d-l3-smoke.json",
+    "/tmp/hexshield-s17d/hexshield-s17d-mixed-flow-result.json",
+    "/tmp/hexshield-s17d/hexdns-s17d-l3-smoke-l4-preflight.json",
+    "/tmp/hexshield-s17d/STEP_CA_PREREQUISITES_REQUIRED.md"
+  ],
+  "notes": "Do not proceed to S17E unless S17D is unblocked or explicitly deferred by the owner. L3 secure network proof and DNS-01 present/check/cleanup continue to pass; full E2E remains blocked because no local/offline step-ca runtime artifact is available."
+}

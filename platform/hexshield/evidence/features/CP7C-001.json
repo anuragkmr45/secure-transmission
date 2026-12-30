@@ -1,0 +1,86 @@
+{
+  "row_id": "CP7C-001",
+  "slice_id": "CP7C",
+  "feature": "Evidence readiness and anti-hallucination gate",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T07:55:00.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "544deb3",
+  "requirement_ids": [
+    "Prompt section 12 anti-hallucination tracker rules",
+    "Prompt section 13 test efficiency",
+    "CP7C-EVIDENCE-READINESS"
+  ],
+  "implemented": [
+    "Added npm run cp7:evidence-readiness-smoke as a local operator-facing evidence-readiness command.",
+    "Extended tracker validation to require feature evidence flags for fixture, live HexDNS, runtime Envoy, black-box QA, human QA signoff, and production-gate eligibility.",
+    "Added validation guards for fixture evidence being called live HexDNS evidence, QA_FULL without human signoff, production-gate eligibility without live HexDNS evidence, invented human signoff, manual DNS being called automated DNS, and production-ready claims.",
+    "Normalized existing feature manifests so all tracked feature evidence exposes the required anti-hallucination fields."
+  ],
+  "tests_run": [
+    "node --test test/cp7-evidence-readiness.test.js test/tracker.test.js",
+    "npm run cp7:evidence-readiness-smoke",
+    "npm test",
+    "npm run build",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=hexshield-cp7 --format '{{.Names}} {{.Status}}'",
+    "docker ps -a --filter name=hexshield-cp6 --format '{{.Names}} {{.Status}}'"
+  ],
+  "test_results": [
+    "PASS: node --test test/cp7-evidence-readiness.test.js test/tracker.test.js returned 4 passing tests.",
+    "PASS: npm run cp7:evidence-readiness-smoke returned ok true, 76 manifests, all required evidence flags present, zero production-ready claim violations, and explicit live HexDNS/production custody/human signoff gates.",
+    "PASS: npm test returned 290 passing tests.",
+    "PASS: npm run build, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success.",
+    "PASS: Docker cleanup check found no hexshield-cp6 or hexshield-cp7 containers."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp7:evidence-readiness-smoke for one redacted local readiness result.",
+    "The output reports passed local evidence checks separately from BLOCKED_EXTERNAL live HexDNS and production custody gates.",
+    "The output reports independent QA and UAT as QA_SIGNOFF_PENDING rather than passed."
+  ],
+  "security_test_results": [
+    "Tracker validation rejects fixture evidence marked as live HexDNS evidence.",
+    "Tracker validation rejects QA_FULL evidence manifests without human QA signoff.",
+    "Tracker validation rejects production-gate eligibility without live HexDNS evidence.",
+    "Tracker validation rejects evidence safety flags for invented human signoff, manual DNS called automated DNS, fixture called live HexDNS, and production readiness claimed.",
+    "Smoke output contains no private-key material, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, passwords, direct PowerDNS access, HexDNS database access, zone-file writes, QA_FULL, or production-ready claim."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_automated_qa_evidence": true,
+  "contains_dashboard_workflow_evidence": false,
+  "contains_accessibility_evidence": false,
+  "contains_failure_regression_evidence": false,
+  "contains_release_regression_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local evidence-readiness validation only.",
+    "It does not provide live HexDNS evidence, production key-custody approval, independent QA signoff, UAT signoff, or production readiness."
+  ],
+  "required_to_unblock": [
+    "Run the prepared live HexDNS suites after live endpoint, scoped credentials, trust material, and dedicated application-record contract exist.",
+    "Complete production key-custody validation with approved provider access and signoff.",
+    "Obtain independent QA and UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "manual_dns_called_automated": false,
+    "fixture_called_live_hexdns": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

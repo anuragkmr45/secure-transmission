@@ -1,0 +1,253 @@
+# Copy to site-values.yaml, replace every CHANGE_ME value, and keep the result
+# outside source control. The chart intentionally refuses to render while any
+# sentinel remains.
+deploymentStage: acceptance
+acceptanceEvidenceId: CHANGE_ME_AFTER_ACCEPTANCE
+# Lowercase SHA-256 of the verified demo/production evidence manifest.json.
+# Production install validation compares this value to the actual manifest file.
+acceptanceEvidenceManifestSha256: CHANGE_ME_64_HEX_AFTER_ACCEPTANCE_MANIFEST
+
+acceptance:
+  # Set true only for the explicitly limited two-physical-host functional demo.
+  # Production and three-failure-domain acceptance must keep this false.
+  twoHostFunctionalDemo: false
+  # The guarded lane below is only for a disposable two-host functional demo.
+  # To use it, set enabled/device CA/unattested issuance true together, replace
+  # the key ID, and keep deploymentStage=acceptance plus NODE_ENV=development.
+  demoBootstrap:
+    enabled: false
+    lanCidr: 192.0.2.0/24
+    oidcRedirectUris:
+      - http://127.0.0.1:48731/callback
+    clientRelease:
+      # Pre-create this PVC from the verified generic release; it is mounted
+      # read-only into all API replicas only while demoBootstrap is enabled.
+      existingClaim: disabled-acceptance-client-release
+    deviceCertificateAuthority:
+      enabled: false
+      keyId: disabled-acceptance-device-ca
+      leafValidityDays: 90
+      crlValidityHours: 24
+      bootstrapMaximumLifetimeSeconds: 3600
+      attestationVerifier: disabled
+      allowUnattestedDemoIssuance: false
+
+sitePrerequisites:
+  # Set true only after attaching the named commissioning evidence.
+  externalApiLoadBalancerReady: false
+  cniNetworkPolicyEnforcementValidated: false
+  postgresHAReady: false
+  caHAReady: false
+  idpMfaHAReady: false
+  dnsNtpHAReady: false
+  offlineRegistryReady: false
+  noBypassRoutingValidated: false
+
+images:
+  api: CHANGE_ME_REGISTRY/secure-transmission/api@sha256:CHANGE_ME_64_HEX
+  web: CHANGE_ME_REGISTRY/secure-transmission/web@sha256:CHANGE_ME_64_HEX
+  firewall: CHANGE_ME_REGISTRY/secure-transmission/firewall@sha256:CHANGE_ME_64_HEX
+  gateway: CHANGE_ME_REGISTRY/secure-transmission/gateway@sha256:CHANGE_ME_64_HEX
+  # Deliberate non-routable reference while supportAssistant.enabled=false.
+  # Production must replace it with the locked commissioned image digest.
+  supportAssistant: disabled.invalid/secure-transmission/support-assistant@sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+existingSecrets:
+  api:
+    name: CHANGE_ME_PRECREATED_API_SECRET
+  integration:
+    name: CHANGE_ME_PRECREATED_INTEGRATION_SECRET
+  webTls:
+    name: CHANGE_ME_PRECREATED_WEB_TLS_SECRET
+
+existingConfigMaps:
+  # Not mounted while the assistant is disabled. Replace this and the evidence
+  # values below before enabling it.
+  supportAssistantKnowledge:
+    name: disabled-support-assistant-knowledge
+
+public:
+  fqdn: CHANGE_ME_CONTROL_FQDN
+  baseUrl: https://CHANGE_ME_CONTROL_FQDN/
+  metricsAllowCidr: CHANGE_ME_MONITORING_CIDR
+  adminPortalAllowedCidrs:
+    - CHANGE_ME_ADMIN_JUMP_HOST_OR_MGMT_VLAN_CIDR
+
+database:
+  host: CHANGE_ME_HA_POSTGRES_FQDN
+  sslServerName: CHANGE_ME_EXACT_POSTGRES_CERTIFICATE_DNS_OR_IP_SAN
+  egressCidr: CHANGE_ME_POSTGRES_VIP_32
+
+api:
+  # Executable acceptance lane. Production must change this to production and
+  # provide both commissioned v2 ML-DSA provider contracts below.
+  runtimeEnvironment: development
+  trustProxy: CHANGE_ME_WEB_POD_CIDR
+  policySigningKeyId: CHANGE_ME_POLICY_SIGNING_KEY_ID
+  releaseArtifactSigning:
+    format: legacy
+    # Production-only example:
+    # mlDsa65KeyId: CHANGE_ME_RELEASE_ARTIFACT_ML_DSA65_KEY_ID
+    # mlDsa65ProviderCommandJson: '["/opt/secure-provider/bin/sign-release-artifact"]'
+
+integrationWorker:
+  # Both sources are mandatory for fail-closed application activation.
+  sources:
+    - hexdns
+    - hexshield
+  egressRules:
+    - source: hexdns
+      cidr: CHANGE_ME_HEXDNS_MANAGER_VIP_32
+      port: 8443
+    - source: hexshield
+      cidr: CHANGE_ME_HEXSHIELD_PROVIDER_VIP_32
+      port: 443
+  hexdns:
+    schemaVersion: 1
+    snapshotUrl: https://CHANGE_ME_HEXDNS_MANAGER_FQDN:8443/api/v1/integrations/secure-transmission/snapshot
+    bootstrapPayloadDigestSha256: CHANGE_ME_APPROVED_FIRST_HEXDNS_SIGNED_DATA_64_HEX
+    signingKeyIds:
+      - CHANGE_ME_HEXDNS_RELEASED_ED25519_KEY_ID
+    signingPublicKeySecretKeys:
+      CHANGE_ME_HEXDNS_RELEASED_ED25519_KEY_ID: hexdns-signing-public.pem
+  hexshield:
+    schemaVersion: 2
+    # HexShield's in-cluster Service exposes HTTPS on 443 and forwards to the
+    # provider container on 8443. Use another port only with a commissioned
+    # external load-balancer origin whose certificate SAN covers this name.
+    snapshotUrl: https://CHANGE_ME_HEXSHIELD_PROVIDER_FQDN/api/v1/integrations/secure-transmission/snapshot
+    # Set to the measured complete-scope limit in the signed compatibility
+    # manifest. Four MiB is the documented 1,000-app acceptance starting point.
+    maxBodyBytes: 4194304
+    projectionScopeSha256: CHANGE_ME_APPROVED_HEXSHIELD_PROJECTION_SCOPE_64_HEX
+    # Add only during a bounded approved scope cutover, then promote/remove.
+    # nextProjectionScopeSha256: CHANGE_ME_APPROVED_NEXT_SCOPE_64_HEX
+    signingKeyIds:
+      - CHANGE_ME_HEXSHIELD_RELEASED_ED25519_KEY_ID
+    signingPublicKeySecretKeys:
+      CHANGE_ME_HEXSHIELD_RELEASED_ED25519_KEY_ID: hexshield-signing-public.pem
+
+web:
+  # `sha256sum tunnel-client-crl.pem | cut -d' ' -f1`. Change this on every
+  # CRL publication so Helm performs a zero-unavailable NGINX rollout.
+  clientCrlSha256: CHANGE_ME_64_HEX
+
+supportAssistant:
+  enabled: false
+  knowledgeDigestSha256: 0000000000000000000000000000000000000000000000000000000000000000
+  modelVersion: deterministic-no-model
+  modelDigestSha256: 0000000000000000000000000000000000000000000000000000000000000000
+  inferenceHardwareApprovalId: disabled-acceptance
+  ingressAllowedCidrs: [127.0.0.1/32]
+
+tunnelBroker:
+  publicFqdn: CHANGE_ME_TUNNEL_BROKER_FQDN
+  # NGINX and Kubernetes keep broker mTLS physically distinct from the admin
+  # listener. HAProxy may publish both names on :443 and route by ClientHello
+  # SNI without terminating TLS.
+  listenPort: 8447
+  publicPort: 443
+  ingress:
+    type: NodePort
+    servicePort: 443
+    nodePort: 32444
+    externalTrafficPolicy: Local
+  signingKeyId: CHANGE_ME_DISTINCT_TUNNEL_SIGNING_KEY_ID
+  assertionSigning:
+    format: legacy
+    acceptanceMode: migration
+    # Production-only v2 fields:
+    # mlDsa65KeyId: CHANGE_ME_TUNNEL_ML_DSA65_KEY_ID
+    # acceptedMlDsa65KeyIds:
+    #   - CHANGE_ME_TUNNEL_ML_DSA65_KEY_ID
+    # mlDsa65ProviderCommandJson: '["/opt/secure-provider/bin/sign-tunnel-assertion"]'
+  mtlsProxyCidrs:
+    - CHANGE_ME_WEB_PROXY_POD_CIDR
+  gatewayIds:
+    - CHANGE_ME_GATEWAY_A
+    - CHANGE_ME_GATEWAY_B
+    - CHANGE_ME_GATEWAY_C
+    - CHANGE_ME_GATEWAY_D
+  gatewayPools:
+    - CHANGE_ME_GATEWAY_A=10.250.0.0/24
+    - CHANGE_ME_GATEWAY_B=10.250.1.0/24
+    - CHANGE_ME_GATEWAY_C=10.250.2.0/24
+    - CHANGE_ME_GATEWAY_D=10.250.3.0/24
+  gatewayEndpoints:
+    - CHANGE_ME_GATEWAY_A=ikev2://CHANGE_ME_GATEWAY_A_IP
+    - CHANGE_ME_GATEWAY_B=ikev2://CHANGE_ME_GATEWAY_B_IP
+    - CHANGE_ME_GATEWAY_C=ikev2://CHANGE_ME_GATEWAY_C_IP
+    - CHANGE_ME_GATEWAY_D=ikev2://CHANGE_ME_GATEWAY_D_IP
+  # Each value is the signed CHILD_SA protected selector for that gateway.
+  # The resolver is an HA relay VIP inside that selector which forwards to
+  # HexDNS; clients must never be given an unreachable HexDNS backend address.
+  gatewayProtectedNetworks:
+    CHANGE_ME_GATEWAY_A: CHANGE_ME_PROTECTED_NETWORK_CIDR
+    CHANGE_ME_GATEWAY_B: CHANGE_ME_PROTECTED_NETWORK_CIDR
+    CHANGE_ME_GATEWAY_C: CHANGE_ME_PROTECTED_NETWORK_CIDR
+    CHANGE_ME_GATEWAY_D: CHANGE_ME_PROTECTED_NETWORK_CIDR
+  gatewayProtectedDnsServers:
+    CHANGE_ME_GATEWAY_A: CHANGE_ME_PROTECTED_DNS_RELAY_IP
+    CHANGE_ME_GATEWAY_B: CHANGE_ME_PROTECTED_DNS_RELAY_IP
+    CHANGE_ME_GATEWAY_C: CHANGE_ME_PROTECTED_DNS_RELAY_IP
+    CHANGE_ME_GATEWAY_D: CHANGE_ME_PROTECTED_DNS_RELAY_IP
+  runtimeHeartbeatTtlSeconds: 15
+  # Exact stale boundary. Windows reports every 300 seconds and independently
+  # contains itself at 900 seconds even if this server value is raised.
+  devicePostureMaxAgeSeconds: 900
+
+firewallPolicy:
+  signingKeyId: CHANGE_ME_THIRD_DISTINCT_FIREWALL_POLICY_KEY_ID
+  snapshotTtlSeconds: 300
+
+networkPolicy:
+  # Immediate HAProxy address(es), not administrator workstation addresses.
+  # These CIDRs are both the pod-ingress allow-list and, when enabled below,
+  # the only NGINX set_real_ip_from trust boundary.
+  ingressAllowedCidrs:
+    - CHANGE_ME_HAPROXY_LB_CIDR
+  nodeCidrs:
+    - CHANGE_ME_NODE_CIDR
+
+controlIngress:
+  # Use NodePort for an external on-prem L4 load balancer. ClusterIP requires
+  # a separately supplied in-cluster ingress/LB that can reach ClusterIP.
+  type: NodePort
+  servicePort: 443
+  nodePort: 32443
+  externalTrafficPolicy: Local
+
+accessIngress:
+  # Same public FQDN, but HAProxy must route managed-client sources here and
+  # approved administrator sources to controlIngress. Never expose directly.
+  type: NodePort
+  servicePort: 443
+  nodePort: 32445
+  externalTrafficPolicy: Local
+
+edgeProxyProtocol:
+  # Required for ordinary HAProxy TCP proxying so public.adminPortalAllowedCidrs
+  # is evaluated against the administrator workstation, not the HAProxy host.
+  # Keep false for a source-transparent/DSR load balancer that sends no PROXY
+  # preamble. Never enable it on an endpoint reachable around the load balancer.
+  enabled: true
+  version: v2
+
+capacity:
+  acceptanceConcurrentSessions: 300
+  minimumGatewayNodes: 4
+  sessionsPerGatewayNode: 100
+  maxConcurrentAuthorizationsPerGateway: 100
+  requireNPlusOne: true
+
+dataPlane:
+  # Production must stay false and use the supplied systemd ordering.
+  kubernetesManaged: false
+  allowExperimentalKubernetesManagedDataPlane: false
+  nodeResidentSystemdFirewallInstalled: false
+  firewall:
+    enabled: false
+    existingNodeConfigSecret: CHANGE_ME_FIREWALL_NODE_CONFIG_SECRET
+  gateway:
+    enabled: false
+    existingNodeConfigSecret: CHANGE_ME_GATEWAY_NODE_CONFIG_SECRET

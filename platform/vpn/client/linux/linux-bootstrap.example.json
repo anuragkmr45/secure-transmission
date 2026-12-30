@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "deviceId": "10000000-0000-4000-8000-000000000001",
+  "gateway": {
+    "id": "gateway-01",
+    "address": "198.51.100.11",
+    "port": 500,
+    "remoteIdentity": "gateway01.campus.test"
+  },
+  "applications": [],
+  "controlEndpoints": [
+    { "address": "192.0.2.20", "port": 8447 },
+    { "address": "192.0.2.20", "port": 8446 },
+    { "address": "192.0.2.21", "port": 8448 },
+    { "address": "198.51.100.11", "port": 9444 }
+  ],
+  "dns": { "servers": ["10.80.0.53"], "domains": ["campus.test"] },
+  "bootstrapDnsServers": ["192.0.2.53"],
+  "tunnelInterface": "stxfrm0",
+  "profile": "classical-ikev2",
+  "acceptanceMode": true,
+  "userUid": 1000,
+  "resolverUid": 193,
+  "xfrmInterfaceId": 4242,
+  "viciSocketPath": "/run/charon/charon.vici"
+}

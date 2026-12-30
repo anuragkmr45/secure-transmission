@@ -1,0 +1,67 @@
+[Unit]
+Description=Secure Transmission strongSwan/IPsec gateway authorization agent
+Documentation=file:/opt/secure-transmission/gateway-agent/README.md
+Requires=strongswan.service secure-transmission-firewall.service
+After=secure-transmission-firewall.service strongswan.service network-online.target
+Wants=network-online.target
+BindsTo=strongswan.service secure-transmission-firewall.service
+
+[Service]
+Type=simple
+User=st-gateway-agent
+Group=st-gateway-agent
+SupplementaryGroups=strongswan st-firewall-ack
+UMask=0077
+StateDirectory=secure-transmission-gateway-agent
+StateDirectoryMode=0700
+RuntimeDirectory=secure-transmission-gateway-agent
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=restart
+ExecStart=/usr/bin/node /opt/secure-transmission/gateway-agent/bin/gateway-agent.mjs --config /etc/secure-transmission/gateway-agent.json
+Restart=on-failure
+RestartSec=2s
+TimeoutStartSec=30s
+TimeoutStopSec=20s
+KillSignal=SIGTERM
+
+# systemd credentials are copied into a private per-unit credential directory.
+# The source files below must be provisioned by the on-prem secret-management
+# workflow, owned by root, and mode 0400 or 0600.
+LoadCredential=broker-ca.pem:/etc/secure-transmission/pki/control-plane-ca.pem
+LoadCredential=broker-client-cert.pem:/etc/secure-transmission/pki/vpn-gw-01.pem
+LoadCredential=broker-client-key.pem:/etc/secure-transmission/pki/private/vpn-gw-01.key
+LoadCredential=broker-token:/etc/secure-transmission/secrets/vpn-gw-01-service-token
+LoadCredential=firewall-ack-keyring.json:/etc/secure-transmission/firewall-ack-keyring.json
+LoadCredential=admission-server-cert.pem:/etc/secure-transmission/pki/admission/vpn-gw-01.pem
+LoadCredential=admission-server-key.pem:/etc/secure-transmission/pki/admission/private/vpn-gw-01.key
+LoadCredential=admission-client-ca.pem:/etc/secure-transmission/pki/device-client-ca.pem
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=yes
+# Node/V8 requires executable JIT mappings; MemoryDenyWriteExecute would make
+# this unit non-functional unless Node is run --jitless.
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+ReadWritePaths=/var/lib/secure-transmission-gateway-agent /run/secure-transmission-gateway-agent
+
+[Install]
+WantedBy=multi-user.target

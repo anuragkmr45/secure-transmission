@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexdns.local/contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-request.schema.json",
+  "$defs": {
+    "exactText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD](?:[^\\x00-\\x1F\\x7F-\\x9F\\uFFFD]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD])?$"
+    },
+    "recordValue": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "pattern": "^[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD](?:[^\\x00-\\x1F\\x7F-\\x9F\\uFFFD]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\uFFFD])?$"
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "serviceIdentity",
+    "applicationId",
+    "applicationGeneration",
+    "applicationOwner",
+    "environment",
+    "site",
+    "zone",
+    "fqdn",
+    "recordType",
+    "values",
+    "gatewayClusterId",
+    "approvedGatewayVIPs",
+    "ttl",
+    "correlationId",
+    "requestExpiresAt",
+    "approvalContext"
+  ],
+  "properties": {
+    "serviceIdentity": { "$ref": "#/$defs/exactText" },
+    "applicationId": { "$ref": "#/$defs/exactText" },
+    "applicationGeneration": { "$ref": "#/$defs/exactText" },
+    "applicationOwner": { "$ref": "#/$defs/exactText" },
+    "environment": { "$ref": "#/$defs/exactText" },
+    "site": { "$ref": "#/$defs/exactText" },
+    "namespace": { "$ref": "#/$defs/exactText" },
+    "zone": { "type": "string", "minLength": 1 },
+    "fqdn": { "type": "string", "minLength": 1 },
+    "recordType": { "type": "string", "enum": ["A", "AAAA", "CNAME"] },
+    "values": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/recordValue" } },
+    "gatewayClusterId": { "$ref": "#/$defs/exactText" },
+    "approvedGatewayVIPs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/recordValue" } },
+    "ttl": { "type": "integer", "minimum": 30, "maximum": 3600 },
+    "correlationId": { "$ref": "#/$defs/exactText" },
+    "requestExpiresAt": { "type": "string", "format": "date-time" },
+    "cnameApproved": { "type": "boolean" },
+    "approvalContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvalId", "approvedBy"],
+      "properties": {
+        "approvalId": { "$ref": "#/$defs/exactText" },
+        "approvedBy": { "$ref": "#/$defs/exactText" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "reason": { "$ref": "#/$defs/exactText" }
+      }
+    }
+  }
+}

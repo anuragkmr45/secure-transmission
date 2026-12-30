@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "siteId": "CHANGE_ME_SITE_ID",
+  "scope": "functional",
+  "coverageMode": "broad",
+  "releaseCandidate": "CHANGE_ME_RELEASE_VERSION",
+  "sourceRevision": "CHANGE_ME_SOURCE_REVISION",
+  "releaseManifestSha256": "CHANGE_ME_64_HEX",
+  "machines": [
+    {
+      "targetId": "win-01",
+      "role": "endpoint",
+      "coverageId": "windows-approved-x64",
+      "platform": "windows",
+      "osFamily": "windows",
+      "osRelease": "CHANGE_ME_EXACT_APPROVED_WINDOWS_RELEASE_BUILD",
+      "architecture": "x64",
+      "profile": "interactive-desktop-tpm",
+      "osVersion": "CHANGE_ME_EXACT_OS_BUILD",
+      "kernelVersion": "CHANGE_ME_EXACT_KERNEL_BUILD",
+      "runtimeProfile": "self-contained-dotnet-and-javafx",
+      "runtimeVersion": "CHANGE_ME_BUNDLED_DOTNET_AND_JAVAFX_VERSIONS",
+      "imageSha256": "CHANGE_ME_64_HEX_APPROVED_INSTALL_IMAGE",
+      "hardwareModel": "CHANGE_ME_VENDOR_SUPPORTED_MODEL",
+      "firmwareVersion": "CHANGE_ME_FIRMWARE",
+      "hardwareTrust": "CHANGE_ME_REAL_PROVIDER_OR_EXPLICIT_ACCEPTANCE_MODE",
+      "failureDomain": "client-lab",
+      "physicalHost": "CHANGE_ME_PHYSICAL_ASSET_ID",
+      "addresses": [
+        "10.242.20.11"
+      ],
+      "operator": "CHANGE_ME_OPERATOR",
+      "consoleRecoveryVerified": false
+    },
+    {
+      "targetId": "mac-01",
+      "role": "endpoint",
+      "coverageId": "macos-27-arm64",
+      "platform": "macos",
+      "osFamily": "macos",
+      "osRelease": "CHANGE_ME_EXACT_27_BUILD",
+      "architecture": "arm64",
+      "profile": "managed-native-desktop",
+      "osVersion": "CHANGE_ME_EXACT_OS_BUILD",
+      "kernelVersion": "CHANGE_ME_EXACT_KERNEL_BUILD",
+      "runtimeProfile": "bundled-node-and-native-swift-helper",
+      "runtimeVersion": "CHANGE_ME_ACTUAL_BUNDLED_NODE_AND_HELPER_BUILD",
+      "imageSha256": "CHANGE_ME_64_HEX_APPROVED_INSTALL_IMAGE",
+      "hardwareModel": "CHANGE_ME_VENDOR_SUPPORTED_MODEL",
+      "firmwareVersion": "CHANGE_ME_FIRMWARE",
+      "hardwareTrust": "CHANGE_ME_REAL_PROVIDER_OR_EXPLICIT_ACCEPTANCE_MODE",
+      "failureDomain": "client-lab",
+      "physicalHost": "CHANGE_ME_PHYSICAL_ASSET_ID",
+      "addresses": [
+        "10.242.20.21"
+      ],
+      "operator": "CHANGE_ME_OPERATOR",
+      "consoleRecoveryVerified": false
+    },
+    {
+      "targetId": "linux-01",
+      "role": "endpoint",
+      "coverageId": "ubuntu-26.04-x64-desktop",
+      "platform": "linux",
+      "osFamily": "ubuntu",
+      "osRelease": "CHANGE_ME_EXACT_26_04_BUILD",
+      "architecture": "x64",
+      "profile": "desktop-networkmanager-browser",
+      "osVersion": "CHANGE_ME_EXACT_OS_BUILD",
+      "kernelVersion": "CHANGE_ME_EXACT_KERNEL_BUILD",
+      "runtimeProfile": "system-node-and-native-tools",
+      "runtimeVersion": "CHANGE_ME_ACTUAL_NODE_VERSION_AND_NATIVE_PACKAGE_MANIFEST",
+      "imageSha256": "CHANGE_ME_64_HEX_APPROVED_INSTALL_IMAGE",
+      "hardwareModel": "CHANGE_ME_VENDOR_SUPPORTED_MODEL",
+      "firmwareVersion": "CHANGE_ME_FIRMWARE",
+      "hardwareTrust": "CHANGE_ME_REAL_PROVIDER_OR_EXPLICIT_ACCEPTANCE_MODE",
+      "failureDomain": "client-lab",
+      "physicalHost": "CHANGE_ME_PHYSICAL_ASSET_ID",
+      "addresses": [
+        "10.242.20.31"
+      ],
+      "operator": "CHANGE_ME_OPERATOR",
+      "consoleRecoveryVerified": false
+    }
+  ],
+  "externalServices": [],
+  "networkDiagramEvidence": "CHANGE_ME_RELATIVE_EVIDENCE_PATH",
+  "scopeApprovedBy": "CHANGE_ME_APPROVER",
+  "inventoryNote": "Three illustrative assignments only. Every other approved coverage row remains NOT_RUN until a matching target is added and tested; this is not a complete broad inventory."
+}

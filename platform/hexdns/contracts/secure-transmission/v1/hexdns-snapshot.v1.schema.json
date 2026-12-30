@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexdns.local/contracts/secure-transmission/v1/hexdns-snapshot.v1.schema.json",
+  "title": "HexDNS Secure Transmission Snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "schemaVersion", "sourceGeneration", "observedAt", "validUntil", "payloadDigestSha256", "signature", "data"],
+  "properties": {
+    "source": { "const": "hexdns" },
+    "schemaVersion": { "const": 1 },
+    "sourceGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "observedAt": { "$ref": "#/$defs/timestamp" },
+    "validUntil": { "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] },
+    "payloadDigestSha256": { "$ref": "#/$defs/digest" },
+    "signature": { "$ref": "#/$defs/signature" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["records", "resolverViews"],
+      "properties": {
+        "records": { "type": "array", "items": { "$ref": "#/$defs/record" } },
+        "resolverViews": { "type": "array", "items": { "$ref": "#/$defs/resolverView" } }
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}Z$"
+    },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "stringArray": { "type": "array", "items": { "type": "string" }, "maxItems": 100 },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "keyId", "digestSha256", "signature", "signedAt", "publicKey"],
+      "properties": {
+        "algorithm": { "const": "Ed25519" },
+        "keyId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$" },
+        "digestSha256": { "$ref": "#/$defs/digest" },
+        "signature": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" },
+        "signedAt": { "$ref": "#/$defs/timestamp" },
+        "publicKey": { "type": "string", "pattern": "^[A-Za-z0-9+/]{43}=$" }
+      }
+    },
+    "tombstone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applicationId", "applicationGeneration", "fqdn", "recordType", "expectedValues", "expectedTtl", "changeId", "sourceGeneration", "status", "removed", "observedAt", "correlationId", "evidenceReference"],
+      "properties": {
+        "applicationId": { "type": "string", "minLength": 1 },
+        "applicationGeneration": { "type": "string", "minLength": 1 },
+        "fqdn": { "type": "string", "minLength": 1 },
+        "recordType": { "enum": ["A", "AAAA", "CNAME"] },
+        "expectedValues": { "$ref": "#/$defs/stringArray" },
+        "expectedTtl": { "type": "integer", "minimum": 30, "maximum": 3600 },
+        "changeId": { "type": "string", "minLength": 1 },
+        "sourceGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "status": { "enum": ["pending_observation", "authoritatively_removed"] },
+        "removed": { "type": "boolean" },
+        "observedAt": { "type": "string" },
+        "correlationId": { "type": "string" },
+        "evidenceReference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "fqdn", "type", "recordType", "ttl", "values", "rrset", "canonicalRRset", "state", "sourceApplicationId", "applicationId", "applicationGeneration", "changeId", "sourceGeneration", "desiredStateStatus", "deliveryStatus", "publicationStatus", "observedStateStatus", "authoritativeVerificationStatus", "driftState", "degraded", "failureState", "removed", "tombstone", "correlationId", "requestId", "idempotencyKey", "auditEvidenceReference"],
+      "properties": {
+        "owner": { "type": "string", "minLength": 1 },
+        "fqdn": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["A", "AAAA", "CNAME"] },
+        "recordType": { "enum": ["A", "AAAA", "CNAME"] },
+        "ttl": { "type": "integer", "minimum": 30, "maximum": 3600 },
+        "values": { "$ref": "#/$defs/stringArray" },
+        "rrset": { "$ref": "#/$defs/stringArray" },
+        "canonicalRRset": { "$ref": "#/$defs/stringArray" },
+        "expectedValues": { "$ref": "#/$defs/stringArray" },
+        "state": { "enum": ["desired_state_recorded", "authoritatively_observed", "degraded_or_drifted", "removal_pending", "authoritatively_removed"] },
+        "sourceApplicationId": { "type": "string", "minLength": 1 },
+        "applicationId": { "type": "string", "minLength": 1 },
+        "applicationGeneration": { "type": "string", "minLength": 1 },
+        "changeId": { "type": "string", "minLength": 1 },
+        "sourceGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "desiredStateStatus": { "type": "string", "minLength": 1 },
+        "deliveryStatus": { "type": "string", "minLength": 1 },
+        "publicationStatus": { "type": "string", "minLength": 1 },
+        "observedStateStatus": { "type": "string", "minLength": 1 },
+        "authoritativeVerificationStatus": { "type": "string", "minLength": 1 },
+        "driftState": { "type": "string", "minLength": 1 },
+        "degraded": { "type": "boolean" },
+        "failureState": { "type": "string" },
+        "removed": { "type": "boolean" },
+        "tombstone": { "oneOf": [{ "$ref": "#/$defs/tombstone" }, { "type": "null" }] },
+        "correlationId": { "type": "string" },
+        "requestId": { "type": "string", "minLength": 1 },
+        "idempotencyKey": { "type": "string", "minLength": 1 },
+        "auditEvidenceReference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rcode", "rrsetState", "observedRRset", "observedTtl"],
+      "properties": {
+        "rcode": { "type": "string" },
+        "rrsetState": { "type": "string" },
+        "observedRRset": { "$ref": "#/$defs/stringArray" },
+        "observedTtl": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "resolverView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewId", "site", "environment", "scope", "resolverIdentity", "udpSupported", "udpResult", "tcpSupported", "tcpResult", "expectedRRset", "observedAt", "status", "driftState", "failure", "evidenceReference"],
+      "properties": {
+        "viewId": { "type": "string", "minLength": 1 },
+        "site": { "type": "string", "minLength": 1 },
+        "environment": { "type": "string", "minLength": 1 },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["zone", "fqdn", "recordType"],
+          "properties": {
+            "zone": { "type": "string", "minLength": 1 },
+            "fqdn": { "type": "string", "minLength": 1 },
+            "recordType": { "enum": ["A", "AAAA", "CNAME"] }
+          }
+        },
+        "resolverIdentity": { "type": "string", "minLength": 1 },
+        "udpSupported": { "type": "boolean" },
+        "udpResult": { "oneOf": [{ "$ref": "#/$defs/result" }, { "type": "null" }] },
+        "tcpSupported": { "type": "boolean" },
+        "tcpResult": { "oneOf": [{ "$ref": "#/$defs/result" }, { "type": "null" }] },
+        "expectedRRset": { "$ref": "#/$defs/stringArray" },
+        "observedAt": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "minLength": 1 },
+        "driftState": { "type": "string", "minLength": 1 },
+        "failure": { "type": "string" },
+        "evidenceReference": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

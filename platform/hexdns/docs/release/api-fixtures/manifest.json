@@ -1,0 +1,81 @@
+{
+  "contractVersion": "0.22.0-rc3",
+  "generatedAt": "2026-06-10T00:00:00Z",
+  "responseEnvelope": {
+    "requiredKeys": [
+      "data",
+      "meta",
+      "errors"
+    ]
+  },
+  "fixtures": [
+    {
+      "file": "audit-integrity-status.json",
+      "purpose": "audit integrity status"
+    },
+    {
+      "file": "auth-login.json",
+      "purpose": "auth login"
+    },
+    {
+      "file": "auth-me.json",
+      "purpose": "auth me"
+    },
+    {
+      "file": "backups-list.json",
+      "purpose": "backups list"
+    },
+    {
+      "file": "dnssec-status.json",
+      "purpose": "dnssec status"
+    },
+    {
+      "file": "nodes-list.json",
+      "purpose": "nodes list"
+    },
+    {
+      "file": "observability-metrics-summary.json",
+      "purpose": "observability metrics summary"
+    },
+    {
+      "file": "ops-status.json",
+      "purpose": "ops status"
+    },
+    {
+      "file": "records-list.json",
+      "purpose": "records list"
+    },
+    {
+      "file": "replication-status.json",
+      "purpose": "replication status"
+    },
+    {
+      "file": "secure-dns-status.json",
+      "purpose": "secure dns status"
+    },
+    {
+      "file": "security-compliance-summary.json",
+      "purpose": "security compliance summary"
+    },
+    {
+      "file": "support-bundles-list.json",
+      "purpose": "support bundles list"
+    },
+    {
+      "file": "topology-summary.json",
+      "purpose": "topology summary"
+    },
+    {
+      "file": "tsig-custody-status.json",
+      "purpose": "tsig custody status"
+    },
+    {
+      "file": "workflows-list.json",
+      "purpose": "workflows list"
+    },
+    {
+      "file": "zones-list.json",
+      "purpose": "zones list"
+    }
+  ]
+}

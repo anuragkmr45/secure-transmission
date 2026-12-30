@@ -1,0 +1,31 @@
+hex_shield:
+  version: v1alpha1
+  app_id: pq-audit-api
+  environment: lab
+  profile: pq-tls-experimental
+
+  tls_policy:
+    min_version: TLS1.3
+    verify_server_name: true
+    production_http_allowed: false
+
+  pq_tls:
+    enabled: true
+    experimental: true
+    mode: audit-only
+    provider: openssl
+    min_tls_version: TLSv1.3
+    preferred_groups:
+      - X25519MLKEM768
+      - X25519
+    allow_classical_fallback: true
+    require_runtime_capability: false
+    require_negotiated_group_evidence: false
+    signature_algorithms:
+      mode: audit-only
+      allowed:
+        - ML-DSA
+        - SLH-DSA
+    openssl:
+      min_version: "3.5.0"
+      require_default_provider: true

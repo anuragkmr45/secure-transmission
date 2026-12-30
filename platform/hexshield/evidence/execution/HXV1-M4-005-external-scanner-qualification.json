@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "artifact_type": "hexshield_v1_m4_external_scanner_qualification",
+  "ok": false,
+  "classification": "M4_EXTERNAL_SCANNER_QUALIFICATION_BLOCKED_TOOLING_UNAVAILABLE",
+  "status": "BLOCKED_EXTERNAL",
+  "blocked_not_passed": true,
+  "started_at": "2026-08-05T18:19:40.497Z",
+  "completed_at": "2026-08-05T18:19:40.516Z",
+  "commit": "95caf3858fbe4c38005b2763aaadc10f9afb166c",
+  "branch": "main",
+  "tested_worktree_clean": true,
+  "package_name": "hexshield",
+  "package_version": "0.17.2-s17c",
+  "release_candidate_created": false,
+  "release_candidate_claimed": false,
+  "production_approved": false,
+  "production_ready_claimed": false,
+  "qa_status": "QA_PENDING",
+  "qa_full_claimed": false,
+  "contains_external_scanner_reports": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false,
+  "production_gate_eligible": false,
+  "release_candidate_status": {
+    "status": "NOT_RELEASE_CANDIDATE",
+    "release_candidate_created": false,
+    "release_commit": "PENDING_RELEASE_CANDIDATE"
+  },
+  "required_tools": [
+    {
+      "id": "trivy",
+      "command": "trivy",
+      "purpose": "filesystem and container image vulnerability plus secret scanning",
+      "required": true,
+      "available": false,
+      "path": null,
+      "version": null
+    },
+    {
+      "id": "grype",
+      "command": "grype",
+      "purpose": "container image and SBOM vulnerability scanning",
+      "required": true,
+      "available": false,
+      "path": null,
+      "version": null
+    },
+    {
+      "id": "osv_scanner",
+      "command": "osv-scanner",
+      "purpose": "open source dependency advisory scanning",
+      "required": true,
+      "available": false,
+      "path": null,
+      "version": null
+    },
+    {
+      "id": "semgrep",
+      "command": "semgrep",
+      "purpose": "source static analysis",
+      "required": true,
+      "available": false,
+      "path": null,
+      "version": null
+    }
+  ],
+  "optional_tools": [
+    {
+      "id": "syft",
+      "command": "syft",
+      "purpose": "SBOM generation and image/package inventory",
+      "required": false,
+      "available": false,
+      "path": null,
+      "version": null
+    }
+  ],
+  "missing_required_tools": [
+    "trivy",
+    "grype",
+    "osv_scanner",
+    "semgrep"
+  ],
+  "required_release_artifacts": [
+    "exact 1.0.0-rc.N source commit",
+    "release-candidate image digest set",
+    "release-candidate offline import bundle",
+    "release-candidate SBOM or image archive inputs",
+    "approved scanner database freshness metadata"
+  ],
+  "refusal_rules": {
+    "scanner_unavailable_is_not_pass": true,
+    "stale_scanner_evidence_is_not_current_release_evidence": true,
+    "release_candidate_missing_is_not_scannable": true,
+    "raw_scanner_output_retained": false,
+    "raw_secrets_printed": false,
+    "raw_dns01_values_printed": false,
+    "private_keys_printed": false
+  },
+  "next_action": "Install or provide approved Trivy, Grype, OSV Scanner, and Semgrep tooling, then rerun this gate against exact release-candidate artifacts.",
+  "result_digest": "a65d10f465664c47bd72dc05f2406261dcfdc62dd9ec680ff3cab3e522a99ba5"
+}

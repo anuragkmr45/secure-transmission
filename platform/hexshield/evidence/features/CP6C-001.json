@@ -1,0 +1,87 @@
+{
+  "row_id": "CP6C-001",
+  "slice_id": "CP6C",
+  "feature": "Grafana dashboard and Prometheus alert-rule runtime evidence",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T05:58:31.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "ec4de8d",
+  "requirement_ids": [
+    "Prompt section 10 CP6 Grafana",
+    "Prompt section 10 CP6 Alerts",
+    "CP6C-GRAFANA-ALERT-RUNTIME"
+  ],
+  "implemented": [
+    "Added Prometheus alert rules for pending outbox work, missing HexShield API metrics, and invalid production-ready claims.",
+    "Added Grafana datasource provisioning for the local HexShield Prometheus service.",
+    "Added a HexShield Operations dashboard with application, certificate version, audit, outbox, activity, and evidence-gate panels.",
+    "Added a Grafana service to the observability Compose profile with loopback-only host exposure, anonymous viewer-only local access, disabled login form and initial admin creation, read-only filesystem, tmpfs runtime paths, dropped capabilities, no-new-privileges, and a memory limit.",
+    "Added npm run cp6:grafana-alerts-smoke to verify alert rules, datasource provisioning, dashboard provisioning, metric ingestion, and project-scoped cleanup.",
+    "Added static tests and runbook documentation."
+  ],
+  "tests_run": [
+    "node --test test/cp6-observability.test.js",
+    "npm run cp6:grafana-alerts-smoke",
+    "npm test",
+    "npm run build",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=hexshield-cp6 --format '{{.Names}} {{.Status}}'"
+  ],
+  "test_results": [
+    "PASS: node --test test/cp6-observability.test.js returned 2 passing tests.",
+    "PASS: npm run cp6:grafana-alerts-smoke returned ok true with loaded alerts HexShieldOutboxPending, HexShieldMetricsMissing, and HexShieldProductionReadyClaim; dashboard_uid hexshield-operations; datasource_name HexShield Prometheus; and project volume cleanup.",
+    "PASS: npm test returned 274 passing tests.",
+    "PASS: npm run build, npm run fmt, npm run secret-scan, npm run tracker:validate, git diff --check, and retired-name scan returned success.",
+    "PASS: Docker cleanup check found no hexshield-cp6 containers."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp6:grafana-alerts-smoke and verify the local Grafana dashboard and datasource are provisioned.",
+    "SRE can verify Prometheus loads HexShield alert rules before alert delivery integrations are added.",
+    "The smoke cleanup removes the CP6 project containers and volumes."
+  ],
+  "security_test_results": [
+    "Grafana is loopback-only at 127.0.0.1:13000 and runs as anonymous Viewer in the local profile.",
+    "Grafana login form and initial admin creation are disabled for the local smoke profile.",
+    "Grafana uses no-new-privileges, cap_drop ALL, read-only filesystem, tmpfs runtime paths, and a memory limit.",
+    "Alert rules include an invalid production-ready claim guard.",
+    "Dashboard, alert rules, and evidence contain no private-key material, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, direct PowerDNS, HexDNS database, zone-file writes, broad DNS scopes, QA_FULL, or production-ready claim."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_operations_metrics_evidence": true,
+  "contains_prometheus_runtime_evidence": true,
+  "contains_grafana_evidence": true,
+  "contains_alert_rule_evidence": true,
+  "contains_alert_delivery_evidence": false,
+  "contains_opentelemetry_evidence": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local Docker Grafana provisioning and Prometheus alert-rule evidence only.",
+    "Alert delivery, OpenTelemetry pipelines, backup/restore, HA, full automated QA, independent QA/UAT, and production readiness remain pending."
+  ],
+  "required_to_unblock": [
+    "Add alert delivery evidence if a notifier is required.",
+    "Add OpenTelemetry evidence.",
+    "Add backup/restore, HA, upgrade/rollback, and release-gate evidence.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

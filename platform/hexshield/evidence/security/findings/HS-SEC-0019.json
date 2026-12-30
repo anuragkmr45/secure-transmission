@@ -1,0 +1,137 @@
+{
+  "finding_id": "HS-SEC-0019",
+  "title": "Reference Compose topology lacks service-role network segmentation",
+  "classification": "CONFIRMED_SECURITY_WEAKNESS",
+  "severity": "P2_MEDIUM",
+  "cvss_version": "4.0",
+  "cvss_vector": "CVSS:4.0/AV:A/AC:L/AT:P/PR:H/UI:N/VC:L/VI:N/VA:L/SC:L/SI:N/SA:N",
+  "cvss_score": 4.8,
+  "business_impact": "Compromise of one container grants direct network reachability to control-plane, database, management, and workload services beyond its role.",
+  "affected_assets": [
+    "database",
+    "xDS/SDS",
+    "backend",
+    "management endpoints"
+  ],
+  "affected_components": [
+    "Docker Compose networks",
+    "network-isolation smoke"
+  ],
+  "trust_boundary": "Compromised container -> peer services",
+  "cwe": [
+    "CWE-923"
+  ],
+  "capec": [
+    "CAPEC-481"
+  ],
+  "owasp_asvs": [],
+  "owasp_api_top10": [],
+  "wstg": [
+    "WSTG-v42-CONF-01"
+  ],
+  "stride": [
+    "Elevation of Privilege",
+    "Information Disclosure"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "Attacker gains execution in any container on hexshield-control"
+  ],
+  "reproduction_environment": "Project-scoped Compose source-role connectivity matrix rendered through Docker Compose.",
+  "reproduction_commands": [
+    "npm run qa:compose-networks",
+    "node --test test/compose-network-segmentation.test.js"
+  ],
+  "observed_result": "Before this remediation, every reference service was attached to the single hexshield-control network; the existing direct-backend test checked only absence of a host-published port, not peer reachability.",
+  "expected_secure_result": "Ingress, control, data, identity, observability, and database networks allow only required source/destination pairs; forbidden peer connections fail.",
+  "exploitability": "Requires compromise of one service container.",
+  "blast_radius": "Lateral reachability across the local HexShield stack.",
+  "detection_result": "The Compose network segmentation static contract and runtime reachability gate fail if backend, database, PKI, ingress, control, or tested lateral paths regain unauthorized shared-network reachability.",
+  "recovery_complexity": "Low local configuration fix, with runtime reachability now developer-verified for the pki/gateway/control/backend path; observability runtime, independent retest, and production topology approval remain pending.",
+  "root_cause": "A single convenience network is used and static hardening does not validate source-role reachability.",
+  "affected_paths": [
+    "deploy/compose/docker-compose.yml",
+    "services/xds/server.js",
+    "scripts/qa/compose-network-segmentation.mjs",
+    "test/compose-network-segmentation.test.js",
+    "scripts/qa/docker-hardening.mjs",
+    "scripts/qa/compose-network-runtime-reachability.mjs",
+    "test/compose-network-runtime-reachability.test.js",
+    "package.json"
+  ],
+  "proposed_fix": "Split networks by trust flow, attach minimum interfaces, and add runtime forbidden/required connectivity tests.",
+  "tests_required": [
+    "Compose-rendered per-role network contract",
+    "Per-role network reachability matrix",
+    "Direct backend/database/control denial",
+    "Required flow positive checks"
+  ],
+  "status": "FIXING",
+  "fix_commits": [
+    "159af36c6ece306e9f2ee34747d8393b0bb69a16",
+    "e15195509dfbc41bc87c9e362d94bb4ffbd19de4"
+  ],
+  "retest_commands": [
+    "npm run qa:compose-networks",
+    "node --test test/compose-network-segmentation.test.js test/cp3-gateway.test.js",
+    "node --check scripts/qa/compose-network-segmentation.mjs && node --check services/xds/server.js",
+    "git diff --check",
+    "node --check scripts/qa/compose-network-runtime-reachability.mjs",
+    "node --test test/compose-network-runtime-reachability.test.js test/compose-network-segmentation.test.js",
+    "npm run qa:compose-networks:runtime -- --evidence evidence/execution/HXV1-M2-028-compose-network-runtime-reachability.json"
+  ],
+  "retest_results": [
+    "PASSED static Compose contract: npm run qa:compose-networks rendered all profiles and verified separate data, PKI, ingress, backend, control, and observability networks without starting services.",
+    "PASSED focused source regression: node --test test/compose-network-segmentation.test.js verified the backend network is shared only by Envoy and the protected backend, and API/probe/xDS/SDS/observability services do not share backend reachability.",
+    "PASSED CP3 source regression: node --test test/cp3-gateway.test.js verified xDS EDS now uses the backend-only address 172.31.1.82 and preserved gateway identity behavior.",
+    "PASSED local Docker runtime reachability gate: npm run qa:compose-networks:runtime started the project-scoped pki and gateway profiles with --pull never, passed CP2 issuance and CP3 gateway smoke, and retained sanitized execution evidence."
+  ],
+  "regression_results": [
+    "PASSED negative static regression: API and probe share no Compose network with hexshield-test-backend.",
+    "PASSED negative static regression: xDS, SDS, Prometheus, Grafana, Alertmanager, alert webhook, and OTel collector share no Compose network with hexshield-test-backend.",
+    "PASSED negative static regression: backend shares no Compose network with DB, step-ca, or the HexDNS fixture.",
+    "PASSED positive static regression: Envoy still shares hexshield-backend with the protected backend, xDS/SDS over hexshield-control, API/DB over hexshield-data, worker/PKI over hexshield-pki, and probe/Envoy over hexshield-ingress.",
+    "PASSED negative runtime regression: API, worker, probe, xDS, and SDS could not connect to the protected backend by service name or backend IP 172.31.1.82.",
+    "PASSED negative runtime regression: the protected backend could not connect to DB, API, step-ca, or the HexDNS fixture, and the probe could not connect to DB.",
+    "PASSED positive runtime regression: API/worker/xDS/SDS retained required DB connectivity, worker retained required PKI/HexDNS-fixture connectivity, probe retained API/gateway connectivity, and Envoy retained backend mTLS connectivity."
+  ],
+  "residual_risk": "Local source-level segmentation is implemented and the pki/gateway/control/backend Docker runtime reachability matrix passed, including backend service-name and backend-IP denial. The finding remains FIXING because observability-profile runtime reachability is not covered while exact pinned observability images remain unavailable, and independent QA/UAT plus production topology approval remain pending.",
+  "external_blockers": [],
+  "verified_at": "2026-08-06T00:41:58+05:30",
+  "verified_by_role": "Codex Goal Mode developer verification",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-05T18:50:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Current Compose source and rendered configuration showed all reference runtime services attached to the single hexshield-control bridge network."
+    },
+    {
+      "status": "CONFIRMED",
+      "changed_at": "2026-08-05T18:51:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "The single-network topology confirmed a real lateral-reachability weakness in the reference deployment because compromised peer containers could share backend, database, PKI, control, and observability reachability beyond role need."
+    },
+    {
+      "status": "FIX_PLANNED",
+      "changed_at": "2026-08-05T18:52:00Z",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Planned a role-network split with separate data, PKI, ingress, backend, control, and observability networks plus a Compose-rendered static contract."
+    },
+    {
+      "status": "FIXING",
+      "changed_at": "2026-08-06T00:41:58+05:30",
+      "changed_by_role": "Codex Goal Mode developer verification",
+      "rationale": "Added the local Docker runtime reachability gate and retained passing pki/gateway/control/backend evidence. The finding remains FIXING because observability-profile runtime reachability, independent retest, QA/UAT, and production topology approval remain pending."
+    }
+  ]
+}

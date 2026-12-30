@@ -1,0 +1,623 @@
+info:
+  name: Record independent observed DNS state evidence for a zone
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/zones/:id/observed-state"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+      description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+  params:
+    - name: id
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "schemaVersion": "hexdns-observed-state-v1",
+        "zoneId": "",
+        "zone": "",
+        "fqdn": "",
+        "recordType": "",
+        "expectedRRset": [],
+        "expectedTTL": 0,
+        "observedTTL": {},
+        "rrsetDigest": "",
+        "zoneDigest": "",
+        "soaSerial": "",
+        "desiredGeneration": "",
+        "bestKnownObservedGeneration": "",
+        "observationTimestamp": "",
+        "convergenceState": "",
+        "driftState": "",
+        "dnssecState": "",
+        "secondaryTransferState": "",
+        "dnsdistVipResult": "",
+        "resolverResult": "",
+        "observations": [
+          {
+            "observationSource": "",
+            "role": "",
+            "server": "",
+            "port": 0,
+            "protocol": "",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "rcode": "",
+            "completeObservedRRset": [],
+            "observedTTL": 0,
+            "rrsetDigest": "",
+            "zoneDigest": "",
+            "soaSerial": "",
+            "rrsetState": "",
+            "desiredGeneration": "",
+            "bestKnownObservedGeneration": "",
+            "observationTimestamp": "",
+            "convergenceState": "",
+            "driftState": "",
+            "soaSerialState": "",
+            "dnssecState": "",
+            "secondaryTransferState": "",
+            "dnsdistVipResult": "",
+            "resolverResult": ""
+          }
+        ],
+        "failedObservations": [
+          {
+            "observationSource": "",
+            "role": "",
+            "server": "",
+            "port": 0,
+            "protocol": "",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "rcode": "",
+            "message": "",
+            "observationTimestamp": ""
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 201 Response
+    description: Zone observed-state evidence response envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/zones/:id/observed-state"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      params:
+        - name: id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "schemaVersion": "hexdns-observed-state-v1",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "expectedRRset": [],
+            "expectedTTL": 0,
+            "observedTTL": {},
+            "rrsetDigest": "",
+            "zoneDigest": "",
+            "soaSerial": "",
+            "desiredGeneration": "",
+            "bestKnownObservedGeneration": "",
+            "observationTimestamp": "",
+            "convergenceState": "",
+            "driftState": "",
+            "dnssecState": "",
+            "secondaryTransferState": "",
+            "dnsdistVipResult": "",
+            "resolverResult": "",
+            "observations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "completeObservedRRset": [],
+                "observedTTL": 0,
+                "rrsetDigest": "",
+                "zoneDigest": "",
+                "soaSerial": "",
+                "rrsetState": "",
+                "desiredGeneration": "",
+                "bestKnownObservedGeneration": "",
+                "observationTimestamp": "",
+                "convergenceState": "",
+                "driftState": "",
+                "soaSerialState": "",
+                "dnssecState": "",
+                "secondaryTransferState": "",
+                "dnsdistVipResult": "",
+                "resolverResult": ""
+              }
+            ],
+            "failedObservations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "message": "",
+                "observationTimestamp": ""
+              }
+            ]
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+  - name: 400 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/zones/:id/observed-state"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      params:
+        - name: id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "schemaVersion": "hexdns-observed-state-v1",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "expectedRRset": [],
+            "expectedTTL": 0,
+            "observedTTL": {},
+            "rrsetDigest": "",
+            "zoneDigest": "",
+            "soaSerial": "",
+            "desiredGeneration": "",
+            "bestKnownObservedGeneration": "",
+            "observationTimestamp": "",
+            "convergenceState": "",
+            "driftState": "",
+            "dnssecState": "",
+            "secondaryTransferState": "",
+            "dnsdistVipResult": "",
+            "resolverResult": "",
+            "observations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "completeObservedRRset": [],
+                "observedTTL": 0,
+                "rrsetDigest": "",
+                "zoneDigest": "",
+                "soaSerial": "",
+                "rrsetState": "",
+                "desiredGeneration": "",
+                "bestKnownObservedGeneration": "",
+                "observationTimestamp": "",
+                "convergenceState": "",
+                "driftState": "",
+                "soaSerialState": "",
+                "dnssecState": "",
+                "secondaryTransferState": "",
+                "dnsdistVipResult": "",
+                "resolverResult": ""
+              }
+            ],
+            "failedObservations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "message": "",
+                "observationTimestamp": ""
+              }
+            ]
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 401 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/zones/:id/observed-state"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      params:
+        - name: id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "schemaVersion": "hexdns-observed-state-v1",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "expectedRRset": [],
+            "expectedTTL": 0,
+            "observedTTL": {},
+            "rrsetDigest": "",
+            "zoneDigest": "",
+            "soaSerial": "",
+            "desiredGeneration": "",
+            "bestKnownObservedGeneration": "",
+            "observationTimestamp": "",
+            "convergenceState": "",
+            "driftState": "",
+            "dnssecState": "",
+            "secondaryTransferState": "",
+            "dnsdistVipResult": "",
+            "resolverResult": "",
+            "observations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "completeObservedRRset": [],
+                "observedTTL": 0,
+                "rrsetDigest": "",
+                "zoneDigest": "",
+                "soaSerial": "",
+                "rrsetState": "",
+                "desiredGeneration": "",
+                "bestKnownObservedGeneration": "",
+                "observationTimestamp": "",
+                "convergenceState": "",
+                "driftState": "",
+                "soaSerialState": "",
+                "dnssecState": "",
+                "secondaryTransferState": "",
+                "dnsdistVipResult": "",
+                "resolverResult": ""
+              }
+            ],
+            "failedObservations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "message": "",
+                "observationTimestamp": ""
+              }
+            ]
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 403 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/zones/:id/observed-state"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      params:
+        - name: id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "schemaVersion": "hexdns-observed-state-v1",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "expectedRRset": [],
+            "expectedTTL": 0,
+            "observedTTL": {},
+            "rrsetDigest": "",
+            "zoneDigest": "",
+            "soaSerial": "",
+            "desiredGeneration": "",
+            "bestKnownObservedGeneration": "",
+            "observationTimestamp": "",
+            "convergenceState": "",
+            "driftState": "",
+            "dnssecState": "",
+            "secondaryTransferState": "",
+            "dnsdistVipResult": "",
+            "resolverResult": "",
+            "observations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "completeObservedRRset": [],
+                "observedTTL": 0,
+                "rrsetDigest": "",
+                "zoneDigest": "",
+                "soaSerial": "",
+                "rrsetState": "",
+                "desiredGeneration": "",
+                "bestKnownObservedGeneration": "",
+                "observationTimestamp": "",
+                "convergenceState": "",
+                "driftState": "",
+                "soaSerialState": "",
+                "dnssecState": "",
+                "secondaryTransferState": "",
+                "dnsdistVipResult": "",
+                "resolverResult": ""
+              }
+            ],
+            "failedObservations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "message": "",
+                "observationTimestamp": ""
+              }
+            ]
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+  - name: 404 Response
+    description: Standard API envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/zones/:id/observed-state"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+          description: Required for all mutation APIs. Most Slice 2 mutations record the key in audit_events only. Approval and rejection additionally reserve it per authenticated principal and reject reuse without another decision. Workflow execution reserves its key only when execution starts; a successful terminal manual execution replayed with the same key and change-request path returns the retained response, while an already-reserved key used by another request or a non-terminal/failed execution returns `409 CHANGE_REQUEST_EXECUTION_IDEMPOTENCY_CONFLICT`. Pre-start execution denials do not reserve the key.
+      params:
+        - name: id
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          {
+            "schemaVersion": "hexdns-observed-state-v1",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "",
+            "expectedRRset": [],
+            "expectedTTL": 0,
+            "observedTTL": {},
+            "rrsetDigest": "",
+            "zoneDigest": "",
+            "soaSerial": "",
+            "desiredGeneration": "",
+            "bestKnownObservedGeneration": "",
+            "observationTimestamp": "",
+            "convergenceState": "",
+            "driftState": "",
+            "dnssecState": "",
+            "secondaryTransferState": "",
+            "dnsdistVipResult": "",
+            "resolverResult": "",
+            "observations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "completeObservedRRset": [],
+                "observedTTL": 0,
+                "rrsetDigest": "",
+                "zoneDigest": "",
+                "soaSerial": "",
+                "rrsetState": "",
+                "desiredGeneration": "",
+                "bestKnownObservedGeneration": "",
+                "observationTimestamp": "",
+                "convergenceState": "",
+                "driftState": "",
+                "soaSerialState": "",
+                "dnssecState": "",
+                "secondaryTransferState": "",
+                "dnsdistVipResult": "",
+                "resolverResult": ""
+              }
+            ],
+            "failedObservations": [
+              {
+                "observationSource": "",
+                "role": "",
+                "server": "",
+                "port": 0,
+                "protocol": "",
+                "zoneId": "",
+                "zone": "",
+                "fqdn": "",
+                "recordType": "",
+                "rcode": "",
+                "message": "",
+                "observationTimestamp": ""
+              }
+            ]
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "data": "",
+            "meta": {
+              "requestId": "",
+              "timestamp": ""
+            },
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": "",
+                "severity": "info"
+              }
+            ]
+          }
+
+docs: Requires `topology:observe` and an idempotency key. The payload must use `hexdns-observed-state-v1` and include independent DNS observations with complete observed RRsets. This persists evidence only; it does not mutate desired state or authoritative DNS.

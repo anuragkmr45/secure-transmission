@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "siteId": "CHANGE_ME_SITE_ID",
+  "runId": "CHANGE_ME_TEST_RUN_ID",
+  "scope": "functional",
+  "coverage": {
+    "mode": "subset",
+    "claim": "Small-lab subset only; broad OS coverage is unproven."
+  },
+  "releaseCandidate": "CHANGE_ME_RELEASE_VERSION",
+  "sourceRevision": "CHANGE_ME_SOURCE_REVISION",
+  "releaseManifestSha256": "CHANGE_ME_64_HEX",
+  "machineInventorySha256": "CHANGE_ME_64_HEX",
+  "startedAtUtc": null,
+  "finishedAtUtc": null,
+  "thresholds": {
+    "concurrentSessions": 300,
+    "trafficDurationMinutes": 60,
+    "soakHours": 24,
+    "maximumFirewallApplyLatencyMs": 5000,
+    "maximumRevocationLatencyMs": 5000,
+    "maximumP95AddedLatencyMs": null,
+    "maximumPacketLossPercent": null,
+    "minimumAggregateThroughputMbps": null,
+    "maximumReconnectSeconds": null,
+    "maximumRekeyInterruptionMs": null,
+    "rpoSeconds": null,
+    "rtoSeconds": null
+  },
+  "allowedResults": ["NOT_RUN", "PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE"],
+  "results": [
+    {
+      "caseId": "PRE-001",
+      "targetId": "environment",
+      "result": "NOT_RUN",
+      "executedAtUtc": null,
+      "tester": null,
+      "actualOutcome": "",
+      "measurements": {},
+      "evidence": [],
+      "defectId": null,
+      "notApplicableApproval": null
+    }
+  ],
+  "evidenceEntryExample": {
+    "path": "cases/PRE-001/scope-approval.json",
+    "sha256": "CHANGE_ME_64_HEX",
+    "classification": "CHANGE_ME_CLASSIFICATION",
+    "redactionReviewedBy": "CHANGE_ME_REVIEWER"
+  },
+  "approvals": [],
+  "releaseDecision": "BLOCKED"
+}

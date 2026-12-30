@@ -1,0 +1,92 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hexshield-hexdns-dns01-webhook-egress
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hexshield-hexdns-dns01-webhook
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.certManager.namespace }}
+      ports:
+        - protocol: TCP
+          port: 8443
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.hexdns.managerNamespace }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ .Values.hexdns.managerAppLabel }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ .Values.certManager.issuerName }}
+spec:
+  acme:
+    server: {{ .Values.certManager.acmeDirectoryUrl | quote }}
+    privateKeySecretRef:
+      name: {{ .Values.certManager.accountKeySecretName }}
+    solvers:
+      - dns01:
+          webhook:
+            groupName: {{ .Values.webhook.groupName | quote }}
+            solverName: {{ .Values.webhook.solverName | quote }}
+            config:
+              managerApiUrl: {{ .Values.hexdns.managerApiUrl | quote }}
+              managerApiBasePath: {{ .Values.hexdns.managerApiBasePath | quote }}
+              tokenSecretRef:
+                name: {{ .Values.hexdns.tokenSecretName }}
+                key: {{ .Values.hexdns.tokenSecretKey }}
+              zone: {{ .Values.hexdns.zone | quote }}
+              ttlSeconds: {{ .Values.hexdns.ttlSeconds }}
+              propagationTimeoutSeconds: {{ .Values.hexdns.propagationTimeoutSeconds }}
+              cleanupAfterIssue: true
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Values.certManager.certificateName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  secretName: {{ .Values.certManager.certificateSecretName }}
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ .Values.certManager.issuerName }}
+  dnsNames:
+    - {{ .Values.certManager.dnsName | quote }}
+  privateKey:
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - client auth
+---
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: {{ .Values.trustManager.bundleName }}
+spec:
+  sources:
+    - secret:
+        name: {{ .Values.trustManager.sourceSecretName }}
+        key: ca.crt
+  target:
+    configMap:
+      key: ca.crt
+    namespaceSelector:
+      matchLabels:
+        hexshield.io/trust-bundle: enabled

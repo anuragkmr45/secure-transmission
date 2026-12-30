@@ -1,0 +1,81 @@
+{
+  "finding_id": "HS-SEC-0022",
+  "title": "Archive extraction and atomic air-gap import capability is absent",
+  "classification": "NOT_APPLICABLE",
+  "severity": "INFORMATIONAL",
+  "cvss_version": "4.0",
+  "cvss_vector": "",
+  "cvss_score": null,
+  "business_impact": "Archive traversal, hardlink, device-node, decompression-bomb, and partial-import attacks are not reachable, but the required air-gap import qualification cannot be claimed.",
+  "affected_assets": [
+    "air-gap import destination"
+  ],
+  "affected_components": [
+    "offline packaging CLI"
+  ],
+  "trust_boundary": "Transferred archive -> installed filesystem",
+  "cwe": [],
+  "capec": [],
+  "owasp_asvs": [],
+  "owasp_api_top10": [],
+  "wstg": [],
+  "stride": [
+    "Tampering",
+    "Denial of Service"
+  ],
+  "mitre_attack": [],
+  "deployment_assumptions": [
+    "Local/reference deployment unless explicitly stated; production reachability is not assumed."
+  ],
+  "attack_preconditions": [
+    "No extraction/import implementation exists"
+  ],
+  "reproduction_environment": "Repository reachability review.",
+  "reproduction_commands": [
+    "rg -n 'extract|untar|unzip|hardlink|device node' internal scripts cmd"
+  ],
+  "observed_result": "No archive extraction/import code path was found, so archive-specific exploit cases are unreachable.",
+  "expected_secure_result": "If introduced, import rejects unsafe paths/links/nodes/bombs, verifies signatures/bytes first, and atomically activates or leaves destination unchanged.",
+  "exploitability": "Not applicable to current code.",
+  "blast_radius": "No current reachable blast radius.",
+  "detection_result": "Not applicable until capability exists.",
+  "recovery_complexity": "Not applicable to the current build. Introducing archive import requires a new design review plus traversal/link/device/duplicate/collision/bomb, signature-before-write, rollback, and atomic-install tests.",
+  "root_cause": "The product currently verifies directory bundles but does not implement the requested archive import lifecycle.",
+  "affected_paths": [
+    "internal/packaging/offline.js",
+    "internal/app/package-cli.js"
+  ],
+  "proposed_fix": "Retain NOT_APPLICABLE until import is designed; gate any future implementation on the penetration runbook and atomic negative tests.",
+  "tests_required": [
+    "Future traversal/link/node/bomb/partial-import suite"
+  ],
+  "status": "NOT_APPLICABLE",
+  "fix_commits": [],
+  "retest_commands": [],
+  "retest_results": [],
+  "regression_results": [],
+  "residual_risk": "No reachable archive extraction attack exists in this build; the requested air-gap import capability is still absent and any future importer must reopen this assessment before release.",
+  "external_blockers": [],
+  "verified_at": "2026-08-03T14:58:56Z",
+  "verified_by_role": "SEC-M1 security architect",
+  "lifecycle_history": [
+    {
+      "status": "SUSPECTED",
+      "changed_at": "2026-08-03T14:30:00Z",
+      "changed_by_role": "SEC-M1 engagement lead",
+      "rationale": "SEC-M1 architecture, source, configuration, or advisory review opened the issue for bounded confirmation."
+    },
+    {
+      "status": "REPRODUCING",
+      "changed_at": "2026-08-03T14:45:00Z",
+      "changed_by_role": "SEC-M1 penetration-test coordinator",
+      "rationale": "A safe local reproduction was assigned; the issue remains unconfirmed pending SEC-M2 evidence."
+    },
+    {
+      "status": "NOT_APPLICABLE",
+      "changed_at": "2026-08-03T14:58:56Z",
+      "changed_by_role": "SEC-M1 security architect",
+      "rationale": "Reachability review found no archive extraction or import implementation in the current product."
+    }
+  ]
+}

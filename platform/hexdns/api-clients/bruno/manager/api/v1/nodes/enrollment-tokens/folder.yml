@@ -1,0 +1,7 @@
+info:
+  name: enrollment-tokens
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

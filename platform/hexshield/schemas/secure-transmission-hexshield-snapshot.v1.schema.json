@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hexshield.local/schemas/secure-transmission-hexshield-snapshot.v1.schema.json",
+  "title": "HexShield Secure Transmission Snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "schemaVersion", "sourceGeneration", "observedAt", "validUntil", "payloadDigestSha256", "signature", "data"],
+  "properties": {
+    "source": { "const": "hexshield" },
+    "schemaVersion": { "const": 1 },
+    "sourceGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "observedAt": { "$ref": "#/$defs/timestamp" },
+    "validUntil": { "$ref": "#/$defs/timestamp" },
+    "payloadDigestSha256": { "$ref": "#/$defs/sha256" },
+    "signature": { "$ref": "#/$defs/signature" },
+    "data": { "$ref": "#/$defs/data" }
+  },
+  "$defs": {
+    "timestamp": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$" },
+    "nullableTimestamp": { "anyOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "nullableString": { "type": ["string", "null"] },
+    "nullableGeneration": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "keyId", "digestSha256", "value", "signedAt"],
+      "properties": {
+        "algorithm": { "const": "Ed25519" },
+        "keyId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$" },
+        "digestSha256": { "$ref": "#/$defs/sha256" },
+        "value": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+        "signedAt": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applications", "tombstones"],
+      "properties": {
+        "applications": { "type": "array", "items": { "$ref": "#/$defs/application" } },
+        "tombstones": { "type": "array", "items": { "$ref": "#/$defs/tombstone" } }
+      }
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applicationId", "applicationGeneration", "generation", "displayName", "site", "environment", "tenant", "fqdn", "vip", "listenerProtocol", "listenerPort", "state", "proxyIdentity", "certificate", "route", "backends", "activationEvidence", "change", "retirement"],
+      "properties": {
+        "applicationId": { "type": "string", "format": "uuid" },
+        "applicationGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "generation": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "site": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "environment": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tenant": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fqdn": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "vip": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "listenerProtocol": { "enum": ["tls"] },
+        "listenerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "state": { "enum": ["pending", "active", "suspended", "retired"] },
+        "proxyIdentity": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "certificate": { "$ref": "#/$defs/certificate" },
+        "route": { "$ref": "#/$defs/route" },
+        "backends": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/backend" } },
+        "activationEvidence": { "$ref": "#/$defs/activationEvidence" },
+        "change": { "$ref": "#/$defs/change" },
+        "retirement": { "$ref": "#/$defs/retirement" }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["leafFingerprint", "profile", "chainProfileId", "notBefore", "notAfter", "state", "revocation", "currentGeneration", "nextGeneration"],
+      "properties": {
+        "leafFingerprint": { "$ref": "#/$defs/nullableString" },
+        "profile": { "type": "string" },
+        "chainProfileId": { "$ref": "#/$defs/nullableString" },
+        "notBefore": { "$ref": "#/$defs/nullableTimestamp" },
+        "notAfter": { "$ref": "#/$defs/nullableTimestamp" },
+        "state": { "type": "string" },
+        "revocation": { "enum": ["unknown", "not_revoked", "revoked_or_retired"] },
+        "currentGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "nextGeneration": { "$ref": "#/$defs/nullableGeneration" }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostSni", "desiredGeneration", "deployedGeneration", "configuredGeneration", "ack", "nack", "lastKnownGood", "failureReason", "xds", "sds"],
+      "properties": {
+        "hostSni": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+        "desiredGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "deployedGeneration": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "configuredGeneration": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "ack": { "type": "boolean" },
+        "nack": { "type": "boolean" },
+        "lastKnownGood": { "$ref": "#/$defs/nullableString" },
+        "failureReason": { "$ref": "#/$defs/nullableString" },
+        "xds": { "$ref": "#/$defs/runtimePlane" },
+        "sds": { "$ref": "#/$defs/runtimePlane" }
+      }
+    },
+    "runtimePlane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["desiredGeneration", "desiredVersion", "deliveredVersion", "ackVersion", "nackVersion", "nackCode", "lastKnownGoodVersion", "acknowledged"],
+      "properties": {
+        "desiredGeneration": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "desiredVersion": { "type": "string" },
+        "deliveredVersion": { "$ref": "#/$defs/nullableString" },
+        "ackVersion": { "$ref": "#/$defs/nullableString" },
+        "nackVersion": { "$ref": "#/$defs/nullableString" },
+        "nackCode": { "$ref": "#/$defs/nullableString" },
+        "lastKnownGoodVersion": { "$ref": "#/$defs/nullableString" },
+        "acknowledged": { "type": "boolean" }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backendId", "host", "port", "protocol", "expectedIdentity", "mtlsProfile", "trustProfile", "health", "weight", "priority"],
+      "properties": {
+        "backendId": { "type": "string", "format": "uuid" },
+        "host": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "protocol": { "enum": ["http", "https"] },
+        "expectedIdentity": { "type": "string" },
+        "mtlsProfile": { "type": "string" },
+        "trustProfile": { "type": "string" },
+        "health": { "$ref": "#/$defs/backendHealth" },
+        "weight": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "backendHealth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "observedAt", "evidenceReference"],
+      "properties": {
+        "status": { "enum": ["pending", "healthy", "unhealthy"] },
+        "observedAt": { "$ref": "#/$defs/nullableTimestamp" },
+        "evidenceReference": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "activationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dnsObserved", "certificateHealthy", "routeAcked", "sdsAcked", "backendHealthy", "probePassed", "observedAt", "evidenceReference"],
+      "properties": {
+        "dnsObserved": { "type": "boolean" },
+        "certificateHealthy": { "type": "boolean" },
+        "routeAcked": { "type": "boolean" },
+        "sdsAcked": { "type": "boolean" },
+        "backendHealthy": { "type": "boolean" },
+        "probePassed": { "type": "boolean" },
+        "observedAt": { "$ref": "#/$defs/nullableTimestamp" },
+        "evidenceReference": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "generation", "observedAt", "correlationId"],
+      "properties": {
+        "status": { "type": "string" },
+        "generation": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "observedAt": { "$ref": "#/$defs/nullableTimestamp" },
+        "correlationId": { "type": "string" }
+      }
+    },
+    "retirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "requestedAt", "retiredAt", "hexdnsChangeId", "hexdnsSourceGeneration", "evidenceReference"],
+      "properties": {
+        "status": { "enum": ["none", "suspended", "retired"] },
+        "requestedAt": { "$ref": "#/$defs/nullableTimestamp" },
+        "retiredAt": { "$ref": "#/$defs/nullableTimestamp" },
+        "hexdnsChangeId": { "$ref": "#/$defs/nullableString" },
+        "hexdnsSourceGeneration": { "$ref": "#/$defs/nullableGeneration" },
+        "evidenceReference": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "tombstone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["applicationId", "applicationGeneration", "fqdn", "recordType", "expectedValues", "expectedTtl", "hexdnsChangeId", "hexdnsSourceGeneration", "removedObservedAt", "retiredAt", "evidenceReference", "correlationId"],
+      "properties": {
+        "applicationId": { "type": "string", "format": "uuid" },
+        "applicationGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "fqdn": { "type": "string" },
+        "recordType": { "enum": ["A", "AAAA", "CNAME"] },
+        "expectedValues": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+        "expectedTtl": { "type": "integer", "minimum": 1 },
+        "hexdnsChangeId": { "type": "string" },
+        "hexdnsSourceGeneration": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "removedObservedAt": { "$ref": "#/$defs/timestamp" },
+        "retiredAt": { "$ref": "#/$defs/timestamp" },
+        "evidenceReference": { "type": "string" },
+        "correlationId": { "type": "string" }
+      }
+    }
+  }
+}

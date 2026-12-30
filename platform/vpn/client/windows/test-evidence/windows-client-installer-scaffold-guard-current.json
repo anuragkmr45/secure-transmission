@@ -1,0 +1,231 @@
+{
+  "kind": "secure-transmission.windows-client-installer-scaffold-guard-result.v1",
+  "generated_at_utc": "2026-07-31T15:07:10.524Z",
+  "checked_files": {
+    "installerProject": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\SecureTransmission.Client.Installer.wixproj",
+    "bootstrapperProject": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\SecureTransmission.Client.Bootstrapper.wixproj",
+    "packageWxs": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\Package.wxs",
+    "bundleWxs": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\Bundle.wxs",
+    "signingTargets": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\Signing.targets",
+    "evidenceTemplate": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\installer-evidence.template.json",
+    "installerReadme": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\installer\\README.md",
+    "serviceManifestVerifier": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\WindowsInstallerEvidenceManifest.cs",
+    "serviceProgram": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\Program.cs",
+    "serviceRuntime": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Service\\ClientServiceRuntime.cs",
+    "tunnelCoordinator": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Core\\Tunnel\\TunnelCoordinator.cs",
+    "wfpCompiler": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Core\\Tunnel\\WfpKillSwitchRuleCompiler.cs",
+    "wfpRuntime": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\src\\SecureTransmission.Client.Platform.Windows\\Firewall\\WindowsFilteringPlatformKillSwitch.cs",
+    "releaseBuilder": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\scripts\\build-windows-client-release.ps1",
+    "installHelper": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\scripts\\windows-client-release\\Install-LocalWindowsClient.ps1",
+    "diagnosticHelper": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\scripts\\windows-client-release\\Diagnose-LocalWindowsClient.ps1"
+  },
+  "contract_summary": {
+    "check_count": 49,
+    "failed_checks": 0,
+    "has_msi_project": true,
+    "has_burn_project": true,
+    "unsigned_build_requires_explicit_opt_in": true,
+    "forbidden_private_key_or_pfx_input_paths": 0
+  },
+  "checks": [
+    {
+      "name": "WiX package project is pinned and builds an MSI package",
+      "passed": true
+    },
+    {
+      "name": "WiX bootstrapper project is pinned and builds a Burn bundle",
+      "passed": true
+    },
+    {
+      "name": "MSI is per-machine x64 and blocks downgrades",
+      "passed": true
+    },
+    {
+      "name": "MSI installs service as LocalSystem automatic with bounded recovery actions",
+      "passed": true
+    },
+    {
+      "name": "MSI controls service lifecycle on install, repair and uninstall",
+      "passed": true
+    },
+    {
+      "name": "MSI separates Program Files binaries from protected ProgramData state",
+      "passed": true
+    },
+    {
+      "name": "MSI creates a Start Menu shortcut for the user-facing Windows client UI",
+      "passed": true
+    },
+    {
+      "name": "ProgramData ACL authoring restricts mutation to SYSTEM and Administrators",
+      "passed": true
+    },
+    {
+      "name": "IKEv2/IPsec transport executable is an explicit installer input",
+      "passed": true
+    },
+    {
+      "name": "Burn bundle chains the MSI as a vital per-machine package",
+      "passed": true
+    },
+    {
+      "name": "Signing target requires certificate-store thumbprint and SHA-256 timestamped Authenticode signing",
+      "passed": true
+    },
+    {
+      "name": "Unsigned installer builds are explicitly opt-in and unsuitable for production",
+      "passed": true
+    },
+    {
+      "name": "Release builder forces fresh WiX rebuild and asserts MSI ProductVersion",
+      "passed": true
+    },
+    {
+      "name": "Release builder rejects placeholder adapters and validates generated config with the shipping service parser",
+      "passed": true
+    },
+    {
+      "name": "Generated application catalog launch host matches its declared FQDN",
+      "passed": true
+    },
+    {
+      "name": "Local install helper quotes paths for UAC relaunch and msiexec",
+      "passed": true
+    },
+    {
+      "name": "Local install helper removes stale installed client before local reinstall",
+      "passed": true
+    },
+    {
+      "name": "Local install helper commissions package config and restores protected ACL",
+      "passed": true
+    },
+    {
+      "name": "Local install helper reuses existing device certificates with shape-tolerant EKU OID parsing",
+      "passed": true
+    },
+    {
+      "name": "Local install helper validates service configuration before service start",
+      "passed": true
+    },
+    {
+      "name": "Local install helper captures diagnostics when Start-Service throws",
+      "passed": true
+    },
+    {
+      "name": "Local install helper captures IPC probe stderr without terminating the secure-startup retry loop",
+      "passed": true
+    },
+    {
+      "name": "Local install helper captures diagnostics when the IPC readiness probe itself throws",
+      "passed": true
+    },
+    {
+      "name": "Service authority is derived from the process token instead of an effective thread identity",
+      "passed": true
+    },
+    {
+      "name": "WFP managed-filter enumeration explicitly accepts every filter action type",
+      "passed": true
+    },
+    {
+      "name": "Installer and diagnostics run the signed read-only WFP enumeration preflight",
+      "passed": true
+    },
+    {
+      "name": "Managed filter generation uses versioned provider data and leaves classification context empty",
+      "passed": true
+    },
+    {
+      "name": "Installer and diagnostics validate every WFP filter in an aborted transaction before service start",
+      "passed": true
+    },
+    {
+      "name": "WFP policy uses an exact tunnel interface instead of an unsupported outbound IPsec flag",
+      "passed": true
+    },
+    {
+      "name": "WFP rollback preflight validates disconnected and connected policy shapes",
+      "passed": true
+    },
+    {
+      "name": "Tunnel lifecycle applies evidence-bound WFP before DNS and restores base WFP before teardown",
+      "passed": true
+    },
+    {
+      "name": "WFP health reconciliation tracks the active runtime policy",
+      "passed": true
+    },
+    {
+      "name": "WTS session authorization reads the token user SID without managed token reconstruction",
+      "passed": true
+    },
+    {
+      "name": "Permanent service startup failures record evidence and stop the SCM lifetime cleanly",
+      "passed": true
+    },
+    {
+      "name": "Local install helper leaves WTS probing to the LocalSystem service context",
+      "passed": true
+    },
+    {
+      "name": "Local install helper requires dynamic WTS IPC and proves readiness with an authenticated protocol transaction",
+      "passed": true
+    },
+    {
+      "name": "Local install helper captures SID and session when already elevated",
+      "passed": true
+    },
+    {
+      "name": "Diagnostic helper avoids PowerShell 5.1 ArgumentList.Add and reports missing service",
+      "passed": true
+    },
+    {
+      "name": "Diagnostic helper reports configured LAN TCP reachability separately from native IKEv2 state",
+      "passed": true
+    },
+    {
+      "name": "Diagnostic helper enumerates pipe names passively and performs a protocol-level IPC self-check",
+      "passed": true
+    },
+    {
+      "name": "Diagnostic helper records service-specific exit and fatal runtime evidence",
+      "passed": true
+    },
+    {
+      "name": "Local development signing retries transient file locks",
+      "passed": true
+    },
+    {
+      "name": "Installer scaffold contains no private-key/PFX/password input parameter",
+      "passed": true
+    },
+    {
+      "name": "Installer evidence template has the service, config, WFP, update and uninstall sections",
+      "passed": true
+    },
+    {
+      "name": "Installer evidence template requires LocalSystem automatic service and protected configuration ACL",
+      "passed": true
+    },
+    {
+      "name": "Installer evidence states the implemented WFP pre-IPC readiness boundary",
+      "passed": true
+    },
+    {
+      "name": "Installer evidence template requires signed update, fail-closed rollback, signed elevated uninstall and partial-failure denial",
+      "passed": true
+    },
+    {
+      "name": "Installer README states certificate-store/HSM signing and forbids PFX/password/seed material",
+      "passed": true
+    },
+    {
+      "name": "Runtime service manifest verifier validates installer evidence against commissioned client config",
+      "passed": true
+    }
+  ],
+  "result": "pass",
+  "proof_boundary": "Static Windows installer scaffold guard. It proves the repository contains WiX MSI/Burn authoring and fail-closed signing hooks for the Windows client. It does not build, sign, install, repair, roll back, uninstall, verify Authenticode, validate WFP/IKEv2/IPsec on target hardware, or replace commissioned acceptance evidence.",
+  "evidence_file": "C:\\Users\\labuser\\OneDrive\\Desktop\\secureTransmission\\client\\windows\\test-evidence\\windows-client-installer-scaffold-guard-current.json"
+}

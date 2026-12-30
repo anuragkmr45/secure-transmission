@@ -1,0 +1,103 @@
+{
+  "kind": "secure-transmission.windows-client-target-commissioning.v1",
+  "site": "CHANGE_ME_SITE_ID",
+  "clientVersion": "CHANGE_ME_CLIENT_VERSION",
+  "targetHost": {
+    "hostname": "CHANGE_ME_HOSTNAME",
+    "windowsBuild": "CHANGE_ME_WINDOWS_BUILD",
+    "tpmModel": "CHANGE_ME_TPM_MODEL",
+    "requiresLocalSystemSessionZero": true,
+    "requires64BitProcess": true,
+    "requiresBfeHealthyBeforeServiceReadiness": true
+  },
+  "commissionedPaths": {
+    "serviceExecutable": "C:\\Program Files\\Secure Transmission\\SecureTransmission.VpnClient.Service.exe",
+    "uiExecutable": "C:\\Program Files\\Secure Transmission\\SecureTransmission.VpnClient.Ui.exe",
+    "tunnelTransportExecutable": "C:\\Program Files\\Secure Transmission\\SecureTransmission.IpsecClient.exe",
+    "configurationFile": "C:\\ProgramData\\Secure Transmission\\client-service.json",
+    "installerEvidenceManifest": "C:\\ProgramData\\Secure Transmission\\installer-evidence.json"
+  },
+  "selfChecksRequired": [
+    {
+      "name": "configuration",
+      "command": "SecureTransmission.VpnClient.Service.exe --validate-config C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    },
+    {
+      "name": "wfp",
+      "command": "SecureTransmission.VpnClient.Service.exe --wfp-self-check C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    },
+    {
+      "name": "executable-inventory",
+      "command": "SecureTransmission.VpnClient.Service.exe --executable-inventory-self-check C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    },
+    {
+      "name": "service-context",
+      "command": "SecureTransmission.VpnClient.Service.exe --service-context-self-check C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    },
+    {
+      "name": "wts-session",
+      "command": "SecureTransmission.VpnClient.Service.exe --wts-session-self-check C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    },
+    {
+      "name": "tpm-key-lifecycle",
+      "command": "SecureTransmission.VpnClient.Service.exe --tpm-key-self-check C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    },
+    {
+      "name": "installer-manifest",
+      "command": "SecureTransmission.VpnClient.Service.exe --validate-installer-manifest C:\\ProgramData\\Secure Transmission\\installer-evidence.json C:\\ProgramData\\Secure Transmission\\client-service.json",
+      "expectedExitCode": 0,
+      "mutatesHostState": false
+    }
+  ],
+  "wfpEvidenceRequired": {
+    "persistentProviderAndSublayer": true,
+    "policyAppliedBeforeIpcReady": true,
+    "objectAclReadback": true,
+    "earlyBootOrBfeDownTest": true,
+    "explicitPhysicalDnsTransitionProof": true,
+    "encryptedDnsAndQuicLeakTests": true,
+    "applicationIdDigestReadback": true,
+    "localAdminBypassTest": true,
+    "sleepResumeAndAdapterChurnTest": true
+  },
+  "certificateAndIdentityEvidenceRequired": {
+    "noPfxImport": true,
+    "noCertificatePasswordPrompt": true,
+    "localMachineCertificateSelector": true,
+    "nonExportableMicrosoftPlatformCryptoProviderKey": true,
+    "tpmAikAttestationAcceptedByRa": true,
+    "oidcMfaAgainstCommissionedIdp": true,
+    "renewalRevocationMtls": true
+  },
+  "tunnelEvidenceRequired": {
+    "reviewedIkev2IpsecAdapter": true,
+    "assertionDeliveredOverMtlsBeforeIke": true,
+    "udp500And4500Only": true,
+    "exactGatewayEndpointAndIdentityProof": true,
+    "gatewayBoundAssertionPerFailoverAttempt": true,
+    "protectedDnsEnabledOnlyAfterTunnelProof": true,
+    "disconnectLeavesWfpFailClosed": true,
+    "processKillAndReconnectStormTests": true
+  },
+  "installerEvidenceRequired": {
+    "signedMsi": true,
+    "signedExecutablesAndDrivers": true,
+    "signedUpdateManifest": true,
+    "rollbackKeepsFailClosed": true,
+    "signedElevatedUninstall": true,
+    "uninstallLeavesAuditEvidence": true,
+    "sbomAndHashes": true
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "gatewayId": "demo-gateway-1",
+  "strongSwan": {
+    "viciSocketPath": "/run/charon/charon.vici",
+    "viciSocketOwnerUid": 0,
+    "admissionSocketPath": "/run/secure-transmission-gateway-agent/admissions.sock",
+    "swanctlPath": "/usr/sbin/swanctl",
+    "xfrmInterfaceName": "stxfrm0",
+    "xfrmInterfaceId": 42,
+    "classicalSecurityProfileId": "ikev2-classical-p384-aes256gcm-sha384-v1",
+    "pqcSecurityProfileId": "ikev2-hybrid-mlkem768-aes256gcm-sha384-v1",
+    "eventBlockTimeoutMs": 5000,
+    "networkAdmission": {
+      "listenAddress": "0.0.0.0",
+      "listenPort": 9445,
+      "serverIdentity": "restricted-app.campus.internal",
+      "serverCertificateFile": "/run/credentials/admission-server-cert.pem",
+      "serverKeyFile": "/run/credentials/admission-server-key.pem",
+      "clientCaFile": "/run/credentials/admission-client-ca.pem"
+    }
+  },
+  "broker": {
+    "baseUrl": "https://secure-transmission.local:9444/api/v1/",
+    "serverName": "secure-transmission.local",
+    "caFile": "/run/credentials/broker-ca.pem",
+    "clientCertificateFile": "/run/credentials/broker-client-cert.pem",
+    "clientKeyFile": "/run/credentials/broker-client-key.pem",
+    "bearerTokenFile": "/run/credentials/broker-token",
+    "requestTimeoutMs": 5000
+  },
+  "pool": {
+    "cidr": "10.82.0.0/24",
+    "serverIp": "10.82.0.1",
+    "reservedIps": []
+  },
+  "policyDelivery": {
+    "runtimeDirectory": "/run/secure-transmission-gateway-agent",
+    "inboxFile": "/run/secure-transmission-gateway-agent/gateway-policy.json",
+    "pollIntervalMs": 1000,
+    "maxStalenessMs": 300000,
+    "maximumResponseBytes": 16000000,
+    "acknowledgement": {
+      "file": "/run/secure-transmission-firewall/firewall-apply-ack.json",
+      "keyringFile": "/run/credentials/firewall-ack-keyring.json",
+      "pollIntervalMs": 250,
+      "maximumStalenessMs": 5000,
+      "waitTimeoutMs": 5000,
+      "futureClockSkewMs": 1000
+    }
+  },
+  "stateFile": "/var/lib/secure-transmission-gateway-agent/state.json",
+  "runtimeHeartbeat": {
+    "intervalMs": 5000,
+    "maximumLeaseMs": 20000,
+    "maximumSessions": 100
+  },
+  "heartbeatIntervalMs": 5000,
+  "revocationPollIntervalMs": 1000,
+  "revocationMaxStalenessMs": 10000,
+  "revocationPageSize": 250,
+  "maxConcurrentAuthorizations": 100,
+  "establishmentTimeoutMs": 30000
+}

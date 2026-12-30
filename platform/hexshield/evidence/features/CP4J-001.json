@@ -1,0 +1,91 @@
+{
+  "row_id": "CP4J-001",
+  "slice_id": "CP4J",
+  "feature": "Local Keycloak runtime smoke",
+  "classification": "IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "verified_at": "2026-07-24T05:06:06.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "68e6a6cf5e09597bfbbd436a34ca20729adbf0be",
+  "requirement_ids": [
+    "Prompt section 10 CP4 Keycloak",
+    "CP4J-LOCAL-KEYCLOAK-RUNTIME",
+    "CP4J-OIDC-AUTHORIZATION-CODE-RUNTIME"
+  ],
+  "implemented": [
+    "Added npm run cp4:keycloak-runtime-smoke to start a project-scoped Keycloak Docker container with a temporary imported lab realm.",
+    "Drove the real OIDC Authorization Code flow through Keycloak's login page with PKCE S256.",
+    "Exchanged the resulting code through HexShield's OIDC callback and verified BFF session creation from Keycloak-issued ID token claims.",
+    "Added explicit local-runtime and production-evidence flags to the OIDC callback response.",
+    "Added static test coverage for the project-scoped Keycloak smoke posture and documented the runbook command."
+  ],
+  "tests_run": [
+    "npm run cp4:keycloak-runtime-smoke",
+    "npm run cp4:auth-smoke",
+    "npm run cp4:runtime-policy-smoke",
+    "npm run cp4:identity-dashboard-smoke",
+    "node --test test/cp4-keycloak-runtime.test.js test/cp4-auth.test.js test/cp4-runtime-policy.test.js",
+    "npm test",
+    "npm run build",
+    "npm run lint",
+    "npm run fmt",
+    "npm run secret-scan",
+    "npm run tracker:validate",
+    "git diff --check",
+    "retired DNS product name scan",
+    "docker ps -a --filter name=^/hexshield-cp4-keycloak-smoke$ --format {{.Names}} {{.Status}}"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:keycloak-runtime-smoke returned ok true with mode LOCAL_KEYCLOAK_RUNTIME, authorization_code_flow_completed true, pkce_method S256, session_user operator@example.test, contains_local_keycloak_runtime_evidence true, contains_production_keycloak_evidence false, contains_human_qa_signoff false, and qa_full_claimed false.",
+    "PASS: npm run cp4:auth-smoke returned 8 passing tests.",
+    "PASS: npm run cp4:runtime-policy-smoke returned 4 passing tests.",
+    "PASS: npm run cp4:identity-dashboard-smoke returned ok true.",
+    "PASS: node --test test/cp4-keycloak-runtime.test.js test/cp4-auth.test.js test/cp4-runtime-policy.test.js returned 13 passing tests.",
+    "PASS: npm test returned 251 passing tests.",
+    "PASS: npm run build, npm run lint, npm run fmt, npm run secret-scan, npm run tracker:validate, and git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches.",
+    "PASS: docker ps found no remaining hexshield-cp4-keycloak-smoke container."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp4:keycloak-runtime-smoke to prove local Keycloak Authorization Code login with PKCE.",
+    "HexShield creates a BFF session from a Keycloak-issued ID token after callback exchange.",
+    "The callback response exposes safe issuer, subject, audience, key ID, and expiry metadata without returning token material."
+  ],
+  "security_test_results": [
+    "Keycloak smoke uses only a project-scoped container name and does not run global Docker prune commands.",
+    "Lab realm, user password, client secret, and bootstrap administrator password are generated dynamically in a temporary directory and removed after the smoke.",
+    "The smoke output contains no ID token, access token, refresh token, Authorization header, bearer token, private key, raw DNS-01 value, QA_FULL, or production-ready claim.",
+    "OIDC callback still reports production Keycloak evidence as false and local Keycloak runtime evidence separately."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": true,
+  "contains_local_keycloak_runtime_evidence": true,
+  "contains_production_keycloak_evidence": false,
+  "contains_live_opa_evidence": false,
+  "contains_browser_automation": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local Keycloak Docker runtime evidence, not production Keycloak realm evidence.",
+    "The Keycloak image tag is configurable and the default is suitable for local development smoke evidence only.",
+    "Production Keycloak realm configuration, HA, TLS, admin governance, and independent QA/UAT remain pending."
+  ],
+  "required_to_unblock": [
+    "Run against the target production-like Keycloak realm with approved TLS and secret custody.",
+    "Validate realm-key rotation and client-secret rotation against the target secret provider.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "local_keycloak_called_production": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false,
+    "project_scoped_container_cleaned": true
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

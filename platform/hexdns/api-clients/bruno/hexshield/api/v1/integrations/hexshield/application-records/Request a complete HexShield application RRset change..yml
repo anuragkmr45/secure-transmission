@@ -1,0 +1,404 @@
+info:
+  name: Request a complete HexShield application RRset change.
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+  headers:
+    - name: Idempotency-Key
+      value: ""
+  body:
+    type: json
+    data: |-
+      {
+        "serviceIdentity": "",
+        "applicationId": "",
+        "applicationGeneration": "",
+        "applicationOwner": "",
+        "environment": "",
+        "site": "",
+        "namespace": "",
+        "zone": "",
+        "fqdn": "",
+        "recordType": "A",
+        "values": [],
+        "gatewayClusterId": "",
+        "approvedGatewayVIPs": [],
+        "ttl": 0,
+        "correlationId": "",
+        "requestExpiresAt": "",
+        "cnameApproved": false,
+        "approvalContext": {
+          "approvalId": "",
+          "approvedBy": "",
+          "approvedAt": "",
+          "reason": ""
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: HexShield application-record result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "A",
+            "values": [],
+            "gatewayClusterId": "",
+            "approvedGatewayVIPs": [],
+            "ttl": 0,
+            "correlationId": "",
+            "requestExpiresAt": "",
+            "cnameApproved": false,
+            "approvalContext": {
+              "approvalId": "",
+              "approvedBy": "",
+              "approvedAt": "",
+              "reason": ""
+            }
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "requestId": "",
+            "changeId": "",
+            "contractVersion": "",
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordName": "",
+            "recordType": "A",
+            "ttl": 0,
+            "values": [],
+            "gatewayClusterId": "",
+            "approvalState": "preapproved_by_policy",
+            "desiredGeneration": 0,
+            "desiredDigest": "",
+            "deliveryStatus": "desired_state_recorded",
+            "agentStatus": "pending_agent_delivery",
+            "appliedStatus": "not_applied",
+            "observedGeneration": "",
+            "observedDigest": "",
+            "authoritativeVerification": "not_observed",
+            "convergenceState": "not_observed",
+            "driftResult": "unknown",
+            "failureCode": "HEXSHIELD_APP_RECORD_APPLY_FAILED",
+            "retryable": false,
+            "auditEvidenceReference": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "links": {},
+            "desiredRecordSet": {
+              "name": "",
+              "ttl": 0,
+              "type": "A",
+              "values": []
+            },
+            "observedState": {
+              "convergenceState": "not_observed",
+              "driftState": "unknown",
+              "fqdn": "",
+              "observationSource": "independent-authoritative-observer",
+              "recordType": "A",
+              "rrsetDigest": "",
+              "values": []
+            }
+          }
+  - name: 202 Response
+    description: HexShield application-record result envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "A",
+            "values": [],
+            "gatewayClusterId": "",
+            "approvedGatewayVIPs": [],
+            "ttl": 0,
+            "correlationId": "",
+            "requestExpiresAt": "",
+            "cnameApproved": false,
+            "approvalContext": {
+              "approvalId": "",
+              "approvedBy": "",
+              "approvedAt": "",
+              "reason": ""
+            }
+          }
+    response:
+      status: 202
+      statusText: Accepted
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "requestId": "",
+            "changeId": "",
+            "contractVersion": "",
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zoneId": "",
+            "zone": "",
+            "fqdn": "",
+            "recordName": "",
+            "recordType": "A",
+            "ttl": 0,
+            "values": [],
+            "gatewayClusterId": "",
+            "approvalState": "preapproved_by_policy",
+            "desiredGeneration": 0,
+            "desiredDigest": "",
+            "deliveryStatus": "desired_state_recorded",
+            "agentStatus": "pending_agent_delivery",
+            "appliedStatus": "not_applied",
+            "observedGeneration": "",
+            "observedDigest": "",
+            "authoritativeVerification": "not_observed",
+            "convergenceState": "not_observed",
+            "driftResult": "unknown",
+            "failureCode": "HEXSHIELD_APP_RECORD_APPLY_FAILED",
+            "retryable": false,
+            "auditEvidenceReference": "",
+            "createdAt": "",
+            "updatedAt": "",
+            "links": {},
+            "desiredRecordSet": {
+              "name": "",
+              "ttl": 0,
+              "type": "A",
+              "values": []
+            },
+            "observedState": {
+              "convergenceState": "not_observed",
+              "driftState": "unknown",
+              "fqdn": "",
+              "observationSource": "independent-authoritative-observer",
+              "recordType": "A",
+              "rrsetDigest": "",
+              "values": []
+            }
+          }
+  - name: 400 Response
+    description: Error envelope with stable code.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "A",
+            "values": [],
+            "gatewayClusterId": "",
+            "approvedGatewayVIPs": [],
+            "ttl": 0,
+            "correlationId": "",
+            "requestExpiresAt": "",
+            "cnameApproved": false,
+            "approvalContext": {
+              "approvalId": "",
+              "approvedBy": "",
+              "approvedAt": "",
+              "reason": ""
+            }
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": ""
+              }
+            ]
+          }
+  - name: 403 Response
+    description: Error envelope with stable code.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "A",
+            "values": [],
+            "gatewayClusterId": "",
+            "approvedGatewayVIPs": [],
+            "ttl": 0,
+            "correlationId": "",
+            "requestExpiresAt": "",
+            "cnameApproved": false,
+            "approvalContext": {
+              "approvalId": "",
+              "approvedBy": "",
+              "approvedAt": "",
+              "reason": ""
+            }
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": ""
+              }
+            ]
+          }
+  - name: 409 Response
+    description: Error envelope with stable code.
+    request:
+      url: "{{baseUrl}}/api/v1/integrations/hexshield/application-records"
+      method: POST
+      headers:
+        - name: Idempotency-Key
+          value: ""
+      body:
+        type: json
+        data: |-
+          {
+            "serviceIdentity": "",
+            "applicationId": "",
+            "applicationGeneration": "",
+            "applicationOwner": "",
+            "environment": "",
+            "site": "",
+            "namespace": "",
+            "zone": "",
+            "fqdn": "",
+            "recordType": "A",
+            "values": [],
+            "gatewayClusterId": "",
+            "approvedGatewayVIPs": [],
+            "ttl": 0,
+            "correlationId": "",
+            "requestExpiresAt": "",
+            "cnameApproved": false,
+            "approvalContext": {
+              "approvalId": "",
+              "approvedBy": "",
+              "approvedAt": "",
+              "reason": ""
+            }
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "errors": [
+              {
+                "code": "",
+                "message": "",
+                "field": ""
+              }
+            ]
+          }

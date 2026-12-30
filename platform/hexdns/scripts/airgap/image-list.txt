@@ -1,0 +1,14 @@
+# HexDNS Airgap Slice 11 image mirror foundation.
+# Lines beginning with # are ignored.
+postgres:16-alpine
+golang:1.22-alpine
+powerdns/pdns-auth-49:latest
+mvance/unbound:latest
+mvance/unbound:1.22.0
+powerdns/dnsdist-20:2.0.7
+prom/prometheus:v2.55.1
+prom/alertmanager:v0.28.0
+grafana/grafana:11.4.0
+# create-offline-bundle.sh appends the exact version-qualified Manager and
+# console release-image references. The Unbound exporter is built from the
+# bundled first-party source with the pinned Go and Unbound images above.

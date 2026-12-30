@@ -1,0 +1,246 @@
+{
+  "api_version": "hexdns-hexshield-application-record-v1",
+  "authentication_method": "Bearer API token or authenticated Manager actor context",
+  "authorization_scopes": [
+    "hexshield:read",
+    "hexshield:application_records:write",
+    "hexshield:zone:<zone-name>",
+    "hexshield:environment:<environment>",
+    "hexshield:site:<site>",
+    "hexshield:application:<application-id>",
+    "hexshield:fqdn:<fqdn>",
+    "hexshield:record-type:<A|AAAA|CNAME>",
+    "hexshield:gateway:<gateway-cluster-id>",
+    "hexshield:gateway-value:<A|AAAA|CNAME>:<canonical-value>",
+    "hexshield:max-ttl:<seconds>",
+    "dns01:read",
+    "dns01:present",
+    "dns01:cleanup",
+    "dns01:check",
+    "dns01:zone:<zone-name>"
+  ],
+  "capability_list": [
+    "GetCapabilities",
+    "RequestApplicationRecord",
+    "GetApplicationRecordChange",
+    "GetApplicationRecordDesiredState",
+    "GetApplicationRecordObservedState",
+    "GetAuthoritativeVerification",
+    "RequestDNS01Present",
+    "GetDNS01Status",
+    "RequestDNS01Cleanup",
+    "RequestDNS01CleanupStale",
+    "CheckDNS01Propagation",
+    "complete_rrset_application_records",
+    "exact_txt_cleanup",
+    "txt_sibling_preservation",
+    "bounded_polling",
+    "fenced_agent_publication",
+    "independent_authoritative_observation"
+  ],
+  "contract_file_hashes": [
+    {
+      "path": "contracts/hexdns-hexshield/v1/README.md",
+      "sha256": "7a95c94c98aa4f0105154a7abb24951dd13bc842864aa63dda61e37e466e9ffb"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/openapi.yaml",
+      "sha256": "0ae97a2244b25caacea8f326a71af524c58c0a453230116a5ca61d26855025f7"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/error-codes.json",
+      "sha256": "c94b71218e2f1d377b84cc86fc48950b0f564769e143518436790fa35f70df4f"
+    }
+  ],
+  "contract_package": "contracts/hexdns-hexshield/v1",
+  "contract_semantic_version": "1.0.0",
+  "error_code_list": {
+    "path": "contracts/hexdns-hexshield/v1/error-codes.json",
+    "sha256": "c94b71218e2f1d377b84cc86fc48950b0f564769e143518436790fa35f70df4f"
+  },
+  "fixture_hashes": [
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/application-record-authoritative-verification-observed.json",
+      "sha256": "48a5601605724057b7a69b6dc0af7ce08316d45032c14d5a13e57e054de1eff5"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/application-record-change-response-observed.json",
+      "sha256": "674dc3215ea9c037baa47dfbe771129aef762ca0d4730c8c9c748ff011063833"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/application-record-desired-state-response.json",
+      "sha256": "337425215f87add1d6989d966eafc799407cc33f73d8cfb5465faf0a25bcd47c"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/application-record-request.json",
+      "sha256": "ee869c8df5cc733f8787ebacbf1e25352c571d4c7567d83ef2014de32ee30a54"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/application-record-response-accepted.json",
+      "sha256": "317678ac0b68e725a0cb14429a0424c2d57d5480cbf6b4ab93f22b36d41d064b"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-check-request.json",
+      "sha256": "2a8771c37095db317dfab5135249dd211b7f2007e21e2d9cfe798f7cb2496b11"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-check-response-observed.json",
+      "sha256": "9905062d22b2587515176db24537a1773b0c57bac39bddaf99b6dd6fca369891"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-check-response-missing-agent-intent.json",
+      "sha256": "28e4b42d5861ae1058889a75590e48c5d1b073838a159ade819a08eed80ae1bf"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-check-response-pending.json",
+      "sha256": "7b0b24f67a5b4b8dea776b72694a7fe3db8816677fd1b40508f76f761f9eca5f"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-cleanup-request.json",
+      "sha256": "45df2c593048959e9a4b6776ce4c602a69e6d8f0d33c3293072bd04a864acd1d"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-cleanup-response-intent-recorded.json",
+      "sha256": "0458f64fd9ad99818e301e895659ec56366d804ebabf223b8f02d7d17a570749"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-cleanup-response-cleaned.json",
+      "sha256": "4875ffe026c7cbaced79a122b16067c6ab39bff9d23fb9878d5fdcc5958fafce"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-cleanup-stale-request.json",
+      "sha256": "328135b89c2d577446247880739ec5829a9d9a61888e65226bb93fa03e60a900"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-cleanup-stale-response-intent-recorded.json",
+      "sha256": "3845f2417dee0c6ffcdadb67e8be5f5c82a9a93e3a20409bfc334b41a469ab39"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-cleanup-stale-response-no-stale-intents.json",
+      "sha256": "762c7ab3f872e83ec14b2a231ebf4d7e5a4f2917c460f93e91ffe46893e3ec0d"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-present-request.json",
+      "sha256": "d24b2bc6441a24e9da4ee37bded3384db27c35ccd142b1bf8d470afb467da72a"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-present-response-intent-recorded.json",
+      "sha256": "fbe5ccad0c70370197bc7ec50e667d10589f0c7341d7245e4ba2ce3364373db8"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-status-response-cleaned.json",
+      "sha256": "59a5b585e9a5ccc465dc7c9da9ad17839b086632cb540d26278b047b6f895594"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-status-response-cleanup-pending.json",
+      "sha256": "fe07dc7e57cd576f4a0fbc1bc6915ede0257f444a00ea239b043edcb56cc5479"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-status-response-observation-pending.json",
+      "sha256": "cb96fe6b10649d628bf3a6ab4024b0611dd98f6f82d7e7c8d8dc6a667e10aee0"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-status-response-observed.json",
+      "sha256": "1a80b8acda18b473fb709b144389daddcb6a606b7eca0f940ce064754e54a94a"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/dns01-status-response-pending-agent.json",
+      "sha256": "fec4ea27d8923daf7442d38e1576e2d1789a94b4bf85978ae88a10dfaedf354d"
+    },
+    {
+      "path": "contracts/hexdns-hexshield/v1/fixtures/hexshield-capabilities-response.json",
+      "sha256": "ec3f7ae6d069ba04b3e01800a4f80d33f7596dc29f9e534a5552ece43bf0076c"
+    }
+  ],
+  "fixtures_hash": "0c65486a986f04ad249ebd629ef7a74e4707bd22c926c3965a2255ea02988f0c",
+  "generated_at": "2026-08-08T08:06:00Z",
+  "hexdns_commit_sha": "675d90bd44f16c106faac2f15693cf8f5c0e46ed",
+  "integration_candidate": true,
+  "limitations": [
+    "Candidate is bounded to local Docker/lab evidence, not a production deployment.",
+    "Production VIP evidence remains open.",
+    "Production independent observer evidence remains open.",
+    "Production Postgres/PowerDNS deployment evidence remains open.",
+    "Broad Dockerized browser UAT remains blocked by the clean-target frontend Docker qualification gap.",
+    "The candidate does not mark HexDNS production-ready."
+  ],
+  "live_evidence_level": "IMPLEMENTED_AND_RUNTIME_VERIFIED_BOUNDED_LOCAL_LAB",
+  "macro_slice_gates": {
+    "application_record_publication": true,
+    "contract_tests": true,
+    "dns01_agent_publication": true,
+    "docker_integration": true,
+    "independent_observation": true
+  },
+  "manager_openapi_version": "0.22.0-rc3",
+  "product": "HexDNS",
+  "product_version": "0.22.0-rc3",
+  "release_eligibility": "not_production_ready_bounded_integration_candidate",
+  "request_response_schema_hashes": {
+    "dns01_requests": {
+      "path": "contracts/hexdns-hexshield/v1/schemas/dns01-requests.schema.json",
+      "sha256": "dd91368d851e8e546c4805e20283df52eab2468a78e647b4c1a699510c692609"
+    },
+    "dns01_results": {
+      "path": "contracts/hexdns-hexshield/v1/schemas/dns01-results.schema.json",
+      "sha256": "1c710d1778dea43fbd79b153a901f7ded1f0cf1806eaafd2cc077915c4bcf76a"
+    },
+    "hexshield_application_record_request": {
+      "path": "contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-request.schema.json",
+      "sha256": "4d4d9a0aeccf24502aa6db64dd6a9351041e0b042eeb1ec10f8d8d33b48c3a82"
+    },
+    "hexshield_application_record_result": {
+      "path": "contracts/hexdns-hexshield/v1/schemas/hexshield-application-record-result.schema.json",
+      "sha256": "f5c401fa80dc0d06fc006009220640e42012b5ee3b25baf2bdfd94f2211d67d9"
+    }
+  },
+  "required_tls_mode": "HTTPS for Manager API transport; deployment profiles may additionally require service-to-service mTLS",
+  "route_list": [
+    "GET /api/v1/integrations/hexshield/capabilities",
+    "POST /api/v1/integrations/hexshield/application-records",
+    "GET /api/v1/integrations/hexshield/application-records/{changeId}",
+    "GET /api/v1/integrations/hexshield/application-records/{changeId}/desired-state",
+    "GET /api/v1/integrations/hexshield/application-records/{changeId}/observed-state",
+    "GET /api/v1/integrations/hexshield/application-records/{changeId}/authoritative-verification",
+    "POST /api/v1/integrations/acme-dns01/present",
+    "GET /api/v1/integrations/acme-dns01/status/{intentId}",
+    "POST /api/v1/integrations/acme-dns01/cleanup",
+    "POST /api/v1/integrations/acme-dns01/cleanup-stale",
+    "POST /api/v1/integrations/acme-dns01/check"
+  ],
+  "runtime_evidence": {
+    "artifact": ".hexdns-lab/acme-dns01-agent-writer-ha/smoke-observation.json",
+    "artifact_sha256": "8998ac984eb2e5c31d9e0550dcb788456fe83a784765a136888c4748e4732860",
+    "authoritative_verification": "observed",
+    "authoritative_verification_filter_mode": "retained-binding-no-query",
+    "change_id": "f3ccff82-9034-4b6c-9e52-06e5601c51b5",
+    "fqdn": "app.hexshield.test.",
+    "observed_state_id": "d7d39331-9958-4712-992b-e42ac53b43ca",
+    "retained_binding_readback": true,
+    "rrset": [
+      "10.20.60.81",
+      "10.20.60.82"
+    ],
+    "sources": [
+      "hidden-primary",
+      "secondary-1",
+      "secondary-2",
+      "site-a-authoritative-vip",
+      "site-b-authoritative-vip"
+    ],
+    "writer_soa_serial": 2026072503,
+    "zone": "hexshield.test."
+  },
+  "schema": "hexdns-hexshield-integration-candidate-v1",
+  "test_command": [
+    "bash -n scripts/dev/lab-acme-dns01-agent-writer-smoke.sh",
+    "make lab-hexshield-agent-ha-smoke",
+    "make contract-check-strict",
+    "make docs-check",
+    "make tracker-check",
+    "make fmt-check",
+    "make secret-scan",
+    "git diff --check"
+  ],
+  "test_result": "pass"
+}

@@ -1,0 +1,41 @@
+info:
+  name: Get deployment rollback plan
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/deployments/plans/:id/rollback-plan"
+  params:
+    - name: id
+      value: ""
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+examples:
+  - name: 200 Response
+    description: Deployment rollback plan response envelope.
+    request:
+      url: "{{baseUrl}}/api/v1/deployments/plans/:id/rollback-plan"
+      method: GET
+      params:
+        - name: id
+          value: ""
+          type: path
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: ""
+
+docs: Requires `deployments:read`. Returns reverse-wave last-known-good rollback planning data without secrets.

@@ -1,0 +1,36 @@
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+  api-a:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+  api-b:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+  demo-tunnel-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: demo-tunnel-proxy
+  gateway-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gateway-agent
+  firewall-reconciler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: firewall-reconciler

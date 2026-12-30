@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "classification": "LOCAL_THRESHOLDS_PASS_WITH_PRODUCT_SRE_APPROVAL_PENDING",
+  "commit": "3eccc62",
+  "thresholds": {
+    "activation_p95_ms_max": 500,
+    "dashboard_p95_ms_max": 500,
+    "dashboard_response_bytes_max": 512000,
+    "worker_claim_ms_max": 20,
+    "approval": "PRODUCT_SRE_PENDING"
+  },
+  "observed_threshold_result": "PASS",
+  "thirty_minute_target_instrumented_soak": "PASSED",
+  "target_resource_growth_measurement": "PASSED_LOCAL_IN_PROCESS_TARGET",
+  "observed_current_commit": {
+    "api": {
+      "applications": 10000,
+      "outbox_events": 100000,
+      "application_list_p95_ms": 58.798,
+      "activation_p95_ms": 32.959,
+      "operations_p95_ms": 54.781,
+      "create_p95_ms": 35.082,
+      "errors": 0,
+      "database_waiting": 0
+    },
+    "dashboard": {
+      "applications": 10000,
+      "dashboard_p95_ms": 144.096,
+      "max_response_bytes": 189708,
+      "errors": 0,
+      "database_waiting": 0
+    },
+    "worker": {
+      "mixed_status_events": 1000200,
+      "claim_execution_ms": 0.361,
+      "plan_uses_index": true,
+      "events_per_second": 430.286,
+      "errors": 0,
+      "database_waiting": 0
+    },
+    "soak": {
+      "duration_seconds": 1800,
+      "requests": 27835,
+      "p95_ms": 12.103,
+      "errors": 0,
+      "rss_growth_percent": 8.685,
+      "file_descriptor_growth_percent": 0,
+      "database_connection_growth_percent": 0,
+      "pending_queue_growth_percent": 0
+    }
+  },
+  "contains_live_hexdns_evidence": false,
+  "contains_human_qa_signoff": false,
+  "production_gate_eligible": false
+}

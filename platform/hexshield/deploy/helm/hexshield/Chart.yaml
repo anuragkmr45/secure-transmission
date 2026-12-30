@@ -1,0 +1,14 @@
+apiVersion: v2
+name: hexshield
+description: HexShield Kubernetes integration skeleton for cert-manager DNS01 and trust distribution.
+type: application
+version: 0.17.2-s17c
+appVersion: 0.17.2-s17c
+keywords:
+  - hexshield
+  - cert-manager
+  - dns01
+  - hexdns
+annotations:
+  hexshield.io/slice: S13
+  hexshield.io/status: design-template-only

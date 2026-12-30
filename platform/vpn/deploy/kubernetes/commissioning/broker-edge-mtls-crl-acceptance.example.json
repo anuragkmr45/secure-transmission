@@ -1,0 +1,58 @@
+{
+  "kind": "secure-transmission.broker-edge-mtls-crl-acceptance.v1",
+  "site": {
+    "siteId": "CHANGE_ME_SITE_ID",
+    "brokerFqdn": "CHANGE_ME_TUNNEL_BROKER_FQDN",
+    "portalFqdn": "CHANGE_ME_PORTAL_FQDN",
+    "acceptedAtUtc": "CHANGE_ME_YYYY-MM-DDTHH:MM:SSZ"
+  },
+  "sniLoadBalancerRequired": {
+    "brokerSniDedicated": true,
+    "portalSniSeparate": true,
+    "l4TlsPassthrough": true,
+    "tlsTerminationForbiddenAtLoadBalancer": true,
+    "sourceIpPreservationRequired": true,
+    "wrongSniRejected": true,
+    "noSniRejected": true,
+    "twoReadyWebReplicasBeforePublish": true
+  },
+  "nginxMtlsRequired": {
+    "clientCaBundleConfigured": true,
+    "clientCrlConfigured": true,
+    "verifyClientOnBrokerOnly": true,
+    "portalDoesNotRequireClientCertificate": true,
+    "brokerSessionCacheDisabled": true,
+    "brokerSessionTicketsDisabled": true,
+    "forwardedLeafRecomputedByApi": true,
+    "proxyCidrsExact": true,
+    "hostileForwardedCertificateHeadersRejected": true
+  },
+  "revocationRolloverRequired": {
+    "currentCertificateAllowed": true,
+    "revokedSerialRejectedOnEveryReplica": true,
+    "noCertificateRejected": true,
+    "expiredCertificateRejected": true,
+    "crlDigestTriggersRollout": true,
+    "maxUnavailableZeroForBrokerRollout": true,
+    "crlFreshnessAgeAlert": true,
+    "crlFetchFailureFailsClosedOrWithdraws": true
+  },
+  "retainedEvidence": {
+    "loadBalancerSniPassthroughAndSourceIpReport": "load-balancer-sni-passthrough-source-ip-report.json",
+    "nginxConfigTestAndRuntimeDump": "nginx-config-test-and-runtime-dump.tar.zst",
+    "currentClientCertificateAllowedReport": "broker-current-client-certificate-allowed.json",
+    "revokedSerialRejectedReplicaAReport": "broker-revoked-serial-rejected-replica-a.json",
+    "revokedSerialRejectedReplicaBReport": "broker-revoked-serial-rejected-replica-b.json",
+    "noCertificateRejectedReport": "broker-no-certificate-rejected.json",
+    "expiredCertificateRejectedReport": "broker-expired-certificate-rejected.json",
+    "wrongAndNoSniRejectedReport": "broker-wrong-and-no-sni-rejected.json",
+    "portalDoesNotRequestClientCertificateReport": "portal-no-client-certificate-request.json",
+    "crlDigestRolloutReport": "broker-crl-digest-rollout-report.json",
+    "maxUnavailableZeroRolloutReport": "broker-max-unavailable-zero-rollout.json",
+    "hostileForwardedHeaderRejectionReport": "broker-hostile-forwarded-header-rejection.json",
+    "trustedProxyCidrInventory": "broker-mtls-proxy-cidr-inventory.json",
+    "crlFreshnessAndExpiryMonitoringReport": "broker-crl-freshness-expiry-monitoring.json",
+    "crlFetchFailureFailClosedReport": "broker-crl-fetch-failure-fail-closed.json",
+    "signedBrokerEdgeAcceptance": "signed-broker-edge-mtls-crl-acceptance.pdf"
+  }
+}

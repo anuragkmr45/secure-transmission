@@ -1,0 +1,92 @@
+{
+  "row_id": "CP4H-001",
+  "slice_id": "CP4H",
+  "feature": "OIDC callback and token validation",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T04:50:47.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "5e378c582c4226392223116f3d0de4af6893ed8c",
+  "requirement_ids": [
+    "Prompt section 10 CP4 OIDC Authorization Code flow",
+    "CP4H-OIDC-CALLBACK-TOKEN-VALIDATION",
+    "CP4H-BFF-SESSION-FROM-OIDC"
+  ],
+  "implemented": [
+    "Added Keycloak-compatible OIDC runtime configuration from environment variables.",
+    "Added GET /api/v1/auth/oidc/login to generate Authorization Code plus PKCE login requests.",
+    "Added GET /api/v1/auth/callback to exchange authorization codes, fetch JWKS, verify RS256 ID token signatures, and create normal BFF sessions.",
+    "Validated issuer, audience, nonce, expiry, and subject claims before session creation.",
+    "Resolved client secrets only from references such as env, file, or docker-secret references.",
+    "Callback responses expose safe token metadata only and explicitly do not claim live Keycloak evidence.",
+    "Added a local OIDC fixture test with generated RSA realm key, JWKS endpoint, token endpoint, signed ID token, and protected API access after callback."
+  ],
+  "tests_run": [
+    "npm run cp4:auth-smoke",
+    "node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js",
+    "npm run cp4:identity-dashboard-smoke",
+    "npm run build",
+    "npm run lint",
+    "npm test",
+    "npm run fmt",
+    "npm run secret-scan",
+    "git diff --check",
+    "retired DNS product name scan"
+  ],
+  "test_results": [
+    "PASS: npm run cp4:auth-smoke returned 8 passing tests including OIDC callback validation.",
+    "PASS: node --test test/cp4-auth.test.js test/cp4-runtime-policy.test.js returned 12 passing tests.",
+    "PASS: npm run cp4:identity-dashboard-smoke returned ok true after the OIDC changes.",
+    "PASS: npm run build and npm run lint returned success.",
+    "PASS: npm test returned 249 passing tests.",
+    "PASS: npm run fmt, npm run secret-scan, and git diff --check returned success.",
+    "PASS: retired DNS product name scan returned no matches."
+  ],
+  "user_perspective_results": [
+    "Operator can configure OIDC mode and call /api/v1/auth/oidc/login to get an authorization URL.",
+    "Operator can complete /api/v1/auth/callback with a valid code and state in the local signed-token fixture.",
+    "HexShield creates the same secure BFF session cookies used by the fixture auth path after ID token verification.",
+    "Authenticated OIDC sessions can access protected API routes."
+  ],
+  "security_test_results": [
+    "OIDC issuer must be HTTPS outside explicit loopback lab mode.",
+    "Client secret values are resolved from references and are not returned in API responses.",
+    "ID token signature, issuer, audience, nonce, expiry, and subject are validated before creating a session.",
+    "Callback response was checked to avoid ID tokens, access tokens, client secret values, Authorization headers, bearer strings, and private-key markers.",
+    "No live Keycloak, live OPA, QA_FULL, UAT, or production-ready claim was added."
+  ],
+  "contains_fixture_evidence": true,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_live_keycloak_evidence": false,
+  "contains_live_opa_evidence": false,
+  "contains_browser_automation": false,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local OIDC fixture evidence with a generated RSA realm key, not live Keycloak evidence.",
+    "Keycloak realm-key rotation against a running realm remains pending.",
+    "Client-secret rotation against a real secret provider remains pending.",
+    "Independent QA/UAT signoff remains pending."
+  ],
+  "required_to_unblock": [
+    "Configure a running Keycloak realm and client.",
+    "Provide a real client secret through an approved secret reference.",
+    "Run the Authorization Code callback against live Keycloak.",
+    "Run realm-key and client-secret rotation tests against the live realm/secret provider.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "fixture_called_live_keycloak": false,
+    "id_token_returned": false,
+    "access_token_returned": false,
+    "client_secret_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}

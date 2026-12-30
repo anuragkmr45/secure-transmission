@@ -1,0 +1,76 @@
+{
+  "row_id": "CP6K-001",
+  "slice_id": "CP6K",
+  "feature": "Automated failure regression gate",
+  "classification": "IMPLEMENTED_AND_DEV_VERIFIED",
+  "verified_at": "2026-07-24T07:18:54.000+05:30",
+  "owner": "HexShield engineering",
+  "implementation_commit": "22cf0b4",
+  "requirement_ids": [
+    "Prompt section 10 CP6 failure tests",
+    "Prompt section 13 test efficiency",
+    "CP6K-FAILURE-REGRESSION-GATE"
+  ],
+  "implemented": [
+    "Added npm run cp6:failure-regression-smoke as a public local automated failure-regression gate.",
+    "Grouped negative/fail-closed tests for DNS-01 and HexDNS contracts, gateway/backend identity, identity and policy enforcement, certificate lifecycle recovery, and release-integrity tamper/rollback behavior.",
+    "Added the failure-regression sub-gate to npm run cp6:release-regression-smoke.",
+    "Added static tests, secret-scan coverage, and runbook documentation."
+  ],
+  "tests_run": [
+    "node --test test/cp6-release-regression.test.js",
+    "npm run cp6:failure-regression-smoke",
+    "npm run cp6:release-regression-smoke",
+    "docker ps -a --filter name=hexshield-cp6 --format '{{.Names}} {{.Status}}'"
+  ],
+  "test_results": [
+    "PASS: node --test test/cp6-release-regression.test.js returned 2 passing tests.",
+    "PASS: npm run cp6:failure-regression-smoke returned ok true with 5 passed failure groups: dns_and_dns01_failures, gateway_backend_identity_failures, identity_policy_failures, certificate_lifecycle_failures, and release_integrity_failures.",
+    "PASS: npm run cp6:release-regression-smoke returned ok true with unit_regression npm test 284 passing tests, build_lint, format, secret_scan, tracker_validate, ga_readiness, release_integrity, failure_regression, diff_check, cleanup_dry_run, retired_dns_product_name_scan, and temp_release_cleanup gates passed.",
+    "PASS: Docker cleanup check found no hexshield-cp6 containers."
+  ],
+  "failure_test_results": [
+    "DNS/DNS-01 failure group covered non-ACME DNS rejection, non-TXT DNS-01 rejection, broad HexDNS scope rejection, propagated=false self-check failure, and DNS-01 validation failure cleanup.",
+    "Gateway/backend identity failure group covered wrong backend DNS SAN, expired backend certificate, untrusted backend chain, wrong SPIFFE URI SAN, and bad SDS/xDS generation or replay rejection.",
+    "Identity/policy failure group covered CSRF, session expiry/revocation, OIDC token validation, OPA bundle tamper/stale/expired behavior, and role/MFA/device denials.",
+    "Certificate lifecycle failure group covered invalid renewal payloads, retryable issuance failure, revoked or expired activation blocking, stale trust-bundle rejection, and forward recovery after unsafe material failure.",
+    "Release-integrity failure group covered unauthorized rollback, explicit rollback target requirements, signed manifest tamper, and provenance hash mismatch."
+  ],
+  "user_perspective_results": [
+    "Operator can run npm run cp6:failure-regression-smoke to execute one redacted local failure-regression gate.",
+    "Operator can run npm run cp6:release-regression-smoke and see failure_regression included in the aggregate local release gate.",
+    "The output keeps live HexDNS failure evidence and human QA/UAT as blocked or pending gates instead of treating them as passed."
+  ],
+  "security_test_results": [
+    "The failure gate executes existing fail-closed tests and emits only test group names, command labels, durations, safe coverage labels, and short redacted excerpts.",
+    "Smoke output and evidence contain no private-key material, raw DNS-01 values, Authorization headers, bearer tokens, client secrets, direct PowerDNS, HexDNS database, zone-file writes, broad DNS scopes, QA_FULL, or production-ready claim."
+  ],
+  "contains_fixture_evidence": false,
+  "contains_mock_only_evidence": false,
+  "contains_live_hexdns_evidence": false,
+  "contains_runtime_envoy_evidence": false,
+  "contains_black_box_qa": false,
+  "contains_human_qa_signoff": false,
+  "contains_failure_regression_evidence": true,
+  "contains_automated_qa_evidence": true,
+  "production_gate_eligible": false,
+  "qa_status": "QA_PENDING",
+  "known_limitations": [
+    "This is local automated failure-regression evidence only.",
+    "Live HexDNS failure evidence, production HA/failover, independent QA/UAT, and production readiness remain pending."
+  ],
+  "required_to_unblock": [
+    "Run prepared live HexDNS failure suites after live HexDNS endpoint, scoped credentials, and dedicated application-record contract exist.",
+    "Obtain independent QA/UAT signoff before QA_FULL."
+  ],
+  "evidence_safety": {
+    "raw_private_key_returned": false,
+    "key_reference_returned": false,
+    "raw_dns01_value_returned": false,
+    "human_signoff_invented": false,
+    "production_readiness_claimed": false
+  },
+  "contains_manual_dns_verification": false,
+  "contains_human_uat_signoff": false,
+  "contains_production_hardware_custody_evidence": false
+}
