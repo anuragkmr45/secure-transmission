@@ -3,6 +3,7 @@ VPN := platform/vpn
 SHIELD := platform/hexshield
 DNS := platform/hexdns
 GO ?= go
+.DEFAULT_GOAL := check
 
 .PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check observer tls-interop demo
 
@@ -53,7 +54,7 @@ vpn:
 	node --test --test-reporter=dot $(VPN)/client/linux/test/platform.test.mjs $(VPN)/web/tests/resources.test.mjs
 
 shield:
-	cd $(SHIELD) && node --test --test-reporter=dot test/secure-transmission-deployment.test.js \
+	cd $(SHIELD) && node --test --test-reporter=dot test/gateway-deployment.test.js test/secure-transmission-deployment.test.js \
 		test/secure-transmission-snapshot.test.js test/hexdns-application-record-removal.test.js \
 		test/hexdns-paths.test.js test/hexdns-credential-setup.test.js
 
