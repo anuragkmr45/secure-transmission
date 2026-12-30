@@ -72,9 +72,11 @@ export async function verifyErpPolicy(app, deps, erp) {
     // Test wire verification only. Root ownership and kernel enforcement need Linux.
     const raw = await readFile(acknowledgementFile, 'utf8');
     const binding = { ...policy, nowMs };
-    assert.equal(reader.verifySignedContents(raw, binding).status, 'applied');
+    const ackStatus = reader.verifySignedContents(raw, binding).status;
+    assert.equal(ackStatus, 'applied');
     assert.throws(() => reader.verifySignedContents(raw, { ...binding, policyEpoch: policy.policyEpoch + 1 }));
     assert.throws(() => reader.verifySignedContents(raw, { ...binding, nowMs: nowMs + 30001 }));
+    return { issued: issued.statusCode, tuples: installed.tuples.length, signedAck: ackStatus };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

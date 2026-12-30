@@ -1,6 +1,6 @@
 # Implementation checkpoint
 
-Resume at **P2-03** in [ROADMAP.md](../ROADMAP.md). Keep the three builds independent. No C++, live changes or CI/CD yet.
+Resume at **final verification and CI boundary** in [ROADMAP.md](../ROADMAP.md). Keep the three builds independent. No C++, live changes or CI/CD yet.
 
 - P0-01–03: verified together because the new active regression failed against both old projections. Routed Go Manager + HexShield SQL-row fixture → signed polling → runtime → VPN assertion issue/redeem. Negative controls include contradictory DNS, expired evidence, mismatched leaf, missing SDS, independent NACKs, retirement overlap, rollback and generation conflict. This does not prove policy installation or traffic.
 - Passed: `make check interop vpn shield dns`, tunnel routes and three PostgreSQL 16 migration histories (fresh, resolver 095, projection 095). See [verification](VERIFICATION.md). Release checks still require an approved restored-data rehearsal; Linux writer, isolated network, production approvals and performance measurements remain open.
@@ -16,4 +16,5 @@ Resume at **P2-03** in [ROADMAP.md](../ROADMAP.md). Keep the three builds indepe
 - P1-03: `make lab-check` (64 checks), pinned-plan [paired comparator](ERP_LAB.md#paired-traffic-measurements). Synthetic arithmetic/denial cases only; approved thresholds, inventories and real repeated runs still required.
 - P2-01: `make observer` passes Go 1.26 vet/race with synthetic transports. [Loopback readiness observer](ERP_LAB.md#optional-readiness-observer) is diagnostic only. No live site probes.
 - P2-02: [TLS handshake results](ERP_LAB.md#local-tls-interop), five actual loopback cases via `make tls-interop` with race checks. No live deployment claim.
-- Next: P2-03 demo and local checks; return to P0-11 only with approved infrastructure. Check the latest commit and continue from the first unverified step.
+- P2-03: `make demo` [trace and benchmark](DEMO.md) passed 26 tests, 11 redacted scenario decisions and six software measurements. No kernel packets or network performance claimed.
+- Next: final local verification and CI boundary; return to P0-11 only with approved infrastructure. Check the latest commit and continue from the first unverified step.

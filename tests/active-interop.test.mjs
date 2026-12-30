@@ -42,7 +42,7 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
   const hexdns = await readDns(dns, 'active');
   const hexshield = await readShield(shield);
 
-  async function decide(pair, expected) {
+  async function decide(pair, expected, scenario) {
     const result = externalApplicationRuntimeReadiness(erp, requirements, pair, nowMs);
     assert.equal(result.code, expected);
     const deps = dependencies();
@@ -52,22 +52,31 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
     deps.store.getGatewayPolicyMaterial = async gateway => ({ ...await material(gateway), applications: [erp] });
     deps.store.getIntegrationSnapshot = async source => pair[source];
     const app = await buildApp(deps);
+    let trace;
     try {
       if (expected === 'EXTERNAL_RUNTIME_READY') {
-        await verifyErpPolicy(app, deps, erp);
+        trace = await verifyErpPolicy(app, deps, erp);
       } else {
         const response = await issue(app);
         assert.equal(response.statusCode, 503);
         assert.equal(response.json().error.code, 'APPLICATION_EXTERNAL_RUNTIME_NOT_READY');
+        trace = { issued: response.statusCode, denial: response.json().error.code };
       }
     } finally {
       await app.close();
+    }
+    if (process.env.ST_ERP_TRACE === '1' && scenario) {
+      t.diagnostic(JSON.stringify({
+        source: 'synthetic-erp', kernel: 'simulated', scenario, decision: result.code,
+        dnsGeneration: pair.hexdns?.sourceGeneration, shieldGeneration: pair.hexshield?.sourceGeneration,
+        ...trace,
+      }));
     }
     return result;
   }
 
   await t.test('active application can issue, redeem, reconcile and verify signed ACK; DNS bounds the grant', async () => {
-    const result = await decide({ hexshield, hexdns }, 'EXTERNAL_RUNTIME_READY');
+    const result = await decide({ hexshield, hexdns }, 'EXTERNAL_RUNTIME_READY', 'active');
     assert.equal(result.revalidationDeadlineMs, nowMs + 118000);
   });
   await t.test('schema-v1 signed record generation advances for each new observation', async () => {
@@ -77,19 +86,19 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
       assert.ok(current.sourceGeneration > previous.sourceGeneration, name);
       previous = current;
     }
-    await decide({ hexshield, hexdns: previous }, 'EXTERNAL_RUNTIME_READY');
+    await decide({ hexshield, hexdns: previous }, 'EXTERNAL_RUNTIME_READY', 'recovered');
   });
   for (const name of ['pending', 'expired', 'serialMismatch', 'contradictory', 'drift']) {
     await t.test('DNS: ' + name, async () => {
       await decide({ hexshield, hexdns: await readDns(dns, name) },
-        name === 'expired' ? 'HEXDNS_OBSERVATION_STALE' : 'HEXDNS_APPLICATION_RECORD_NOT_LIVE');
+        name === 'expired' ? 'HEXDNS_OBSERVATION_STALE' : 'HEXDNS_APPLICATION_RECORD_NOT_LIVE', name);
     });
   }
   for (const [name, state] of [['removalPending', 'removal_pending'], ['removed', 'authoritatively_removed']]) {
     await t.test('DNS withdrawal: ' + state + ' is retained and blocks admission', async () => {
       const snapshot = await readDns(dns, name);
       assert.equal(snapshot.data.records[0].state, state);
-      await decide({ hexshield, hexdns: snapshot }, 'HEXDNS_APPLICATION_RECORD_NOT_LIVE');
+      await decide({ hexshield, hexdns: snapshot }, 'HEXDNS_APPLICATION_RECORD_NOT_LIVE', state);
     });
   }
   await t.test('missing DNS evidence', () => decide({ hexshield, hexdns: null }, 'HEXDNS_SNAPSHOT_MISSING'));
@@ -111,7 +120,7 @@ test('ERP: signed provider evidence through VPN polling, runtime and assertion r
       const row = rows.xds_sds_resource_state.find(r => r.plane === plane);
       row.nack_version = row.desired_version;
       row.nack_code = 'INVALID_ARGUMENT';
-      await decide({ hexdns, hexshield: await readShield(shield, rows) }, 'HEXSHIELD_APPLICATION_NOT_ACTIVE');
+      await decide({ hexdns, hexshield: await readShield(shield, rows) }, 'HEXSHIELD_APPLICATION_NOT_ACTIVE', plane + '-nack');
     });
   }
   for (const [name, mutate] of [

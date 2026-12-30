@@ -4,7 +4,11 @@ SHIELD := platform/hexshield
 DNS := platform/hexdns
 GO ?= go
 
-.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check observer tls-interop
+.PHONY: check pins deps interop vpn shield dns dns-console writer-linux lab-check observer tls-interop demo
+
+demo:
+	ST_ERP_TRACE=1 GO="$(GO)" $(VPN)/server/node_modules/.bin/tsx --test tests/*-interop.test.mjs
+	TSX_DISABLE_CACHE=1 node --import ./$(VPN)/server/node_modules/tsx/dist/loader.mjs docs/portfolio/benchmark.mjs
 
 tls-interop:
 	$(GO) -C tools/observer vet -tags interop ./...
