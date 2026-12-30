@@ -1067,3 +1067,43 @@ test('policy envelope material is absent from durable agent state and logs', asy
   assert.doesNotMatch(serialized, new RegExp(context.broker.policyEnvelope.payload, 'u'));
   assert.doesNotMatch(serialized, new RegExp(context.broker.policyEnvelope.signature, 'u'));
 });
+
+test('VICI loss withdraws grants; fresh inventory is required and saved numeric IDs are never killed', async () => {
+  const context = await createReadyAgent();
+  await context.agent.handleNotification(connectEvent());
+  await context.agent.transportLost();
+  assert.equal(context.broker.terminations.length, 1);
+  assert.equal(context.broker.terminations[0].reason, 'transport_failure');
+  assert.equal(context.agent.snapshotForTest().sessions[0].phase, 'terminating');
+  const management = new MockManagement([]);
+  const restarted = new GatewayAgent({
+    ...context,
+    config: { ...context.config, tunnelTransport: 'strongswan-ikev2' },
+    management,
+  });
+  await restarted.initialize();
+  await assert.rejects(restarted.recoverPersistedSessions(), { code: 'VICI_INSPECTION_REQUIRED' });
+  management.inventoryVerified = true;
+  await restarted.recoverPersistedSessions();
+  assert.deepEqual(management.kills, []);
+  assert.equal(restarted.snapshotForTest().sessions.length, 0);
+  assert.equal(context.broker.terminations.length, 1);
+});
+
+test('failed broker withdrawal keeps a restarted gateway closed until pending termination succeeds', async () => {
+  const context = await createReadyAgent();
+  await context.agent.handleNotification(connectEvent());
+  const terminate = context.broker.terminate.bind(context.broker);
+  context.broker.terminate = async () => { throw new Error('offline'); };
+  await context.agent.transportLost();
+  const restarted = new GatewayAgent({
+    ...context, config: { ...context.config, tunnelTransport: 'strongswan-ikev2' },
+    management: { inventoryVerified: true },
+  });
+  await restarted.initialize();
+  await assert.rejects(restarted.recoverPersistedSessions(), { code: 'VICI_RECOVERY_INCOMPLETE' });
+  assert.equal(restarted.snapshotForTest().pendingTerminations.length, 1);
+  context.broker.terminate = terminate;
+  await restarted.recoverPersistedSessions();
+  assert.equal(restarted.snapshotForTest().pendingTerminations.length, 0);
+});

@@ -144,8 +144,14 @@ export class GatewayAgent {
 
   async recoverPersistedSessions() {
     this.#requireInitialized();
+    const strongSwan = this.#config.tunnelTransport === 'strongswan-ikev2';
+    if (strongSwan && !this.#management.inventoryVerified) {
+      throw new GatewayAgentError('VICI_INSPECTION_REQUIRED', 'Startup requires a complete strongSwan inventory');
+    }
     for (const session of [...this.#sessionsByCid.values()]) {
-      await this.#management.kill(session.cid);
+      // Numeric IDs are not durable identities. StrongSwan has already drained
+      // commissioned orphans by current ID and verified the second inventory.
+      if (!strongSwan) await this.#management.kill(session.cid);
       if (session.brokerTerminationNeeded) {
         this.#pendingTerminations.set(session.brokerSessionId, 'gateway_shutdown');
       }
@@ -153,6 +159,28 @@ export class GatewayAgent {
     }
     await this.#persist();
     await this.flushPendingTerminations();
+    if (strongSwan && this.#pendingTerminations.size !== 0) {
+      throw new GatewayAgentError('VICI_RECOVERY_INCOMPLETE', 'Prior grants could not be withdrawn');
+    }
+  }
+
+  async transportLost() {
+    this.#requireInitialized();
+    this.stopTimers();
+    this.#revocationReady = false;
+    this.#policyReady = false;
+    this.#policyAcknowledgementReady = false;
+    this.#runtimeHeartbeatReady = false;
+    for (const session of this.#sessionsByCid.values()) {
+      session.phase = 'terminating';
+      session.terminationReason = 'transport_failure';
+      if (session.brokerTerminationNeeded) this.#pendingTerminations.set(session.brokerSessionId, 'transport_failure');
+    }
+    await this.#persist();
+    // The control socket is gone. Withdraw grants, retain the persisted IDs
+    // for recovery, and let the supervisor obtain a new socket and inventory.
+    await this.flushPendingTerminations();
+    if (this.#config.runtimeHeartbeat !== null) await this.publishRuntimeHeartbeat({ forceUnavailable: true });
   }
 
   startTimers() {

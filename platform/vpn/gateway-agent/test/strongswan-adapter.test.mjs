@@ -5,6 +5,7 @@ import { AdmissionCache, validateStrongSwanTransportEvidence } from '../src/admi
 import { deviceCertificateIkeIdentities } from '../src/device-ike-identity.mjs';
 import {
   decodeViciMessage,
+  decodeViciPacket,
   encodeViciMessage,
   encodeViciPacket,
   frameViciPacket,
@@ -93,13 +94,26 @@ function fakeViciSocket() {
   return socket;
 }
 
-async function connectFakeViciControl(control, socket) {
-  const connected = control.connect({ verifySocket: async () => {} });
-  await new Promise((resolve) => setImmediate(resolve));
-  socket.emit('data', frameViciPacket(encodeViciPacket(VICI_PACKET.EVENT_CONFIRM)));
-  await new Promise((resolve) => setImmediate(resolve));
-  socket.emit('data', frameViciPacket(encodeViciPacket(VICI_PACKET.EVENT_CONFIRM)));
-  await connected;
+async function connectFakeViciControl(control, socket, { version = '5.9.8', inventories = [[]] } = {}) {
+  const write = socket.write;
+  socket.write = (frame, callback) => {
+    write(frame, callback);
+    const { type, name } = decodeViciPacket(frame.subarray(4));
+    queueMicrotask(() => {
+      if (type === VICI_PACKET.EVENT_REGISTER) {
+        socket.emit('data', frameViciPacket(encodeViciPacket(VICI_PACKET.EVENT_CONFIRM)));
+        return;
+      }
+      assert.equal(type, VICI_PACKET.CMD_REQUEST);
+      assert.ok(['list-sas', 'version'].includes(name));
+      if (name === 'list-sas') {
+        for (const item of inventories.shift() ?? []) emitLifecycle(socket, 'list-sa', item);
+      }
+      socket.emit('data', frameViciPacket(encodeViciPacket(VICI_PACKET.CMD_RESPONSE, null,
+        name === 'version' ? { daemon: 'charon', version } : {})));
+    });
+  };
+  await control.connect({ verifySocket: async () => {} });
 }
 
 function successfulSwanctlSpawn(calls) {
@@ -560,14 +574,9 @@ test('strongSwan control registers live VICI events and dispatches fragmented ch
     },
   });
 
-  const connected = control.connect({ verifySocket: async () => {} });
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(socket.writes.length, 1);
-  socket.emit('data', frameViciPacket(encodeViciPacket(VICI_PACKET.EVENT_CONFIRM)));
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(socket.writes.length, 2);
-  socket.emit('data', frameViciPacket(encodeViciPacket(VICI_PACKET.EVENT_CONFIRM)));
-  await connected;
+  await connectFakeViciControl(control, socket);
+  assert.deepEqual(socket.writes.map(frame => decodeViciPacket(frame.subarray(4)).name),
+    ['version', 'child-updown', 'ike-updown', 'child-rekey', 'ike-rekey', 'list-sa', 'list-sas']);
 
   const lifecycleFrame = frameViciPacket(encodeViciPacket(
     VICI_PACKET.EVENT,
@@ -925,3 +934,134 @@ for (const action of ['applied', 'disconnect', 'late', 'replayed', 'wrong-epoch'
     }
   });
 }
+
+async function rekeyHarness(options = {}) {
+  const cache = new AdmissionCache();
+  const socket = fakeViciSocket();
+  const events = [], errors = [], calls = [];
+  const control = new StrongSwanViciControl({
+    config: STRONGSWAN_CONFIG, admissionCache: cache,
+    onEvent: e => events.push(e), onFatal: e => errors.push(e.code),
+    spawnImplementation: successfulSwanctlSpawn(calls),
+    createConnectionImplementation() {
+      queueMicrotask(() => socket.emit('connect'));
+      return socket;
+    },
+  });
+  await connectFakeViciControl(control, socket, options);
+  const establish = async () => {
+    cache.submit({
+      remoteIdentity: IDS.tunnel + '.' + NONCE, certificateThumbprint: THUMBPRINT,
+      allowedIkeIdentities: [DEVICE_IKE.ikeIdentity], assertion: fakeAssertion(), deviceId: IDS.device,
+    });
+    emitLifecycle(socket, 'child-updown', boundSa(301, 2));
+    await control.authorize(301, 2, '10.64.1.25', '255.255.255.0', () => true);
+  };
+  return { control, socket, events, errors, calls, establish };
+}
+
+function boundSa(cid, kid) {
+  const result = childUpMessage({ cid, kid });
+  const ike = result.secureTransmission;
+  ike['initiator-spi'] = cid.toString(16).padStart(16, 'a');
+  ike['responder-spi'] = cid.toString(16).padStart(16, 'b');
+  ike['encr-alg'] = 'AES_CBC';
+  ike['encr-keysize'] = '256';
+  ike['prf-alg'] = 'PRF_HMAC_SHA2_384';
+  ike['dh-group'] = 'ECP_384';
+  ike['child-sas'] = { erp: {
+    uniqueid: String(kid), 'if-id-in': '000003e9', 'if-id-out': '000003e9',
+    'encr-alg': 'AES_GCM_16', 'encr-keysize': '256',
+    'spi-in': kid.toString(16).padStart(8, 'c'), 'spi-out': kid.toString(16).padStart(8, 'd'),
+    'remote-ts': ['10.64.1.25/32'], 'local-ts': ['10.80.0.0/24'],
+  } };
+  return result;
+}
+
+function ikePair(from, to) {
+  const ike = id => {
+    const sa = boundSa(id, 2).secureTransmission;
+    delete sa['child-sas'];
+    return sa;
+  };
+  return { secureTransmission: { old: ike(from), new: ike(to) } };
+}
+
+function childPair(cid, from, to) {
+  const ike = boundSa(cid, from).secureTransmission;
+  const child = ike['child-sas'];
+  child.erp = { old: child.erp, new: boundSa(cid, to).secureTransmission['child-sas'].erp };
+  return { secureTransmission: ike };
+}
+
+test('explicit CHILD and IKE rekey rotates the same grant once and ignores delayed old-down', async () => {
+  const { control, socket, events, errors, establish, calls } = await rekeyHarness();
+  await establish();
+  for (let i = 0; i < 2; i++) emitLifecycle(socket, 'child-rekey', childPair(301, 2, 3));
+  emitLifecycle(socket, 'child-updown', childDownMessage({ cid: 301, kid: 2 }));
+  for (let i = 0; i < 2; i++) emitLifecycle(socket, 'ike-rekey', ikePair(301, 305));
+  emitLifecycle(socket, 'ike-updown', { secureTransmission: { uniqueid: '301' } });
+  emitLifecycle(socket, 'child-updown', childDownMessage({ cid: 301, kid: 3 }));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(events.map(e => e.type), ['CONNECT', 'ESTABLISHED']);
+  assert.equal(control.snapshotForTest().correlations[0].cid, 305);
+  assert.deepEqual(control.snapshotForTest().correlations[0].activeChildSaIds, [3]);
+  await control.kill(301);
+  assert.equal(calls.at(-1).args[2], '305');
+});
+
+test('explicit rekey never inherits a changed selector, identity, SPI or interface', async () => {
+  for (const bad of ['selector', 'identity', 'spi', 'interface']) {
+    const { socket, events, errors, establish, control } = await rekeyHarness();
+    await establish();
+    const ike = bad === 'identity' || bad === 'spi';
+    const pair = ike ? ikePair(301, 305) : childPair(301, 2, 3);
+    const data = pair.secureTransmission;
+    if (bad === 'identity') data.new['remote-id'] = RENEWED_DEVICE_IKE.ikeIdentity;
+    if (bad === 'spi') data.old['initiator-spi'] = '1'.repeat(16);
+    if (bad === 'selector') data['child-sas'].erp.new['remote-ts'] = ['0.0.0.0/0'];
+    if (bad === 'interface') data['child-sas'].erp.new['if-id-out'] = 'ff';
+    emitLifecycle(socket, ike ? 'ike-rekey' : 'child-rekey', pair);
+    assert.equal(control.snapshotForTest().correlationCount, 0);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(events.map(e => e.type), ['CONNECT', 'ESTABLISHED', 'DISCONNECT']);
+  }
+});
+
+test('restart inventory terminates only owned orphans and verifies a second inspection', async () => {
+  const owned = boundSa(700, 1);
+  const other = boundSa(701, 2);
+  const entry = other.secureTransmission['child-sas'].erp;
+  entry['if-id-in'] = entry['if-id-out'] = '00000017';
+  const { calls, events, socket } = await rekeyHarness({ inventories: [[other, owned], [other]] });
+  assert.deepEqual(calls.map(c => c.args[2]), ['700']);
+  assert.equal(events.length, 0);
+  assert.equal(socket.writes.filter(f => decodeViciPacket(f.subarray(4)).name === 'list-sas').length, 2);
+  await assert.rejects(rekeyHarness({ inventories: [[owned], [owned]] }), { code: 'VICI_ORPHANS_REMAIN' });
+});
+
+test('version handshake rejects an unverified VICI dialect before listening', async () => {
+  await assert.rejects(rekeyHarness({ version: '4.6.0' }), { code: 'VICI_VERSION_UNVERIFIED' });
+});
+
+test('VICI socket loss invalidates evidence and requires a new inventory and admission', async () => {
+  const { establish, control, events, errors, socket } = await rekeyHarness({ version: '6.0.1' });
+  await establish();
+  socket.emit('close');
+  emitLifecycle(socket, 'child-updown', boundSa(302, 4));
+  assert.equal(control.inventoryVerified, false);
+  assert.equal(control.snapshotForTest().correlationCount, 0);
+  assert.equal(events.length, 2);
+  assert.deepEqual(errors, ['VICI_SOCKET_CLOSED']);
+  await assert.rejects(control.connect(), { code: 'VICI_RECONNECT_REQUIRES_RESTART' });
+  const fresh = await rekeyHarness();
+  emitLifecycle(fresh.socket, 'child-updown', boundSa(301, 2));
+  assert.equal(fresh.events.length, 0);
+  assert.equal(fresh.calls.length, 1);
+});
+
+test('mixed inventory fails closed without terminating a shared IKE association', async () => {
+  const mixed = boundSa(710, 4);
+  mixed.secureTransmission['child-sas'].other = { 'if-id-in': '21', 'if-id-out': '21' };
+  await assert.rejects(rekeyHarness({ inventories: [[mixed]] }), { code: 'VICI_OWNERSHIP_AMBIGUOUS' });
+});

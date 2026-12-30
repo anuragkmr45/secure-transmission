@@ -12,7 +12,7 @@ import { validateStrongSwanTransportEvidence } from './admission-cache.mjs';
 const SAFE_TERMINATE_REASON_PATTERN = /^[a-z][a-z0-9_-]{0,63}$/u;
 const MAX_VICI_SEGMENT_BYTES = 512 * 1024;
 const SAFE_VICI_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,127}$/u;
-const VICI_EVENTS = Object.freeze(['child-updown', 'ike-updown']);
+const VICI_EVENTS = Object.freeze(['child-updown', 'ike-updown', 'child-rekey', 'ike-rekey', 'list-sa']);
 const DEFAULT_MAX_CORRELATED_IKE_SAS = 4096;
 const MAX_ACTIVE_CHILD_SAS_PER_IKE = 8;
 const MAX_RECENT_CHILD_SA_IDS_PER_IKE = 64;
@@ -655,6 +655,46 @@ function disconnectEvent(cid) {
   });
 }
 
+// Keep only the immutable assignment, selected transforms and selectors. VICI's
+// mutable byte counters/lifetimes must not change the identity of a replacement.
+function ikeProfile(ike) {
+  return JSON.stringify([
+    ike.version, ike['remote-id'], ike['local-id'], ike['remote-cert-sha256'],
+    ike['remote-vips'], ike['local-vips'], ike['if-id-in'], ike['if-id-out'],
+    ike['encr-alg'], ike['encr-keysize'], ike['integ-alg'], ike['prf-alg'], ike['dh-group'],
+    firstAdditionalKeyExchange(ike),
+  ]);
+}
+
+function childProfile(child) {
+  return JSON.stringify([
+    child.name, child.protocol, child.mode, child['if-id-in'], child['if-id-out'],
+    child['local-ts'], child['remote-ts'], child['encr-alg'], child['encr-keysize'],
+    child['integ-alg'], child['dh-group'], firstAdditionalKeyExchange(child),
+  ]);
+}
+
+function spiBinding(sa, left, right, length) {
+  const valid = value => typeof value === 'string' && value.length === length
+    && /^[0-9a-f]+$/iu.test(value) && !/^0+$/u.test(value);
+  if (!valid(sa[left]) || !valid(sa[right])) return null;
+  return sa[left].toLowerCase() + ':' + sa[right].toLowerCase();
+}
+
+function ikeSpis(ike) {
+  return spiBinding(ike, 'initiator-spi', 'responder-spi', 16);
+}
+
+function childSpis(child) {
+  return spiBinding(child, 'spi-in', 'spi-out', 8);
+}
+
+function rekeyId(sa) {
+  const id = parseUint32(String(sa?.uniqueid), 'strongSwan rekey identifier');
+  if (!id) throw new GatewayAgentError('INVALID_STRONGSWAN_EVENT', 'Missing rekey identifier');
+  return id;
+}
+
 function correlationBinding(normalized) {
   const transport = normalized.transport;
   return JSON.stringify([
@@ -723,6 +763,11 @@ export class StrongSwanViciControl {
   #decoder = new ViciFrameDecoder();
   #pendingRegistrations = [];
   #closed = false;
+  #pendingCommand = null;
+  #inventory = null;
+  #inspected = false;
+  #currentByGrant = new Map();
+  #retiredIkeIds = new Set();
 
   constructor({
     config,
@@ -756,11 +801,81 @@ export class StrongSwanViciControl {
   }
 
   async connect({ verifySocket = verifyViciSocket } = {}) {
+    if (this.#closed || this.#socket) throw new GatewayAgentError('VICI_RECONNECT_REQUIRES_RESTART', 'Use a new control after socket loss');
     await verifySocket(this.#config.viciSocketPath, this.#config.viciSocketOwnerUid);
     this.#socket = await this.#openViciSocket();
-    for (const eventName of VICI_EVENTS) {
-      await this.#registerEvent(eventName);
+    try {
+      const { version, daemon } = await this.#command('version');
+      if (!['charon', 'charon-systemd'].includes(daemon)
+        || !/^(?:5\.9\.8|6\.0\.1)(?:-[a-zA-Z0-9.+_-]+)?$/u.test(version)) {
+        throw new GatewayAgentError('VICI_VERSION_UNVERIFIED', 'Unverified strongSwan VICI dialect');
+      }
+      for (const eventName of VICI_EVENTS) await this.#registerEvent(eventName);
+      await this.#inspectOrphans();
+      this.#inspected = true;
+    } catch (error) {
+      this.close();
+      throw error;
     }
+  }
+
+  get inventoryVerified() {
+    return this.#inspected && !this.#closed;
+  }
+
+  async #inspectOrphans() {
+    for (let round = 0; round < 2; round++) {
+      this.#inventory = new Set();
+      const response = await this.#command('list-sas');
+      const ids = this.#inventory;
+      this.#inventory = null;
+      if (Object.keys(response).length !== 0 || this.#closed) {
+        throw new GatewayAgentError('VICI_INSPECTION_FAILED', 'Incomplete strongSwan inventory');
+      }
+      if (ids.size === 0) return;
+      if (round === 1) throw new GatewayAgentError('VICI_ORPHANS_REMAIN', 'Unbound strongSwan SAs remain');
+      // Only a dedicated commissioned interface can establish ownership.
+      for (const id of ids) await this.#terminate(id);
+    }
+  }
+
+  #inspectSa(message) {
+    const ike = firstObjectSection(message);
+    const cid = parseUint32(String(ike.uniqueid), 'strongSwan inventory ID');
+    const children = Object.values(ike['child-sas'] ?? {});
+    if (!this.#inventory || !cid || this.#inventory.size >= this.#maximumCorrelatedIkeSas) {
+      throw new GatewayAgentError('VICI_INSPECTION_FAILED', 'Unexpected or excessive strongSwan inventory');
+    }
+    const ownership = children.map(child => {
+      const incoming = hexInterfaceId(child['if-id-in']);
+      const outgoing = hexInterfaceId(child['if-id-out']);
+      if (incoming === null || outgoing !== incoming || !this.#config.xfrmInterfaceId) {
+        throw new GatewayAgentError('VICI_OWNERSHIP_AMBIGUOUS', 'Cannot prove exclusive XFRM ownership');
+      }
+      return incoming === this.#config.xfrmInterfaceId;
+    });
+    if (!ownership.includes(true)) return;
+    if (ownership.includes(false)) throw new GatewayAgentError('VICI_OWNERSHIP_AMBIGUOUS', 'Mixed XFRM ownership');
+    this.#inventory.add(cid);
+  }
+
+  #command(name) {
+    if (this.#closed || this.#pendingCommand) throw new GatewayAgentError('VICI_COMMAND_INVALID', 'Invalid VICI command state');
+    return new Promise((resolve, reject) => {
+      const complete = (error, value) => {
+        if (this.#pendingCommand !== complete) return;
+        this.#pendingCommand = null;
+        clearTimeout(timer);
+        if (error) reject(error);
+        else resolve(value);
+      };
+      const timer = setTimeout(() => complete(new GatewayAgentError('VICI_COMMAND_TIMEOUT', 'VICI query timed out')),
+        this.#config.eventBlockTimeoutMs);
+      this.#pendingCommand = complete;
+      this.#socket.write(frameViciPacket(encodeViciPacket(VICI_PACKET.CMD_REQUEST, name)), error => {
+        if (error) complete(new GatewayAgentError('VICI_COMMAND_FAILED', 'VICI query failed'));
+      });
+    });
   }
 
   async releaseHold() {
@@ -807,13 +922,29 @@ export class StrongSwanViciControl {
   }
 
   #forget(cid) {
-    this.#correlationsByCid.get(cid)?.evidence.cancel();
+    const entry = this.#correlationsByCid.get(cid);
+    if (entry) {
+      entry.evidence.cancel();
+      this.#currentByGrant.delete(entry.grantId);
+    }
     this.#correlationsByCid.delete(cid);
   }
 
   async kill(cid) {
     const ikeSaId = parseUint32(String(cid), 'strongSwan IKE SA ID');
-    this.#forget(ikeSaId);
+    const current = this.#currentByGrant.get(ikeSaId) ?? ikeSaId;
+    const known = this.#correlationsByCid.get(current);
+    this.#forget(current);
+    try {
+      await this.#terminate(current);
+    } catch (error) {
+      if (known) this.#handleSocketFailure(error);
+      throw error;
+    }
+    if (known?.state === 'established') this.#dispatchEvent(disconnectEvent(known.grantId));
+  }
+
+  async #terminate(ikeSaId) {
     await runSwanctl(this.#config.swanctlPath, [
       '--terminate',
       '--ike-id',
@@ -850,10 +981,17 @@ export class StrongSwanViciControl {
     }
   }
 
-  #connectOrCorrelateChildUp(normalized) {
+  #connectOrCorrelateChildUp(normalized, ike = null) {
+    const child = ike && firstChildSa(ike);
+    if (this.#retiredIkeIds.has(normalized.cid)
+      || this.#rejectedTerminationsByCid.has(normalized.cid)
+      || (this.#currentByGrant.has(normalized.cid) && this.#currentByGrant.get(normalized.cid) !== normalized.cid)) {
+      throw new GatewayAgentError('STRONGSWAN_CHILD_EVENT_REPLAYED', 'Retired IKE identifier');
+    }
     const existing = this.#correlationsByCid.get(normalized.cid);
     if (existing !== undefined) {
-      if (existing.binding !== correlationBinding(normalized)) {
+      if (existing.binding !== correlationBinding(normalized)
+        || (ike && (existing.ikeProfile !== ikeProfile(ike) || existing.childProfile !== childProfile(child)))) {
         throw new GatewayAgentError(
           'STRONGSWAN_ESTABLISHED_SA_MISMATCH',
           'Subsequent CHILD_SA does not match its admitted IKE SA binding',
@@ -875,15 +1013,7 @@ export class StrongSwanViciControl {
           'Established IKE SA exceeded the bounded CHILD_SA overlap limit',
         );
       }
-      existing.activeChildSaIds.add(normalized.kid);
-      existing.recentChildSaIds.push(normalized.kid);
-      existing.recentChildSaIdSet.add(normalized.kid);
-      while (existing.recentChildSaIds.length > MAX_RECENT_CHILD_SA_IDS_PER_IKE) {
-        const expiredKid = existing.recentChildSaIds.shift();
-        if (!existing.activeChildSaIds.has(expiredKid)) {
-          existing.recentChildSaIdSet.delete(expiredKid);
-        }
-      }
+      this.#rememberChild(existing, normalized.kid, child && childSpis(child));
       return null;
     }
 
@@ -894,7 +1024,14 @@ export class StrongSwanViciControl {
       );
     }
     const event = connectEventFromNormalizedVici(normalized, this.#admissionCache);
+    this.#currentByGrant.set(normalized.cid, normalized.cid);
     this.#correlationsByCid.set(normalized.cid, {
+      grantId: normalized.cid,
+      normalized,
+      ikeProfile: ike && ikeProfile(ike),
+      ikeSpis: ike && ikeSpis(ike),
+      childProfile: child && childProfile(child),
+      childSpis: new Map([[normalized.kid, child && childSpis(child)]]),
       evidence: event.evidence,
       cid: normalized.cid,
       binding: correlationBinding(normalized),
@@ -907,7 +1044,86 @@ export class StrongSwanViciControl {
     return event;
   }
 
+  #handleRekey(eventName, message) {
+    const ike = firstObjectSection(message);
+    const rotateIke = eventName === 'ike-rekey';
+    const pair = rotateIke ? ike : firstChildSa(ike);
+    const from = rekeyId(pair.old);
+    const to = rekeyId(pair.new);
+    const cid = rotateIke ? from : rekeyId(ike);
+    const entry = this.#correlationsByCid.get(cid);
+    const invalid = new GatewayAgentError('STRONGSWAN_ESTABLISHED_SA_MISMATCH', 'Unbound strongSwan rekey');
+    if (!entry) {
+      const replacement = rotateIke && this.#correlationsByCid.get(to);
+      if (replacement?.previousCid === from && replacement.ikeSpis === ikeSpis(pair.new)
+        && replacement.ikeProfile === ikeProfile(pair.new)) return;
+      // A stale event must never disconnect the grant now using a different ID.
+      if (this.#retiredIkeIds.has(cid)) return;
+      if (rotateIke && !replacement) this.#rejectChildUp(to, 0, invalid);
+      this.#rejectChildUp(cid, 0, invalid);
+      return;
+    }
+    const validIke = source => entry.ikeProfile === ikeProfile(source)
+      && entry.ikeSpis !== null && entry.ikeSpis === ikeSpis(source);
+    if (entry.state !== 'established' || from === to || !validIke(rotateIke ? pair.old : ike)) {
+      this.#rejectChildUp(cid, 0, invalid);
+      if (rotateIke && to !== cid && !this.#correlationsByCid.has(to)) this.#rejectChildUp(to, 0, invalid);
+      return;
+    }
+    if (rotateIke) {
+      const nextSpis = ikeSpis(pair.new);
+      if (this.#correlationsByCid.has(to) || this.#currentByGrant.has(to)
+        || this.#retiredIkeIds.has(to) || !nextSpis || nextSpis === entry.ikeSpis
+        || entry.ikeProfile !== ikeProfile(pair.new)) {
+        this.#rejectChildUp(cid, 0, invalid);
+        if (!this.#correlationsByCid.has(to)) this.#rejectChildUp(to, 0, invalid);
+        return;
+      }
+      this.#correlationsByCid.delete(cid);
+      this.#retiredIkeIds.add(cid);
+      if (this.#retiredIkeIds.size > this.#maximumCorrelatedIkeSas * 2) {
+        this.#retiredIkeIds.delete(this.#retiredIkeIds.values().next().value);
+      }
+      entry.previousCid = cid;
+      entry.cid = to;
+      entry.ikeSpis = nextSpis;
+      const [ikeSpiI, ikeSpiR] = nextSpis.split(':');
+      entry.binding = correlationBinding({ ...entry.normalized, transport: {
+        ...entry.normalized.transport, ikeSaId: String(to), ikeSpiI, ikeSpiR,
+      } });
+      this.#currentByGrant.set(entry.grantId, to);
+      this.#correlationsByCid.set(to, entry);
+      return;
+    }
+
+    const nextSpis = childSpis(pair.new);
+    if (!entry.activeChildSaIds.has(from) && entry.recentChildSaIdSet.has(from)) return;
+    if (!entry.activeChildSaIds.has(from) || entry.recentChildSaIdSet.has(to)
+      || !nextSpis || nextSpis === childSpis(pair.old)
+      || !entry.childSpis.get(from) || entry.childSpis.get(from) !== childSpis(pair.old)
+      || entry.childProfile !== childProfile(pair.old) || entry.childProfile !== childProfile(pair.new)) {
+      this.#rejectChildUp(cid, to, invalid);
+      return;
+    }
+    // Explicit old/new is the cutover. Old-down can follow or be omitted.
+    entry.activeChildSaIds.delete(from);
+    entry.childSpis.delete(from);
+    this.#rememberChild(entry, to, nextSpis);
+  }
+
+  #rememberChild(entry, kid, spis) {
+    entry.activeChildSaIds.add(kid);
+    entry.childSpis.set(kid, spis);
+    entry.recentChildSaIds.push(kid);
+    entry.recentChildSaIdSet.add(kid);
+    while (entry.recentChildSaIds.length > MAX_RECENT_CHILD_SA_IDS_PER_IKE) {
+      const expired = entry.recentChildSaIds.shift();
+      if (!entry.activeChildSaIds.has(expired)) entry.recentChildSaIdSet.delete(expired);
+    }
+  }
+
   #handleLifecyclePacket(eventName, message) {
+    if (eventName === 'ike-rekey' || eventName === 'child-rekey') return this.#handleRekey(eventName, message);
     let lifecycle;
     try {
       lifecycle = strongSwanLifecycleFromViciEvent(
@@ -925,34 +1141,28 @@ export class StrongSwanViciControl {
     }
 
     if (lifecycle.kind === 'ignored' || lifecycle.kind === 'ike-up') return;
-    if (lifecycle.kind === 'ike-down') {
-      this.#forget(lifecycle.cid);
-      this.#dispatchEvent(disconnectEvent(lifecycle.cid));
-      return;
-    }
-    if (lifecycle.kind === 'child-down') {
+    if (lifecycle.kind === 'ike-down' || lifecycle.kind === 'child-down') {
       const correlation = this.#correlationsByCid.get(lifecycle.cid);
-      if (correlation === undefined) {
-        this.#dispatchEvent(disconnectEvent(lifecycle.cid));
-        return;
-      }
-      if (lifecycle.kid === 0) {
+      if (!correlation) return;
+      if (lifecycle.kind === 'ike-down' || lifecycle.kid === 0) {
         this.#forget(lifecycle.cid);
-        this.#dispatchEvent(disconnectEvent(lifecycle.cid));
+        this.#dispatchEvent(disconnectEvent(correlation.grantId));
         return;
       }
       // A rekey brings the replacement CHILD_SA up before the old child goes
       // down. Do not tear down the broker/firewall session while another
       // exactly correlated child remains active.
       if (!correlation.activeChildSaIds.delete(lifecycle.kid)) return;
+      correlation.childSpis.delete(lifecycle.kid);
+      if (!correlation.recentChildSaIds.includes(lifecycle.kid)) correlation.recentChildSaIdSet.delete(lifecycle.kid);
       if (correlation.activeChildSaIds.size > 0) return;
       this.#forget(lifecycle.cid);
-      this.#dispatchEvent(disconnectEvent(lifecycle.cid));
+      this.#dispatchEvent(disconnectEvent(correlation.grantId));
       return;
     }
 
     try {
-      const event = this.#connectOrCorrelateChildUp(lifecycle.normalized);
+      const event = this.#connectOrCorrelateChildUp(lifecycle.normalized, firstObjectSection(message));
       if (event !== null) this.#dispatchEvent(event);
     } catch (error) {
       this.#rejectChildUp(lifecycle.cid, lifecycle.kid, error);
@@ -982,7 +1192,9 @@ export class StrongSwanViciControl {
   }
 
   #rejectChildUp(cid, kid, error) {
+    const entry = this.#correlationsByCid.get(cid);
     this.#forget(cid);
+    if (entry?.state === 'established') this.#dispatchEvent(disconnectEvent(entry.grantId));
     const fields = {
       type: 'STRONGSWAN_CHILD_UP_DENIED',
       cid,
@@ -995,7 +1207,11 @@ export class StrongSwanViciControl {
       terminationStatus: 'requested',
     });
     if (this.#rejectedTerminationsByCid.has(cid)) return;
-    const termination = this.kill(cid)
+    if (this.#rejectedTerminationsByCid.size >= DEFAULT_MAX_CORRELATED_IKE_SAS) {
+      this.#handleSocketFailure(new GatewayAgentError('VICI_TERMINATION_LIMIT', 'Too many outstanding terminations'));
+      return;
+    }
+    const termination = this.#terminate(cid)
       .then(() => {
         this.#notifyDenied({
           ...fields,
@@ -1003,6 +1219,7 @@ export class StrongSwanViciControl {
         });
       })
       .catch((terminationError) => {
+        if (entry) this.#handleSocketFailure(terminationError);
         this.#notifyDenied({
           ...fields,
           terminationStatus: 'failed',
@@ -1110,6 +1327,14 @@ export class StrongSwanViciControl {
   }
 
   #handleViciPacket(packet) {
+    if (this.#closed) return;
+    if (packet.type === VICI_PACKET.CMD_RESPONSE || packet.type === VICI_PACKET.CMD_UNKNOWN) {
+      if (!this.#pendingCommand || packet.type !== VICI_PACKET.CMD_RESPONSE) {
+        throw new GatewayAgentError('VICI_COMMAND_FAILED', 'Unexpected VICI response');
+      }
+      this.#pendingCommand(null, decodeViciMessage(packet.message));
+      return;
+    }
     if (packet.type === VICI_PACKET.EVENT_CONFIRM) {
       const pending = this.#pendingRegistrations.shift();
       pending?.resolve();
@@ -1125,12 +1350,20 @@ export class StrongSwanViciControl {
     }
     if (packet.type !== VICI_PACKET.EVENT) return;
     const decoded = decodeViciMessage(packet.message);
+    if (packet.name === 'list-sa') return this.#inspectSa(decoded);
+    if (!this.#inspected) {
+      // Down events during orphan cleanup are expected. Never consume a
+      // pending authorization across an incomplete inventory or concurrent up.
+      if (packet.name.endsWith('-updown') && !isTruthyViciFlag(decoded.up)) return;
+      throw new GatewayAgentError('VICI_INVENTORY_CHANGED', 'SA changed during startup inspection');
+    }
     this.#handleLifecyclePacket(packet.name, decoded);
   }
 
   #handleSocketFailure(error) {
     if (this.#closed) return;
     this.#closed = true;
+    this.#pendingCommand?.(error);
     for (const cid of this.#correlationsByCid.keys()) this.#forget(cid);
     for (const pending of this.#pendingRegistrations.splice(0)) {
       pending.reject(error);
@@ -1141,6 +1374,7 @@ export class StrongSwanViciControl {
 
   close() {
     this.#closed = true;
+    this.#pendingCommand?.(new GatewayAgentError('VICI_SOCKET_CLOSED', 'VICI socket closed'));
     for (const cid of this.#correlationsByCid.keys()) this.#forget(cid);
     for (const pending of this.#pendingRegistrations.splice(0)) {
       pending.reject(new GatewayAgentError('VICI_SOCKET_CLOSED', 'strongSwan VICI socket closed'));

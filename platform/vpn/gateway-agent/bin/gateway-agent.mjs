@@ -132,7 +132,9 @@ async function run() {
     transportControl?.close();
     admissionServer?.close().catch(() => undefined);
     process.exitCode = 1;
-    finish();
+    if (agent && config.strongSwan !== null) {
+      void agent.transportLost().catch(() => logger.error('transport_recovery_deferred')).finally(finish);
+    } else finish();
   };
   if (config.strongSwan !== null) {
     const admissionCache = new AdmissionCache();
@@ -177,7 +179,6 @@ async function run() {
 
   try {
     await agent.initialize();
-    await admissionServer?.listen();
     await transportControl.connect();
     await agent.recoverPersistedSessions();
     // Revocation knowledge and an authenticated, exact-generation kernel
@@ -188,7 +189,9 @@ async function run() {
     if (config.runtimeHeartbeat !== null) {
       await agent.publishRuntimeHeartbeat();
     }
+    if (stopping) throw new Error('Transport stopped during startup');
     await transportControl.releaseHold();
+    await admissionServer?.listen();
   } catch (error) {
     transportControl.close();
     await admissionServer?.close();
