@@ -37,7 +37,7 @@ vpn:
 	npm --prefix $(VPN)/server test -- test/external-application-runtime.test.ts \
 		test/integration-adapter.test.ts test/integration-contract-kit.test.ts \
 		test/integration-polling-worker.test.ts test/integration-durable-worker.test.ts \
-		test/gateway-policy-revalidation.test.ts
+		test/gateway-policy-revalidation.test.ts test/tunnel-routes.test.ts test/tunnel-failover.test.ts
 	node --test --test-reporter=dot $(VPN)/client/linux/test/platform.test.mjs $(VPN)/web/tests/resources.test.mjs
 
 shield:
